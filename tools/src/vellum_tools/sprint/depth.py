@@ -95,6 +95,9 @@ ASKS: Mapping[str, str] = {
 ASKED: re.Pattern[str] = re.compile(
     "|".join(translate(word) for words in ASKS.values() for word in words.split())
 )
+CHOICE: re.Pattern[str] = re.compile(
+    "|".join(translate(word) for word in ASKS["a choice"].split())
+)
 CALL: re.Pattern[str] = re.compile(r"(?<![\w:])([a-z_]\w*)\(")
 SCENARIOS = '#[cfg(feature = "scenarios")]'
 
@@ -129,11 +132,20 @@ def entries(source: str) -> frozenset[str]:
     )
 
 
-def asks(source: str) -> bool:
-    """Whether the definition of a card file has a word of `ASKS`. Its scenarios don't count."""
+def _says(source: str, wanted: re.Pattern[str]) -> bool:
     definition = PROSE.sub(" ", source.split(SCENARIOS)[0])
     words = entries(definition) | set(CALL.findall(definition))
-    return any(ASKED.match(word) for word in words)
+    return any(wanted.match(word) for word in words)
+
+
+def asks(source: str) -> bool:
+    """Whether the definition of a card file has a word of `ASKS`. Its scenarios don't count."""
+    return _says(source, ASKED)
+
+
+def chooses(source: str) -> bool:
+    """Whether the definition of a card file asks a player to choose something."""
+    return _says(source, CHOICE)
 
 
 def suspects(history: str, files: Mapping[str, int]) -> frozenset[str]:

@@ -14,7 +14,13 @@ from typing import Any, cast
 import pytest
 
 from vellum_tools import card_store, set_groups
-from vellum_tools.sprint import depth, plan
+from vellum_tools.sprint import depth, finish, opening, plan
+
+# The sprint's start, the review of the first night and the first morning, as the file has them.
+START = "2027-01-04T06:00:00Z"
+REVIEW = "2027-01-04T14:00:00Z"
+MORNING = "2027-01-04T16:00:00Z"
+COMMIT = "0123456789abcdef0123456789abcdef01234567"
 
 Op = dict[str, Any]
 
@@ -80,6 +86,7 @@ def made_up(root: Path, held: plan.Filed = plan.Filed()) -> plan.Sources:
         allowlist=root / "allow.json",
         sprint=root / "sprint.json",
         filed=lambda: held,
+        commit=lambda: COMMIT,
     )
 
 
@@ -201,22 +208,44 @@ def test_a_move_sets_the_level_of_its_card_alone(tmp_path: Path) -> None:
     assert levels(sources) == {**before, "Card 02": depth.DEEP}
 
 
-def test_nothing_of_the_first_night_is_handed_out_before_the_sprint_starts(
-    tmp_path: Path,
-) -> None:
-    ready = [
-        op
-        for op in start_ops(tmp_path)
-        if op["fields"].get("type") == "task"
-        and op["fields"].get("allocation") != 0
-        and not op.get("deps")
+def until(op: Op) -> str:
+    return str(op["fields"].get("defer_until", ""))
+
+
+def titles(ops: list[Op]) -> list[str]:
+    return [op["fields"]["title"] for op in ops if op["op"] == "create"]
+
+
+def test_every_ticket_has_its_start_time_and_none_is_parked(tmp_path: Path) -> None:
+    ops = start_ops(tmp_path)
+    assert all("allocation" not in op["fields"] for op in ops)
+    work = [op for op in ops if op["fields"]["type"] == "task"]
+    assert all(until(op) >= START for op in work)
+    first_night = [op for op in work if until(op) == START]
+    assert titles(first_night) == ["Day 3: design Made up"] or [
+        t for t in titles(first_night) if not t.startswith("Day 1: cards ")
+    ] == ["Day 3: design Made up"]
+    assert all("deps" not in op for op in first_night)
+    at = {op["fields"]["title"]: until(op) for op in work}
+    assert at["Day 2: one spelling for each idea of Made up"] == MORNING
+    assert at["Day 3: one spelling for each idea of Made up"] == "2027-01-05T06:00:00Z"
+    assert at["Day 3: cards 1 of 3 (Deep)"] == "2027-01-06T06:00:00Z"
+    assert at["Day 2: oracle gaps"] == "2027-01-05T06:00:00Z"
+    assert at["Days 1 and 2: design the everyday keywords"] == "2027-01-07T15:00:00Z"
+    assert at["Proven Sprint: audit of depth, Jan 9"] == "2027-01-10T06:00:00Z"
+    assert at["Proven Sprint: audit of depth, Jan 16"] == "2027-01-17T06:00:00Z"
+    assert at["Proven Sprint: the steward's extra run of Monday morning"] == REVIEW
+    # The designer files the builds and the review, with the times its ticket prints.
+    design = of_kind(ops, "design")[0]["fields"]
+    assert design["title"] == "Day 3: design Made up"
+    assert "each build: 2027-01-05T06:00:00Z" in design["body"]
+    assert "the review: 2027-01-05T06:00:00Z" in design["body"]
+    # No vocabulary can be ready for day 1, and days 1 and 2 have no design of their own.
+    assert not [t for t in titles(ops) if t.startswith("Day 1: one spelling")]
+    assert [op["fields"]["title"] for op in of_kind(ops, "design")] == [
+        "Day 3: design Made up",
+        "Days 1 and 2: design the everyday keywords",
     ]
-    waits = sorted(str(op["fields"].get("defer_until")) for op in ready)
-    # The card batches and the design at 10:00 PM, and the steward's Monday run.
-    assert waits == ["2027-01-04T06:00:00Z"] * (len(ready) - 1) + [
-        "2027-01-04T14:00:00Z"
-    ]
-    assert len(ready) > 2
 
 
 def test_each_kind_has_its_labels_estimate_and_dependencies(tmp_path: Path) -> None:
@@ -228,8 +257,6 @@ def test_each_kind_has_its_labels_estimate_and_dependencies(tmp_path: Path) -> N
             assert op["fields"]["estimate_minutes"] == estimate
         assert of_kind(ops, kind), kind
     assert "operator-tier" in labels(of_kind(ops, "design")[0])
-    assert all("deps" not in op for op in of_kind(ops, "design"))
-    assert all("deps" not in op for op in of_kind(ops, "vocabulary"))
     day_two = {f"${i}" for i, op in enumerate(ops) if "day 2" in op["fields"]["title"]}
     cards = [op for op in of_kind(ops, "cards") if op["parent"] in day_two]
     vocabulary = [op for op in of_kind(ops, "vocabulary") if op["parent"] in day_two]
@@ -237,36 +264,52 @@ def test_each_kind_has_its_labels_estimate_and_dependencies(tmp_path: Path) -> N
         ops[int(dep["on"][1:])] is vocabulary[0] for op in cards for dep in op["deps"]
     )
     close = [op for op in of_kind(ops, "close") if op["parent"] in day_two][0]
-    assert len(close["deps"]) == len(cards) + 2
+    assert len(close["deps"]) == len(cards) + 1
+    shared = titles(ops).index("Proven Sprint: shared work")
+    for kind in ("oracle", "coverage", "audit"):
+        assert {op["parent"] for op in of_kind(ops, kind)} == {f"${shared}"}
+    assert len(of_kind(ops, "oracle")) == len(of_kind(ops, "coverage")) == 3
     epic = ops[0]["fields"]
     assert set(plan.ROUTING) == set(epic["labels"])
+    assert f"Starting commit: {COMMIT}" in epic["body"]
     for key, _ in plan.SHARED:
         assert f"## {key}. " in epic["design"]
+        assert f"## {key}. " in ops[shared]["fields"]["design"]
     steward = [op for op in of_kind(ops, "steward") if "parent" not in op]
     assert steward[0]["fields"]["every_hours"] == 24
     assert set(plan.ROUTING) <= set(labels(steward[0]))
 
 
-def test_the_first_night_opens_three_batches_and_the_design_of_day_3(
+def test_day_1_begins_with_a_sample_taken_partly_from_later_days(
     tmp_path: Path,
 ) -> None:
-    ops = start_ops(tmp_path)
-
-    def is_open(op: Op) -> bool:
-        return "deps" not in op and op["fields"].get("allocation") != 0
-
-    opened = [op for op in of_kind(ops, "cards") if is_open(op)]
-    assert sorted(op["fields"]["title"].split("(")[1] for op in opened) == [
-        "Deep)",
-        "Plain)",
-        "Standard)",
+    sources = made_up(tmp_path)
+    settings = json.loads(sources.sprint.read_text())
+    settings["batch"] = {"Deep": 5, "Standard": 2, "Plain": 4}
+    sources.sprint.write_text(json.dumps(settings))
+    # Card 35 alone asks a choice among the cards that day 1 would not get.
+    path = sources.cards / "cards_1993" / "abc" / "card_35.rs"
+    path.write_text(path.read_text().replace("Ability::spell()", "may(x)"))
+    ops, _ = plan.operations(None, True, False, sources)
+    days = [
+        plan.filed_batches(op["fields"]["design"])
+        for op in ops
+        if op["fields"]["title"].startswith("Proven Sprint, day ")
     ]
-    assert all(op["fields"]["title"].startswith("Day 1:") for op in opened)
-    parked = [op for op in of_kind(ops, "cards") if op["fields"].get("allocation") == 0]
-    assert len(parked) == 2
-    designs = [op["fields"]["title"] for op in of_kind(ops, "design") if is_open(op)]
-    assert designs == ["Day 3: design Made up"]
-    assert not [op for op in of_kind(ops, "vocabulary") if is_open(op)]
+    sample = days[0][: len(opening.LEVELS)]
+    assert [(b.level, len(b.cards)) for b in sample] == [
+        ("Deep", 5),
+        ("Deep", 5),
+        ("Standard", 2),
+        ("Plain", 4),
+    ]
+    assert "Card 35" in sample[0].cards
+    every = [name for day in days for batch in day for name in batch.cards]
+    assert len(every) == len(set(every))
+    # Each day keeps its size although day 1 took cards from the others.
+    assert [sum(len(b.cards) for b in day) for day in days] == [16, 9, 9]
+    at = [until(op) for op in of_kind(ops, "cards") if op["fields"]["title"][4] == "1"]
+    assert at[:4] == [START] * 4 and set(at[4:]) <= {MORNING}
 
 
 def test_no_card_is_in_two_batches(tmp_path: Path) -> None:
@@ -279,9 +322,150 @@ def test_no_card_is_in_two_batches(tmp_path: Path) -> None:
     later, _ = plan.operations(4, False, False, made_up(tmp_path / "later", held))
     assert later[0]["parent"] == "EPIC"
     assert len(cards_of(later)) == 6 and not set(cards_of(later)) & set(first)
-    (tmp_path / "again").mkdir()
-    with pytest.raises(ValueError, match="has an epic already"):
-        plan.operations(3, False, False, made_up(tmp_path / "again", held))
+
+
+def filed_as(ops: list[Op], *closed: int) -> plan.Filed:
+    """What Ignite holds once the batch `ops` is filed, with the days `closed` done."""
+    designs: dict[int, str] = {}
+    for op in ops:
+        if found := plan.DAY_TITLE.match(op["fields"]["title"]):
+            designs[int(found[1])] = op["fields"]["design"]
+    lists = {n: tuple(plan.listed_cards(design)) for n, design in designs.items()}
+    return plan.Filed(
+        "EPIC",
+        frozenset(designs),
+        frozenset(c for n, cards in lists.items() if n not in closed for c in cards),
+        lists,
+        {title: f"EPIC.{i}" for i, title in enumerate(titles(ops))},
+        designs,
+        frozenset(closed),
+    )
+
+
+def again(
+    tmp_path: Path, held: plan.Filed, day: int | None, start: bool = False
+) -> list[Op]:
+    """A command run once more, over what `held` holds."""
+    folder = tmp_path / f"again-{day}-{len(held.tickets)}"
+    folder.mkdir()
+    return plan.operations(day, start, False, made_up(folder, held))[0]
+
+
+def test_an_open_day_and_a_filed_start_have_nothing_missing(tmp_path: Path) -> None:
+    held = filed_as(start_ops(tmp_path))
+    assert again(tmp_path, held, None, start=True) == []
+    assert again(tmp_path, held, 2) == []
+
+
+def test_a_running_batch_keeps_its_cards_and_is_not_filed_twice(tmp_path: Path) -> None:
+    held = filed_as(start_ops(tmp_path))
+    later = again(tmp_path, held, 4)
+    assert not set(cards_of(later)) & held.cards
+    assert not set(titles(later)) & set(held.tickets)
+
+
+def test_a_card_that_slipped_moves_to_a_later_day(tmp_path: Path) -> None:
+    # Day 1 closed, and none of its cards lost its line.
+    held = filed_as(start_ops(tmp_path), 1)
+    later = cards_of(again(tmp_path, held, 4))
+    assert set(later) <= set(held.lists[1]) | (
+        {f"Card {i:02}" for i in range(36)} - held.cards
+    )
+    assert set(later) & set(held.lists[1])
+
+
+def test_a_batch_file_filed_half_is_completed(tmp_path: Path) -> None:
+    ops = start_ops(tmp_path)
+    whole = filed_as(ops)
+    gone = {
+        "Day 2: cards 1 of 3 (Deep)",
+        "Day 2: scenario coverage",
+        "Proven Sprint: audit of depth, Jan 16",
+    }
+    assert gone <= set(whole.tickets)
+    kept = {t: i for t, i in whole.tickets.items() if t not in gone}
+    held = plan.Filed(
+        "EPIC", whole.days, whole.cards, whole.lists, kept, whole.designs, whole.closed
+    )
+    rest = again(tmp_path, held, None, start=True)
+    assert set(titles(rest)) == gone
+    batch = rest[titles(rest).index("Day 2: cards 1 of 3 (Deep)")]
+    assert batch["parent"] == kept["Proven Sprint, day 2: Made up"]
+    assert batch["deps"] == [
+        {"on": kept["Day 2: one spelling for each idea of Made up"]}
+    ]
+    # The close that is filed already waits for the batch that was missing.
+    added = [op for op in rest if op["op"] == "dep_add"]
+    assert [op["id"] for op in added] == [kept["Day 2: close"]]
+
+
+def test_the_cards_of_days_1_and_2_given_up_are_spread(tmp_path: Path) -> None:
+    held = filed_as(start_ops(tmp_path), 1, 2)
+    held = plan.Filed(
+        "EPIC",
+        frozenset({1, 2}),
+        frozenset(),
+        {n: held.lists[n] for n in (1, 2)},
+        closed=frozenset({1, 2}),
+    )
+    third = cards_of(again(tmp_path, held, 3))
+    (tmp_path / "fourth").mkdir()
+    fourth = cards_of(
+        plan.operations(4, False, False, made_up(tmp_path / "fourth", held))[0]
+    )
+    assert len(third) + len(fourth) == 36
+    assert abs(len(third) - len(fourth)) <= 1
+
+
+def test_what_is_open_at_the_end_moves_to_a_standalone_epic() -> None:
+    def ticket(
+        name: str, kind: str, status: str = "open", **more: object
+    ) -> dict[str, object]:
+        found = [f"sprint:{kind}", "sprint:proven", "machine:cloud", "tier:light"]
+        return {
+            "id": name,
+            "type": "task",
+            "status": status,
+            "labels": found,
+            **more,
+        }
+
+    standing: list[dict[str, str]] = []
+    children = {
+        "S": [{"id": "S.1", "type": "epic", "status": "open"}],
+        "S.1": [
+            ticket("S.1.1", "repair"),
+            ticket("S.1.2", "cards", "closed"),
+            ticket("S.1.3", "close"),
+            ticket("S.1.4", "build", "in_progress"),
+        ],
+    }
+    edges = [{"src": "S.1.3", "dst": "S.1.1", "kind": "blocks"}]
+
+    def run(*args: str) -> Any:
+        if args[0] == "show":
+            return {"edges": edges}
+        return standing if "--label" in args else children[args[2]]
+
+    # The first run can only make the epic.
+    ops, _ = finish.operations("S", run)
+    assert [op["op"] for op in ops] == ["create"]
+    assert ops[0]["fields"]["labels"] == ["proven-bug"]
+    standing.append(
+        {"id": "L", "type": "epic", "status": "open", "title": finish.TITLE}
+    )
+    ops, told = finish.operations("S", run)
+    assert ops == [
+        {"op": "dep_remove", "id": "S.1.3", "on": "S.1.1", "kind": "blocks"},
+        {
+            "op": "update",
+            "id": "S.1.1",
+            "set": {"parent": "L"},
+            "add_labels": ["proven-bug"],
+            "remove_labels": ["sprint:repair", "sprint:proven", "machine:cloud"],
+        },
+    ]
+    assert "S.1.4" in told
 
 
 def test_what_ignite_holds_is_read_from_the_day_epics() -> None:
@@ -301,12 +485,12 @@ def test_what_ignite_holds_is_read_from_the_day_epics() -> None:
             return {"design": design}
         return [epic] if "--label" in args else tickets
 
-    assert plan.filed(run) == plan.Filed(
-        "E",
-        frozenset({1, 2}),
-        frozenset({"Borrowing, 100 Arrows"}),
-        {1: ("Opt",), 2: ("Borrowing, 100 Arrows",)},
-    )
+    found = plan.filed(run)
+    assert (found.epic, found.days, found.closed) == ("E", {1, 2}, {1})
+    assert found.cards == {"Borrowing, 100 Arrows"}
+    assert found.lists == {1: ("Opt",), 2: ("Borrowing, 100 Arrows",)}
+    assert found.tickets[plan.EPIC] == "E"
+    assert found.designs[2] == design
 
 
 def test_pinned_accounts_take_the_tickets_two_to_one(tmp_path: Path) -> None:
@@ -333,7 +517,9 @@ def test_the_batch_file_of_a_day_names_only_fields_that_ignite_reads(
 ) -> None:
     held = plan.Filed("EPIC", frozenset({1, 2}))
     out = tmp_path / "day.json"
-    args = argparse.Namespace(day=3, batch=out, start=False, pin_accounts=False)
+    args = argparse.Namespace(
+        day=3, batch=out, start=False, pin_accounts=False, finish=False
+    )
     assert plan.run(args, made_up(tmp_path, held)) == 0, capsys.readouterr().err
     ops = json.loads(out.read_text())["ops"]
     create = help_text("create")

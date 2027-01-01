@@ -57,10 +57,10 @@ have "work out the design" left in it.
    The review's body follows `templates/review.md` and quotes the owner: "with
    Opus used only for design of novel UI interactions or complex rules engine
    modifications".
-8. Give each its start time: 10:00 PM Pacific one day before day n starts, which
-   is `<the day's end date in just sprint days, minus 1>T06:00:00Z`. Then make
-   the day's close wait for the review
-   (`ignite ticket children <day epic>` names the close).
+8. Give each build and the review the start time that your ticket prints. Then
+   make the day's close wait for the review
+   (`ignite ticket children <day epic>` names the close). The design of the
+   everyday keywords files under the epic for shared work, which has no close.
 
    ```sh
    ignite ticket defer <id> --until <time>   # each build and the review
