@@ -67,6 +67,11 @@ impl Ctx {
             KeywordEffect::Behold { filter } => {
                 vec![self.clause(Players::You, ("behold", "beholds"), |c| c.beheld(*filter))]
             }
+            // `one_buried_rest_on_top` and the card's other passages say it with the choice.
+            KeywordEffect::BuryThoseRestOnTop { .. } => vec![
+                "put those cards into that player's graveyard".to_owned(),
+                "put the rest on top of their library in any order".to_owned(),
+            ],
             KeywordEffect::ShuffleIntoTop { card, count } => self.shuffle_into_top(card, count),
             KeywordEffect::IgnoreThis => {
                 vec!["that player ignores this effect until end of turn".to_owned()]

@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Cruel Fate and Bamboozle ordered unrelated cards after a shuffle** (CR
+  701.20d). When a chosen card shuffled itself into the library instead of going
+  to the graveyard, as Progenitus does, the caster was shown and ordered
+  whatever was then on top. Both cards said "the rest" as the top few cards of
+  the library after the move. One instruction,
+  `KeywordEffect::BuryThoseRestOnTop`, now notes which cards the rest are before
+  the move and finds them again. Guard: a scenario on each card. No type or
+  check refuses a card that reads the top of a library again after a move that
+  may shuffle it.
+
 - **"If that card shares a card type with that spell" was never true.** A
   `Condition::CardIs` with `Filter::SharesCardTypeWith` matched the card with X
   fixed at 0, so no type was ever shared. No card said it. `matches_outside`

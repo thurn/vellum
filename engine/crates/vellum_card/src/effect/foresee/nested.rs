@@ -60,6 +60,7 @@ impl KeywordEffect {
             // Chance decides.
             | KeywordEffect::DoublingFlips { .. }
             | KeywordEffect::ShuffleIntoTop { .. }
+            | KeywordEffect::BuryThoseRestOnTop { .. }
             | KeywordEffect::ChaosEnsues
             | KeywordEffect::ChooseRandomNumber { .. }
             | KeywordEffect::ModifyAtRandom(_) => Foreseen::Skipped,

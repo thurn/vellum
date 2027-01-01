@@ -319,6 +319,11 @@ pub enum KeywordEffect {
     /// graveyard. With it gone from there, nothing is exiled. A shorter library gives all it
     /// has (see CR 609.3).
     ShuffleIntoTop { card: Objects, count: crate::Amount },
+    /// "Put one of those cards into that player's graveyard and the rest on top of their
+    /// library in any order": puts [`Objects::Those`], the cards just chosen, into the
+    /// graveyard, then you arrange the other cards of `among` on top of that library. They
+    /// end up there even if a chosen card shuffled itself into it instead. Cruel Fate.
+    BuryThoseRestOnTop { among: Objects },
     /// "`opponent` reveals the top `look` cards of their library, may put a `filter` card from
     /// among them onto the battlefield, then puts the rest into their graveyard. You do the same
     /// with the top `look` cards of your library. If two creatures are put onto the battlefield

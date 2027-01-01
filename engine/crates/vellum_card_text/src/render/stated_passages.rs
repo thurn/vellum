@@ -92,50 +92,61 @@ impl Ctx {
     }
 
     /// "Look at the top five cards of target opponent's library. Put one of those cards into
-    /// that player's graveyard and the rest on top of their library in any order."
+    /// that player's graveyard and the rest on top of their library in any order.", and "Target
+    /// player reveals the top four cards of their library. You choose two of those cards and put
+    /// them into that player's graveyard. Put the rest on top of their library in any order."
     fn one_buried_rest_on_top(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         let &[
-            Effect::LookAt {
-                player: Players::You,
-                cards:
-                    looked @ Objects::LibraryTop {
-                        players: &Players::Target(spec),
-                        count: &Amount::Fixed(count @ 2..),
-                    },
-            },
+            shown,
             Effect::ChooseCards {
                 player: Players::You,
                 among,
-                count: Amount::Fixed(1),
+                count: Amount::Fixed(chosen),
                 limit: PickLimit::Exactly,
                 ..
             },
-            Effect::PutIntoGraveyard(Objects::Those),
-            Effect::PutIntoLibrary {
-                objects:
-                    Objects::LibraryTop {
-                        players: &Players::Target(rest_of),
-                        count: &Amount::Fixed(rest),
-                    },
-                position: LibraryPosition::TopAnyOrderByController,
-            },
+            Effect::Keyword(&KeywordEffect::BuryThoseRestOnTop { among: rest_of }),
         ] = effects
         else {
             return None;
         };
-        if among != looked || rest_of != spec || rest != count - 1 {
+        let (looked, revealed) = match shown {
+            Effect::LookAt {
+                player: Players::You,
+                cards,
+            } => (cards, false),
+            Effect::Reveal(cards) => (cards, true),
+            _ => return None,
+        };
+        let Objects::LibraryTop {
+            players: &Players::Target(spec),
+            count: &Amount::Fixed(count @ 2..),
+        } = looked
+        else {
+            return None;
+        };
+        if among != looked || rest_of != looked {
             return None;
         }
         let player = self.target(spec)?;
-        Some(vec![
-            format!(
-                "look at the top {} cards of {player}'s library",
-                number(count)
-            ),
-            "put one of those cards into that player's graveyard and the rest on top of their \
-             library in any order"
-                .to_owned(),
-        ])
+        let top = number(count);
+        Some(match (revealed, chosen) {
+            (false, 1) => vec![
+                format!("look at the top {top} cards of {player}'s library"),
+                "put one of those cards into that player's graveyard and the rest on top of their \
+                 library in any order"
+                    .to_owned(),
+            ],
+            (true, 2..) => vec![
+                format!("{player} reveals the top {top} cards of their library"),
+                format!(
+                    "you choose {} of those cards and put them into that player's graveyard",
+                    number(chosen)
+                ),
+                "put the rest on top of their library in any order".to_owned(),
+            ],
+            _ => return None,
+        })
     }
 
     /// "... they draw a card and reveal it instead. If it's a creature card, that player

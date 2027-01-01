@@ -15,11 +15,49 @@ pub static CARD: CardDef = Printed::Bamboozle
         .effect(&sequence(&[
             reveal(top_of_library(&target_player(), 4)),
             choose_cards_among(you(), top_of_library(&target_player(), 4), 2),
-            put_into_graveyard(those()),
-            // The two that are left of the four are now the top two.
-            put_into_library(
-                top_of_library(&target_player(), 2),
-                LibraryPosition::TopAnyOrderByController,
-            ),
+            Effect::Keyword(&KeywordEffect::BuryThoseRestOnTop {
+                among: top_of_library(&target_player(), 4),
+            }),
         ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const BAMBOOZLE: &str = Card::Bamboozle;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("the rest end up on top when a chosen card shuffles itself back")
+                .interaction(&[Card::DarksteelColossus])
+                .battlefield(P0, &[Card::Island; 3])
+                .hand(P0, &[BAMBOOZLE])
+                .library(
+                    P1,
+                    &[
+                        Card::DarksteelColossus,
+                        Card::Plains,
+                        Card::Swamp,
+                        Card::Mountain,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .actions(&[
+                    ME.casts(BAMBOOZLE),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    ME.picks(Card::DarksteelColossus),
+                    ME.picks(Card::Plains),
+                    ME.picks(Card::Mountain),
+                    THEM.has(Zone::Graveyard, Card::Plains, 1),
+                    THEM.has(Zone::Graveyard, Card::DarksteelColossus, 0),
+                    // The game runs on to their draw step, which takes the top card.
+                    THEM.has(Zone::Hand, Card::Mountain, 1),
+                    THEM.has_cards(Zone::Library, 5),
+                    THEM.library_top(&[Card::Swamp]),
+                ]),
+        ];
+}

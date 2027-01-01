@@ -50,6 +50,7 @@ impl KeywordEffect {
             | KeywordEffect::CopyEachAndOfferCast(_) => Some(Players::You),
             KeywordEffect::RememberPlayer { .. }
             | KeywordEffect::ShuffleIntoTop { .. }
+            | KeywordEffect::BuryThoseRestOnTop { .. }
             | KeywordEffect::PairedWith(_)
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Fabricate { .. }
