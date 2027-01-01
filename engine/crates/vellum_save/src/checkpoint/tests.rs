@@ -126,3 +126,25 @@ fn a_checkpoint_keeps_every_permanent_an_exiled_card_is_linked_to() {
     assert!(restored.memos(exiled[0]).haunts().is_some());
     assert_eq!(restored.exiling_cards(exiled[0]).collect::<Vec<_>>(), [by]);
 }
+
+/// The Tarrasque that was taken as a spell keeps haste and ward in a rebuilt game.
+#[test]
+fn a_checkpoint_keeps_that_a_taken_spell_was_cast() {
+    use super::{Checkpoint, Memo};
+    use vellum_engine::Seat;
+    use vellum_engine::state::Zone;
+
+    let (table, mut start) = counter_game();
+    start.board().begin_before_turn(2, Seat::P1);
+    let slot = start.library(Seat::P0)[0];
+    start.board().place(slot, Zone::Battlefield).unwrap();
+    let taken = Memo::SpellTakenFrom(Seat::P1);
+    start.board().remember(slot, taken).unwrap();
+    let file = serde_json::to_vec(&Checkpoint::of(&table, &start)).unwrap();
+    let loaded: Checkpoint = serde_json::from_slice(&file).unwrap();
+    let (_, mut restored) = counter_game();
+    loaded.arrange(&table, &mut restored, 5).unwrap();
+    let permanent = restored.in_zone(Zone::Battlefield).sorted(|slot| slot)[0];
+    assert!(restored.was_cast_by_anyone(permanent));
+    assert!(!restored.was_cast(permanent));
+}

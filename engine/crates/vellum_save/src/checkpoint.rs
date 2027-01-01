@@ -24,6 +24,7 @@ use vellum_engine::{
     CardId as _, CardIx, GameTable, Layout, Number as _, Seat, State, Zone, ZoneKey, ZoneRule,
 };
 
+mod cast;
 mod commanders;
 mod counters;
 mod diff;
@@ -244,6 +245,9 @@ pub struct Permanent {
     /// Was a spell its controller cast, which "if you cast it" asks.
     #[serde(default, skip_serializing_if = "is_default")]
     pub cast: bool,
+    /// Who cast the spell it was and then lost control of it, which "if it was cast" asks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cast_by: Option<u8>,
     /// The zone the spell it was had been cast from, which "if you cast it from your hand" asks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cast_from: Option<String>,
@@ -459,9 +463,7 @@ impl Checkpoint {
             for &(sides, value) in &b.stored_dice {
                 s.store_die(slot, sides, value).map_err(full)?;
             }
-            if b.cast {
-                s.board().remember(slot, Memo::Cast).map_err(full)?;
-            }
+            cast::restore(s, slot, b)?;
             if let Some(name) = &b.cast_from {
                 let zone = CAST_ZONES
                     .into_iter()
@@ -822,6 +824,7 @@ fn permanent<L: Layout>(
         stored_dice: s.stored_dice(slot),
         noted_card: (s.noted_card(slot)).map(|card| nameless::saved_name(t, card).to_owned()),
         cast: s.was_cast(slot),
+        cast_by: cast::lost_by(s, slot),
         cast_from: s.cast_from(slot).map(|zone| format!("{zone:?}")),
         class_level: (class_level > 1).then_some(class_level),
         solved: s.is_solved(slot),

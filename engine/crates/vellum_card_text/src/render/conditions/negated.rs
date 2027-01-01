@@ -128,7 +128,11 @@ impl Ctx {
             }
             Condition::WasCast(objects) => {
                 let what = self.condition_subject(objects);
-                let verb = if self.is_plural(objects) { "weren't" } else { "wasn't" };
+                let verb = if self.is_plural(objects) {
+                    "weren't"
+                } else {
+                    "wasn't"
+                };
                 format!("{what} {verb} cast")
             }
             Condition::CastFrom(objects, zone) => {

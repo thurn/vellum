@@ -322,7 +322,11 @@ impl Ctx {
             }
             Condition::WasCast(objects) => {
                 let what = self.condition_subject(objects);
-                let verb = if self.is_plural(objects) { "were" } else { "was" };
+                let verb = if self.is_plural(objects) {
+                    "were"
+                } else {
+                    "was"
+                };
                 format!("{what} {verb} cast")
             }
             // An instant or sorcery asks of itself in the passive voice.

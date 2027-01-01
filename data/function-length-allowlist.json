@@ -132,7 +132,7 @@
   "engine/crates/vellum_rules_tests/tests/all/payment.rs::reference_agrees_with_permanent_mana_changes_on_200_seeded_boards": 172,
   "engine/crates/vellum_rules_tests/tests/all/payment.rs::rich_pays_and_plans_agree_with_reference_sequences_on_generated_boards": 167,
   "engine/crates/vellum_rules_tests/tests/all/payment/granted_sacrifice.rs::run_generated_boards": 147,
-  "engine/crates/vellum_save/src/checkpoint.rs::Checkpoint::arrange": 219,
+  "engine/crates/vellum_save/src/checkpoint.rs::Checkpoint::arrange": 217,
   "engine/crates/vellum_session/src/bugs.rs::write_report": 121,
   "engine/crates/vellum_view/src/protocol/candidates.rs::catalog_label": 109,
   "engine/crates/vellum_view/src/protocol/tests.rs::modal_spell_choices_and_stack_text_from_both_seats": 111,
