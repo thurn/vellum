@@ -14,6 +14,7 @@ use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::Sink;
 use crate::state::{Pending, State};
 use crate::table::GameTable;
+use crate::zones::tokens::answered;
 
 /// Whether the divisions are asked in this run.
 #[inline]
@@ -41,7 +42,7 @@ pub(super) fn ask<L: Layout>(
         });
         let question = division_decision(s, t, source, lethal.as_slice())?;
         let answer = crate::replacement::answer(s, sink, &question)?;
-        if let Some(Opt::Lethal(target)) = question.candidates.option(answer) {
+        if let Opt::Lethal(target) = answered::option(s, sink, &question, answer)? {
             lethal.push(LethalAssignment { source, target })?;
         } else {
             done.insert(source);

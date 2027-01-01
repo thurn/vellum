@@ -140,19 +140,12 @@ pub(crate) fn apply_legend_rule<L: Layout>(
     let legends = legendary
         .iter()
         .fold(Bitboard::EMPTY, |all, &mine| all | mine);
-    let mut doomed = (legends & !kept)
+    let doomed = (legends & !kept)
         .filter(|slot| s.each_token(legend_group(s, t, &legendary, slot)).count() >= 2);
-    if s.has_stacks() {
-        let mut kept_legends = legends & kept;
-        while let Some(slot) = kept_legends.min(|slot| slot) {
-            kept_legends.remove(slot);
-            let mult = s.multiplicity(slot);
-            if mult > 1 {
-                let extra = s.split_token_stack(sink, slot, mult - 1)?;
-                doomed.insert(extra);
-            }
-        }
-    }
+    debug_assert!(
+        (legends & kept).all(|slot| s.multiplicity(slot) == 1),
+        "the answer that keeps a legend took it off its stack"
+    );
     s.settle_question();
     event::move_batch(
         s,

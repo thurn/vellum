@@ -306,14 +306,15 @@ impl<L: Layout> Run<'_, '_, L> {
         let order: Vec<Seat> = self.state().players_in_turn_order(everyone).collect();
         for player in order {
             let mut owed: Option<L::Life> = None;
-            let mut theirs = objects.filter(|slot| self.state().controller(slot) == player);
-            while let Some(first) = theirs.min(|slot| slot) {
-                let one =
-                    crate::zones::tokens::stack::split_one(self.game.state, self.game.sink, first)?;
-                // The rest of a stack of tokens stays to be asked about.
-                if one == first {
-                    theirs.remove(first);
-                }
+            let theirs = objects.filter(|slot| self.state().controller(slot) == player);
+            // The player is asked about each token of a stack.
+            let theirs = crate::zones::tokens::stack::apart(
+                self.game.state,
+                self.game.sink,
+                theirs,
+                u64::MAX,
+            )?;
+            for one in theirs.one_per_stack().sorted(|slot| slot) {
                 let (game, resolution) = self.resolving();
                 let total = owed.map_or(life, |owed| owed + life);
                 let prompt = payment::UNLESS_LIFE.count(count);

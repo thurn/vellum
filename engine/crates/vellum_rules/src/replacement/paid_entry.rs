@@ -41,6 +41,7 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Entry, Sink};
 use crate::state::{AbilityMask, CounterKind, State, Zone};
 use crate::table::GameTable;
+use crate::zones::tokens::answered;
 
 /// The most life whose amounts one decision lists.
 const LISTED_LIFE: u16 = 128;
@@ -134,8 +135,7 @@ pub(crate) fn payable_with<L: Layout>(
     for &other in entering {
         able.remove(other);
     }
-    // A stack counts once, because `pick` offers its slot once and takes no token off it.
-    (able.one_per_stack().count() >= n).then_some(able)
+    (s.each_token(able).count() >= n.into()).then_some(able)
 }
 
 /// Whether to pay a cost to enter, before its picks: a yes or no about the objects `able`
@@ -300,7 +300,8 @@ pub(crate) fn paying_to_enter<L: Layout>(
             while !enough::<L>(cost, picked, x) {
                 let d = pick(s, player, cost, able, picked, x);
                 let c = answer(s, sink, &d)?;
-                picked.insert(d.candidates.object(c).expect("an object picked"));
+                let one = answered::object(s, sink, &d, c)?;
+                picked.insert(one.expect("an object picked"));
             }
             // An X of 0 takes no card, which is nothing exiled.
             if !picked.is_empty() {

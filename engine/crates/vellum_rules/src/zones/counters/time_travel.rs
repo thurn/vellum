@@ -12,7 +12,7 @@ use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
 use crate::continuous::{bound, layers};
-use crate::decision::{Decision, DecisionKind, Opt};
+use crate::decision::{Decision, DecisionKind};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -21,7 +21,8 @@ use crate::layout::{Layout, Number as _};
 use crate::replacement::event::{CounterAction, Event};
 use crate::resolution::Resolution;
 use crate::state::{CounterKind, Zone};
-use crate::zones::{proliferate, tokens};
+use crate::zones::proliferate;
+use crate::zones::tokens::answered;
 
 const TIME: CounterKind = CounterKind::Time;
 
@@ -106,11 +107,10 @@ fn choose<L: Layout>(
         let prompt = Prompt::new(Purpose::TimeTravel);
         let d = Decision::options(player, DecisionKind::ChooseUpTo, list, prompt);
         let answer = resolution.answer(game, &d)?;
-        let Some(Opt::Object(slot)) = d.candidates.option(answer) else {
+        let Some(one) = answered::object(game.state, game.sink, &d, answer)? else {
             break;
         };
         // One token of a stack has a slot of its own from here on, and the rest stay offered.
-        let one = tokens::stack::split_one(game.state, game.sink, slot)?;
         chosen.insert(one);
         picked.push(one);
     }

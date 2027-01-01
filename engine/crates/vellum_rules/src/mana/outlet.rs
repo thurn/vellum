@@ -426,7 +426,7 @@ pub(crate) fn answer_outlet<L: Layout>(
     }
     // A type of mana among several with {C} is an option that names the outlet, and no object.
     if let Some(next) = object.filter(|_| !matches!(option, Some(Opt::Mana { .. }))) {
-        paid.insert(crate::zones::tokens::stack::split_one(s, sink, next)?);
+        paid.insert(next);
         return pick_outlet(s, t, sink, permanent, ability, printed, paid);
     }
     let color = super::types::answered(option);

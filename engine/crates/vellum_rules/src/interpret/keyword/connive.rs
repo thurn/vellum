@@ -19,7 +19,6 @@ use crate::state::{CounterKind, ObjectRef, Zone};
 use crate::zones::{
     counters::{self, Putter},
     drawing,
-    tokens::stack,
 };
 
 /// [`KeywordEffect::Connive`](vellum_card::KeywordEffect::Connive) ([CR 701.50a]): "Certain
@@ -97,14 +96,11 @@ pub(super) fn instruction<L: Layout>(
         loop {
             let (game, resolution) = run.resolving();
             theirs &= game.state.in_zone(Zone::Battlefield);
-            let slot = match theirs.one_per_stack().sole() {
-                Some(slot) => stack::split_one(game.state, game.sink, slot)?,
-                None if theirs.is_empty() => break,
-                None => {
-                    let prompt = Prompt::new(Purpose::Choose).most(1);
-                    choices::pick(game, resolution, player, theirs, prompt)?
-                }
-            };
+            if theirs.is_empty() {
+                break;
+            }
+            let prompt = Prompt::new(Purpose::Choose).most(1);
+            let slot = choices::pick(game, resolution, player, theirs, prompt)?;
             // A token split off a stack leaves the rest of the stack still to connive.
             theirs.remove(slot);
             instructed.insert(slot);

@@ -362,11 +362,8 @@ fn told_apart<L: Layout>(
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let game = run.game();
     let stacks = candidates.filter(|slot| game.state.multiplicity(slot) > 1);
-    for &slot in game.state.in_game_order(game.table, stacks)?.iter() {
-        for _ in 1..choices {
-            candidates.insert(tokens::stack::split_one(game.state, game.sink, slot)?);
-        }
-    }
+    let most = choices.saturating_sub(1) as u64;
+    candidates |= tokens::stack::apart(game.state, game.sink, stacks, most)?;
     Ok(candidates)
 }
 

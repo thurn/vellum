@@ -230,7 +230,6 @@ pub(super) fn attack<L: Layout>(
     slot: L::Slot,
     first: L::Slot,
 ) -> Result<(), Full> {
-    let starting = slot == first;
     let chosen = matches!(
         *s.pending(),
         Pending::DeclareAttackers {
@@ -238,12 +237,6 @@ pub(super) fn attack<L: Layout>(
             ..
         }
     );
-    let slot = if chosen {
-        slot
-    } else {
-        crate::zones::tokens::stack::split_one(s, sink, slot)?
-    };
-    let first = if starting { slot } else { first };
     let attacker = s.permanent_at(slot).expect("a declared attacker");
     s.remember(slot, Memo::CombatBand(first))?;
     if s.combat_band(first).is_none() {

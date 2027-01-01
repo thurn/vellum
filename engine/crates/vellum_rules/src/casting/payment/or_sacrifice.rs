@@ -55,15 +55,10 @@ fn chosen_by<L: Layout>(
         return Ok(None);
     }
     let (game, resolution) = run.resolving();
-    let slot = if let Some(only) = theirs.one_per_stack().sole() {
-        only
-    } else {
-        let prompt = Prompt::new(Purpose::Choose).most(1);
-        resolution.described_by(among, |resolution| {
-            choices::pick(game, resolution, player, theirs, prompt)
-        })?
-    };
-    let slot = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
+    let prompt = Prompt::new(Purpose::Choose).most(1);
+    let slot = resolution.described_by(among, |resolution| {
+        choices::pick(game, resolution, player, theirs, prompt)
+    })?;
     let object = game.state.object_ref(slot);
     let source_controller = resolution.entry.controller();
     game.sink.note(Event::PermanentAffected {

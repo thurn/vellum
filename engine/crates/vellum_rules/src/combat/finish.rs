@@ -136,7 +136,7 @@ fn tap_and_declare<L: Layout>(
     // An optional cost paid as a creature attacks, as exert is, is chosen before the total
     // cost to attack is determined (see CR 508.1g and see CR 508.1h). A question splits the
     // group, and its answer goes on from `pay_then_announce`.
-    if t.can(Capability::AttackChoices) && super::attack_choices::ask(s, t) {
+    if t.can(Capability::AttackChoices) && super::attack_choices::ask(s, t, sink)? {
         return Ok(());
     }
     if attack_cost::possible(t) {

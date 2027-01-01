@@ -6,11 +6,10 @@
 use vellum_card::{Amount, Objects, Players, Prompt, Purpose};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
-use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::interpret::{Outcome, Run, choices, fight};
 use crate::layout::{Layout, Queue};
-use crate::zones::tokens::stack::split_one;
+use crate::zones::tokens::stack::apart;
 
 /// "That creature deals damage equal to its power divided as its controller chooses among any
 /// number of those Wolves" (see [CR 608.2d]): "If an effect divides or distributes something,
@@ -41,17 +40,8 @@ pub(super) fn deal<L: Layout>(
     if left == 0 || among.is_empty() {
         return Ok(Outcome::NOTHING);
     }
-    let mut recipients = Bitboard::EMPTY;
-    for slot in among.one_per_stack().sorted(|slot| slot) {
-        loop {
-            let game = run.game();
-            let one = split_one(game.state, game.sink, slot)?;
-            recipients.insert(one);
-            if one == slot {
-                break;
-            }
-        }
-    }
+    let game = run.game();
+    let recipients = apart(game.state, game.sink, among, u64::MAX)?;
     let mut shares = L::Queue::<_, 8>::default();
     let mut waiting = recipients;
     while left > 0 {

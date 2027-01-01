@@ -513,8 +513,6 @@ pub(super) fn choose<L: Layout>(
     let entry = top(s);
     let spell = entry.spell().expect("a spell cast for its reduced cost");
     if let Some(gives) = gives_of(s, t, entry) {
-        // One token of a stack is chosen at a time.
-        let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
         s.remember(slot, Memo::ReducedWith(Link::to(spell)))?;
         *c = reduced_by_giving(s, c, gives, s.reductions_chosen(spell))?;
         return Ok(true);
@@ -524,8 +522,6 @@ pub(super) fn choose<L: Layout>(
         return Ok(true);
     }
     let (keyword, _) = of_entry(t, entry).expect("a spell cast for its reduced cost");
-    // One token of a stack is sacrificed or tapped, not all of them.
-    let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
     *c = reduced_by(s, t, c, keyword, slot)?;
     s.remember(slot, Memo::ReducedWith(Link::to(spell)))?;
     Ok(false)

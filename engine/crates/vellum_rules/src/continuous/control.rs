@@ -25,8 +25,8 @@ use crate::replacement::event::Event;
 use crate::resolution::Resolution;
 use crate::state::{CombatRole, Continuous, Duration, LayerChange};
 use crate::table::Capability;
+use crate::zones::tokens::stack::apart;
 use crate::zones::tokens::stack::split_permanent;
-use vellum_kernel::stacks::TokenMultiplicity as _;
 
 /// The controller of what is resolving gains control of a permanent
 /// (see [CR 613.1b](https://yawgatog.com/resources/magic-rules/#R6131b)): a layer-2 effect.
@@ -154,27 +154,13 @@ pub(crate) fn at_random<L: Layout>(
     let mut chosen = Vec::new();
     let mut all = Bitboard::EMPTY;
     for &slot in order.iter() {
-        let Some(mut permanent) = game.state.permanent_at(slot) else {
-            continue;
-        };
-        loop {
-            let stacked = L::Multiplicity::SUPPORTED && game.state.multiplicity(slot) > 1;
-            if stacked {
-                permanent = split_permanent(game.state, game.sink, permanent)?;
-            }
+        let tokens = apart(game.state, game.sink, Bitboard::single(slot), u64::MAX)?;
+        let mut tokens = game.state.permanents_in(tokens);
+        while let Some(permanent) = game.state.next_permanent(&mut tokens) {
             let at = mixed(seed + chosen.len() as u64) % u64::from(count.max(1));
-            chosen.push((
-                permanent,
-                players[usize::try_from(at).map_err(|_| Full::here())?],
-            ));
+            let at = usize::try_from(at).map_err(|_| Full::here())?;
+            chosen.push((permanent, players[at]));
             all.insert(permanent.slot());
-            if !stacked {
-                break;
-            }
-            let Some(rest) = game.state.permanent_at(slot) else {
-                break;
-            };
-            permanent = rest;
         }
     }
     let game = run.game();

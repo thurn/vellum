@@ -26,6 +26,7 @@ use crate::layout::Layout;
 use crate::replacement::{answer, replacements};
 use crate::state::{State, Zone};
 use crate::table::GameTable;
+use crate::zones::tokens::answered;
 
 /// A permanent's ability that has some players sacrifice something for each object they put onto the
 /// battlefield, read before the objects enter.
@@ -182,8 +183,7 @@ fn sacrifice_one<L: Layout>(
         prompt,
     );
     let choice = answer(s, sink, &d)?;
-    let slot = d.candidates.object(choice).expect("an object picked");
-    let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
+    let slot = answered::object(s, sink, &d, choice)?.expect("an object picked");
     let one = s.permanents_in(crate::bitboard::Bitboard::single(slot));
     crate::actions::sacrifice::sacrifice_all(&mut Game::new(s, t, sink), one)
 }

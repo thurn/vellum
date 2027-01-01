@@ -5,7 +5,6 @@
 
 use vellum_card::{Assigns, Governed};
 use vellum_kernel::Number as _;
-use vellum_kernel::stacks::TokenMultiplicity as _;
 
 use super::{assigned, assigner, assigns_now, freely};
 use crate::bitboard::Bitboard;
@@ -18,7 +17,8 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::Sink;
 use crate::state::{AttackTarget, LethalAssignment, RuleKind, State};
 use crate::table::GameTable;
-use crate::zones::tokens::stack;
+use crate::zones::tokens::answered;
+use crate::zones::tokens::stack::apart;
 
 /// Whether `what` lets a creature's damage be assigned to a defending creature.
 pub(super) fn says(what: Governed) -> bool {
@@ -68,11 +68,10 @@ pub(super) fn ask<L: Layout>(
             continue;
         }
         // Identical tokens each choose for themselves, so a stack of them comes apart first.
-        while L::Multiplicity::SUPPORTED && s.multiplicity(source) > 1 {
-            let one = stack::split_one(s, sink, source)?;
+        let tokens = apart(s, sink, Bitboard::single(source), u64::MAX)?;
+        for one in tokens.one_per_stack().sorted(|slot| slot) {
             ask_one(s, t, sink, one, picks)?;
         }
-        ask_one(s, t, sink, source, picks)?;
     }
     Ok(())
 }
@@ -108,8 +107,7 @@ fn ask_one<L: Layout>(
     )
     .about(Bitboard::single(source));
     let answer = crate::replacement::answer(s, sink, &d)?;
-    if let Some(Opt::Object(slot)) = d.candidates.option(answer) {
-        let target = stack::split_one(s, sink, slot)?;
+    if let Some(target) = answered::object(s, sink, &d, answer)? {
         picks.push(LethalAssignment { source, target })?;
     }
     Ok(())

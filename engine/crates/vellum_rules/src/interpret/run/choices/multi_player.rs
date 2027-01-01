@@ -147,7 +147,6 @@ pub(super) fn each_chooses_unchosen_of_others<L: Layout>(
             choices::pick(game, resolution, player, left, prompt)
         })?;
         // One token of a stack of them is chosen, and the rest stay choosable.
-        let picked = crate::zones::tokens::stack::split_one(game.state, game.sink, picked)?;
         chosen.insert(picked);
         let source_controller = run.resolution().entry.controller();
         let game = run.game();
@@ -436,13 +435,9 @@ fn pick_any<L: Layout>(
         let Some(slot) = answer else {
             break;
         };
-        let game = run.game();
-        let one = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
-        picked.insert(one);
+        picked.insert(slot);
         // What is left of a split stack stays a candidate.
-        if one == slot {
-            left.remove(slot);
-        }
+        left.remove(slot);
     }
     Ok(picked)
 }

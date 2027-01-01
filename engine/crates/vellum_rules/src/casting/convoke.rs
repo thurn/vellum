@@ -720,7 +720,6 @@ pub(super) fn pay_with<L: Layout>(
         }
         None => c.substituted += 1,
     }
-    let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
     make_payment(s, t, sink, slot, spell)
 }
 

@@ -20,6 +20,7 @@ use crate::state::{
     AttackTarget, CombatRole, DamageDivision, DamageShare, LethalAssignment, Pending, State,
 };
 use crate::table::{Capability, GameTable};
+use crate::zones::tokens::stack::apart;
 
 /// Begins with an empty assignment. No damage is dealt while any chooser is still assigning.
 ///
@@ -88,10 +89,8 @@ fn split_recipients<L: Layout>(
             if !recipients.contains(slot) {
                 continue;
             }
-            let apart = damage.min(ASKED_APART).min(s.multiplicity(slot));
-            for _ in 1..apart {
-                s.split_token_stack(sink, slot, 1)?;
-            }
+            let most = damage.min(ASKED_APART).saturating_sub(1);
+            apart(s, sink, Bitboard::single(slot), most)?;
         }
     }
     Ok(())

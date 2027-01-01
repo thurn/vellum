@@ -15,6 +15,7 @@ use crate::state::TurnStep;
 use crate::state::{Duration, Pending, State, Zone};
 use crate::table::{Capability, GameTable};
 use crate::zones::piles;
+use crate::zones::tokens::answered;
 use crate::{combat, sba};
 use vellum_card::TurnPhase;
 use vellum_kernel::mana_memory::Keeps;
@@ -200,8 +201,9 @@ fn state_based_actions<L: Layout>(
             let chosen = chosen.clone();
             let chosen = chosen.as_slice();
             let decision = sba::replaced::decision(game.state, game.table, chosen)?;
-            let option = (decision.candidates).option(resolution.answer(game, &decision)?);
-            sba::replaced::answer(game.state, game.table, game.sink, chosen, option)?;
+            let answer = resolution.answer(game, &decision)?;
+            let option = answered::option(game.state, game.sink, &decision, answer)?;
+            sba::replaced::answer(game.state, game.table, game.sink, chosen, Some(option))?;
             if game.state.outcome().is_some() {
                 return Ok(());
             }
@@ -209,12 +211,8 @@ fn state_based_actions<L: Layout>(
         if let Pending::LegendRule { mut kept } = *game.state.pending() {
             while let Some(decision) = sba::legend_decision(game.state, game.table, kept) {
                 let chosen = resolution.answer(game, &decision)?;
-                kept.insert(
-                    decision
-                        .candidates
-                        .object(chosen)
-                        .expect("a legend to keep"),
-                );
+                let one = answered::object(game.state, game.sink, &decision, chosen)?;
+                kept.insert(one.expect("a legend to keep"));
             }
             sba::apply_legend_rule(game.state, game.table, game.sink, kept)?;
         }

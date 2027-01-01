@@ -44,11 +44,10 @@ pub(crate) fn begin_activate<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     player: Seat,
-    slot: L::Slot,
+    mut slot: L::Slot,
     ability: ObjectAbility,
 ) -> Result<(), Full> {
     random::keep_before(s, t, Opt::Activate { slot, ability })?;
-    let mut slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
     if t.can(Capability::ActivatesOnStack) {
         // Of several identical copies of a spell, the ability is of one.
         slot = crate::objects::copy::peel_spell_copy(s, t, sink, slot)?;

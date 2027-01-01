@@ -170,9 +170,7 @@ pub(super) fn prepare_move<L: Layout>(
         match replacement::enchants(s, t, sink, slot, m.entry)? {
             replacement::Enchants::NotAnAura => {}
             replacement::Enchants::Host(Attachment::Object(host)) => {
-                m.entry.attach = Some(Attachment::Object(crate::zones::tokens::stack::split_one(
-                    s, sink, host,
-                )?));
+                m.entry.attach = Some(Attachment::Object(host));
             }
             replacement::Enchants::Host(host) => m.entry.attach = Some(host),
             replacement::Enchants::Nothing => {

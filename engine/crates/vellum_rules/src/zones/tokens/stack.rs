@@ -229,6 +229,27 @@ pub(crate) fn one_apart<L: Layout>(s: &State<L>, slot: L::Slot) -> Option<(State
     Some((after, one))
 }
 
+/// Takes up to `most` tokens off each stack of `slots`, for an effect that treats each of them on its
+/// own, and returns the slots of those tokens. A stack of no more than `most` comes apart whole, and an
+/// object that is no stack is one of those returned.
+pub(crate) fn apart<L: Layout>(
+    s: &mut State<L>,
+    sink: &mut Sink<L>,
+    slots: Bitboard<L::Slot>,
+    most: u64,
+) -> Result<Bitboard<L::Slot>, Full> {
+    if !L::Multiplicity::SUPPORTED {
+        return Ok(if most == 0 { Bitboard::EMPTY } else { slots });
+    }
+    let mut each = Bitboard::EMPTY;
+    for slot in slots.one_per_stack().sorted(|slot| slot) {
+        for _ in 0..s.multiplicity(slot).min(most) {
+            each.insert(split_one(s, sink, slot)?);
+        }
+    }
+    Ok(each)
+}
+
 /// [`split_one`] for a validated battlefield [`Permanent`], returning the peeled single-token
 /// permanent when `permanent` was a stack of `multiplicity > 1`.
 #[inline]

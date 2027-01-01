@@ -376,12 +376,7 @@ pub(super) fn perform<L: Layout>(
         s.ask(Pending::Casting(c));
         return Ok(());
     }
-    let mut slot = object.expect("an object to behold");
-    if s.object(slot).zone() == Zone::Battlefield && (beheld.count > 1 || exiles(s, t, top(s), &c))
-    {
-        // One token of a stack of them.
-        slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
-    }
+    let slot = object.expect("an object to behold");
     let mut paying = step(&c);
     paying.chosen.insert(slot);
     paying.left -= 1;

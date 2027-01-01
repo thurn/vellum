@@ -150,10 +150,9 @@ fn split_slots<L: Layout>(
     let game = run.game();
     let mut hosts = Vec::new();
     for slot in named.into_iter().take(most) {
-        while !one && game.state.multiplicity(slot) > 1 {
-            hosts.push(stack::split_one(game.state, game.sink, slot)?);
-        }
-        hosts.push(stack::split_one(game.state, game.sink, slot)?);
+        let most = if one { 1 } else { u64::MAX };
+        let tokens = stack::apart(game.state, game.sink, Bitboard::single(slot), most)?;
+        hosts.extend(tokens.one_per_stack().sorted(|slot| slot));
     }
     Ok(hosts)
 }

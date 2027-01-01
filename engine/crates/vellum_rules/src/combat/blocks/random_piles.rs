@@ -22,6 +22,7 @@ use crate::layout::{Layout, Queue as _};
 use crate::replacement::{self, event::Sink};
 use crate::state::{RuleKind, State};
 use crate::table::{Capability, GameTable};
+use crate::zones::tokens::answered;
 use crate::zones::tokens::stack::split_one;
 
 /// Whether some card of the game has blockers put into random piles.
@@ -144,7 +145,7 @@ fn divide<L: Layout>(
             let Some(slot) = pick(s, sink, player, left, pile)? else {
                 break;
             };
-            pile.insert(split_one(s, sink, slot)?);
+            pile.insert(slot);
             layers::refresh(s, t, sink)?;
         }
         if pile.is_empty() {
@@ -157,7 +158,7 @@ fn divide<L: Layout>(
 
 /// Asks `player` for one more of `left` for the pile that holds `pile`, or `None` to end it.
 fn pick<L: Layout>(
-    s: &State<L>,
+    s: &mut State<L>,
     sink: &mut Sink<L>,
     player: Seat,
     left: Bitboard<L::Slot>,
@@ -176,11 +177,7 @@ fn pick<L: Layout>(
     })?;
     let question = Decision::options(player, DecisionKind::ChooseUpTo, list, prompt).about(pile);
     let choice = replacement::answer(s, sink, &question)?;
-    if let Some(Opt::Object(slot)) = question.candidates.option(choice) {
-        Ok(Some(slot))
-    } else {
-        Ok(None)
-    }
+    answered::object(s, sink, &question, choice)
 }
 
 /// Assigns each of `piles`, which `player` made, to a different one of the creatures attacking them,

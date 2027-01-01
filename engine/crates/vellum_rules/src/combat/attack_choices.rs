@@ -34,10 +34,12 @@ use vellum_card::{
     Ability, AbilityIx, Act, FaceAbility, Keywords, Limit, ObjectAbility, Prompt, Purpose, Types,
 };
 use vellum_kernel::memos::AbilityKey;
+use vellum_kernel::stacks::TokenMultiplicity as _;
 use vellum_kernel::{Number as _, Seat};
 
 use super::attack_cost::{self, attacking};
 use super::attack_parts;
+use super::damage::ASKED_APART;
 use super::shared_attack::{of_player, payer_of};
 use crate::bitboard::Bitboard;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
@@ -49,6 +51,7 @@ use crate::state::{
     AbilityRef, ObjectMarks, Pending, PendingTrigger, State, TriggerInfo, TriggeredAbility,
 };
 use crate::table::{Capability, GameTable};
+use crate::zones::tokens::stack::apart;
 
 /// Opens the question of exerting the first declared attacker with an exert ability, if one
 /// has it ([CR 508.1g]): "If there are any optional costs to attack with the chosen creatures
@@ -59,17 +62,52 @@ use crate::table::{Capability, GameTable};
 /// [CR 508.1g]: https://yawgatog.com/resources/magic-rules/#R5081g
 #[cold]
 #[inline(never)]
-pub(super) fn ask<L: Layout>(s: &mut State<L>, t: &GameTable) -> bool {
+pub(super) fn ask<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<bool, Full> {
     debug_assert!(t.can(Capability::AttackChoices));
+    if s.has_stacks() {
+        ask_apart(s, t, sink)?;
+    }
     if let Some(attacker) = next(s, t, None) {
         s.ask(Pending::Exert { attacker });
-        return true;
+        return Ok(true);
     }
     if let Some((attacker, seen)) = next_enlist(s, t, None, 0) {
         s.ask(Pending::Enlist { attacker, seen });
-        return true;
+        return Ok(true);
     }
-    false
+    Ok(false)
+}
+
+/// Takes the attackers with an exert or an enlist ability off their stacks, so that the player is
+/// asked about each of them. Of a stack too large for that ([`ASKED_APART`]), the tokens left
+/// are asked about as one attacker, and again after each time that one of them pays.
+#[cold]
+#[inline(never)]
+fn ask_apart<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> Result<(), Full> {
+    let asked = attacking(s).filter(|slot| {
+        exert_ability(s, t, slot).is_some() || enlist_ability(s, t, slot, 0).is_some()
+    });
+    apart(s, sink, asked, ASKED_APART)?;
+    Ok(())
+}
+
+/// Puts all but one token of the stack in `attacker` in a slot of their own, so that the one that stays
+/// pays the cost it was asked about. The others come later in battlefield order, so they are asked
+/// about next.
+fn leave_the_rest<L: Layout>(
+    s: &mut State<L>,
+    sink: &mut Sink<L>,
+    attacker: L::Slot,
+) -> Result<(), Full> {
+    let tokens = s.multiplicity(attacker);
+    if L::Multiplicity::SUPPORTED && tokens > 1 {
+        s.split_token_stack(sink, attacker, tokens - 1)?;
+    }
+    Ok(())
 }
 
 /// The question after that of exerting `attacker`, if one is left: the next attacker's.
@@ -146,6 +184,7 @@ fn answer_in_group<L: Layout>(
     yes: bool,
 ) -> Result<(), Full> {
     if yes {
+        leave_the_rest(s, sink, attacker)?;
         exert(s, t, attacker)?;
     }
     if let Some(question) = after_exert(s, t, attacker) {
@@ -334,6 +373,7 @@ fn enlist_answer_in_group<L: Layout>(
     chosen: Option<L::Slot>,
 ) -> Result<(), Full> {
     if let Some(enlisted) = chosen {
+        leave_the_rest(s, sink, attacker)?;
         enlist(s, t, sink, attacker, seen, enlisted)?;
     }
     if let Some(question) = after_enlist(s, t, attacker, seen) {

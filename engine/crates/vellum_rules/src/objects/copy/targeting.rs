@@ -27,6 +27,7 @@ use crate::query::Copiable;
 use crate::replacement::extra_spell_copies;
 use crate::state::{Shares, StackEntry, StackItem, State, Target, TargetPlace, Zone};
 use crate::table::{Capability, GameTable};
+use crate::zones::tokens::stack::apart;
 
 /// Who puts the copies on the stack, controls them and orders them.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -241,16 +242,11 @@ pub(crate) fn instruction<L: Layout>(
     while let Some(permanent) = run.state().next_permanent(&mut named) {
         let slot = permanent.slot();
         if legal_as_every_target(run.state(), t, (&original, &probe), modes, itself, slot) {
-            loop {
-                let (game, _) = run.resolving();
-                let one = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
-                if one != slot || !left_out.contains(slot) {
-                    left.insert(one);
-                }
-                if !every || one == slot {
-                    break;
-                }
-            }
+            let (game, _) = run.resolving();
+            let most = if every { u64::MAX } else { 1 };
+            let mut tokens = apart(game.state, game.sink, Bitboard::single(slot), most)?;
+            tokens &= !left_out;
+            left |= tokens;
         }
         if !every {
             break;
@@ -376,35 +372,20 @@ fn one_for_each_other_opponent<L: Layout>(
         Candidates::<L>::extend_options(&mut options, shown, |out, slot| {
             out.push(Opt::Object(slot))
         })?;
-        let chosen = match *options.as_slice() {
+        let kind = match *options.as_slice() {
             [] | [Opt::Done] => continue,
-            [only] => only,
-            [first, ..] => {
-                let kind = if first == Opt::Done {
-                    DecisionKind::ChooseUpTo
-                } else {
-                    DecisionKind::ChooseObject
-                };
-                let prompt = Prompt::new(Purpose::Choose).most(1);
-                let options = options.as_slice().iter().copied();
-                let (game, resolution) = run.resolving();
-                choices::option(
-                    game,
-                    resolution,
-                    you,
-                    kind,
-                    options,
-                    prompt,
-                    Bitboard::EMPTY,
-                )?
-            }
+            [Opt::Done, ..] => DecisionKind::ChooseUpTo,
+            _ => DecisionKind::ChooseObject,
         };
+        let prompt = Prompt::new(Purpose::Choose).most(1);
+        let options = options.as_slice().iter().copied();
+        let (game, resolution) = run.resolving();
+        let none = Bitboard::EMPTY;
+        let chosen = choices::option(game, resolution, you, kind, options, prompt, none)?;
         if let Opt::Player(player) = chosen {
             players.insert(player);
         } else if let Opt::Object(slot) = chosen {
             // One token of a stack is chosen, and only it is the copy's target.
-            let (game, _) = run.resolving();
-            let slot = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
             permanents.insert(slot);
         }
     }

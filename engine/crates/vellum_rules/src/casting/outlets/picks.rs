@@ -208,7 +208,7 @@ pub(super) fn perform_pick<L: Layout>(
     next: L::Slot,
     payment: OutletPayment<L>,
 ) -> Result<(), Full> {
-    paid.insert(split_one(s, sink, next)?);
+    paid.insert(next);
     pick(s, t, sink, c, slot, ability, paid, payment, false)
 }
 

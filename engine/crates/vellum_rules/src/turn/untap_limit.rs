@@ -30,6 +30,7 @@ use crate::replacement::event::Sink;
 use crate::scratch::Scratch;
 use crate::state::{Pending, State};
 use crate::table::GameTable;
+use crate::zones::tokens::stack::apart;
 
 /// The permanents that stay tapped once every limit is settled, `kept` among them, or `None` if
 /// it opened a question. A player with no more permanents than a limit allows, or whose
@@ -213,11 +214,7 @@ fn part_stacks<L: Layout>(
     let mut left = stacks;
     while let Some(slot) = left.min(|slot| slot) {
         left.remove(slot);
-        for _ in 0..room.most {
-            if s.multiplicity(slot) > 1 {
-                s.split_token_stack(sink, slot, 1)?;
-            }
-        }
+        apart(s, sink, Bitboard::single(slot), room.most.into())?;
         if s.multiplicity(slot) > 1 {
             kept.insert(slot);
         }

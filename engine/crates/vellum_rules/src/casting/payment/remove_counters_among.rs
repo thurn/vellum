@@ -65,25 +65,16 @@ pub(super) fn may_remove<L: Layout>(
     }
     for taken in 0..count {
         let able = among(game);
-        let slot = if let Some(only) = able.one_per_stack().sole() {
-            only
-        } else {
-            let mut list = choices::pick_options(game, able)?;
-            if taken == 0 {
-                list.push(Opt::Done)?;
-            }
-            let prompt = Prompt::new(Purpose::RemoveCountersAmong).count(1).most(1);
-            let answer = choices::pick_among(game, resolution, player, list, prompt)?;
-            if answer == Opt::Done {
-                return Ok(Outcome::NOTHING);
-            }
-            let Opt::Object(picked) = answer else {
-                unreachable!("a counter payment offers permanents or a decline");
-            };
-            picked
+        // One token of a stack gives the counter, and a lone choice, agreed to above, asks nothing.
+        let mut list = choices::pick_options(game, able)?;
+        if taken == 0 && able.one_per_stack().several() {
+            list.push(Opt::Done)?;
+        }
+        let prompt = Prompt::new(Purpose::RemoveCountersAmong).count(1).most(1);
+        let answer = choices::pick_among(game, resolution, player, list, prompt)?;
+        let Opt::Object(slot) = answer else {
+            return Ok(Outcome::NOTHING);
         };
-        // One token of a stack gives the counter, even where the stack is the only choice.
-        let slot = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
         let object = game.state.object_ref(slot);
         any::remove_counted(
             &mut Game::new(game.state, game.table, game.sink),

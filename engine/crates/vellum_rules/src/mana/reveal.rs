@@ -124,7 +124,6 @@ pub(super) fn activate<L: Layout>(
     (ability, printed): (ObjectAbility, &'static Ability),
     reveals: RevealMana,
 ) -> Result<(), Full> {
-    let permanent = crate::zones::tokens::stack::split_permanent(s, sink, permanent)?;
     let slot = permanent.slot();
     let player = super::shared::activator(s, t, slot, printed);
     let source = permanent.into();

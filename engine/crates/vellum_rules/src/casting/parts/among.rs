@@ -266,8 +266,7 @@ pub(super) fn perform<L: Layout>(
         paying.chosen = Bitboard::EMPTY;
         (picked, kind)
     } else {
-        let slot = object.expect("a permanent to take a counter from");
-        let one = crate::zones::tokens::stack::split_one(s, sink, slot)?;
+        let one = object.expect("a permanent to take a counter from");
         let Some(only) = any::only_kind(s, one, kind) else {
             paying.chosen = Bitboard::single(one);
             c.step = CastStep::Objects(paying);

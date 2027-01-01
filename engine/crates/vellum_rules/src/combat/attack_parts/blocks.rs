@@ -216,7 +216,7 @@ pub(super) fn answer<L: Layout>(
     (mut picked, done): (Bitboard<L::Slot>, PlayerSet),
     slot: L::Slot,
 ) -> Result<(), Full> {
-    picked.insert(crate::zones::tokens::stack::split_one(s, sink, slot)?);
+    picked.insert(slot);
     let player = declaring(s, done).expect("a player who pays to block");
     let owed = owed(s, t, player, &[]);
     if s.each_token(picked).count() < owed.len() as u64 {

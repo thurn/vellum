@@ -129,6 +129,10 @@ pub(crate) struct Registers<L: Layout> {
     /// The objects the last random choice picked, as slots. The player who holds one did not
     /// choose it, so revealing it shows it to them too (see CR 701.20a).
     pub(crate) at_random: Bitboard<L::Slot>,
+    /// What earlier votes of one [`vellum_card::ChoiceEffect::ForEachVote`] chose, so that the choice
+    /// of a later vote tells each of them from the tokens it is identical to: choosing the same one
+    /// again affects one object, and choosing another affects two.
+    pub(crate) chosen_for_votes: Bitboard<L::Slot>,
     /// What the last instruction to sacrifice anything sacrificed, until the resolution ends:
     /// kept in a game with a card that reads it.
     pub(crate) sacrificed: Option<Box<Sacrificed<L>>>,
@@ -315,6 +319,7 @@ impl<L: Layout> Default for Registers<L> {
             that_player: None,
             looked: Vec::new(),
             at_random: Bitboard::EMPTY,
+            chosen_for_votes: Bitboard::EMPTY,
             each: None,
             each_is_one: false,
             each_attacks: false,

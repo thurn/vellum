@@ -468,7 +468,6 @@ pub(crate) fn attack<L: Layout>(
 ) -> Result<(), Full> {
     match opt {
         Opt::Attack { slot, band: None } => {
-            let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
             declare_attacker(
                 s,
                 t,

@@ -493,15 +493,7 @@ fn attach_to_one_of<L: Layout>(
     if legal.is_empty() {
         return Ok(Outcome::NOTHING);
     }
-    if game.state.has_stacks() {
-        for slot in legal.one_per_stack().sorted(|slot| slot) {
-            while game.state.multiplicity(slot) > 1 {
-                legal.insert(crate::zones::tokens::stack::split_one(
-                    game.state, game.sink, slot,
-                )?);
-            }
-        }
-    }
+    legal = crate::zones::tokens::stack::apart(game.state, game.sink, legal, u64::MAX)?;
     let host = if let Some(only) = game.state.each_token(legal).sole() {
         only
     } else {

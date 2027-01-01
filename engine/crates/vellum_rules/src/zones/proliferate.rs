@@ -22,6 +22,7 @@ use crate::replacement::event::{CounterAction, EventKind};
 use crate::resolution::Resolution;
 use crate::stack::trigger;
 use crate::state::CounterKind;
+use crate::zones::tokens::answered;
 
 use super::counters;
 
@@ -229,14 +230,13 @@ fn choose<L: Layout>(
         let prompt = Prompt::new(Purpose::Proliferate);
         let d = Decision::options(controller, DecisionKind::ChooseUpTo, list, prompt);
         let answer = resolution.answer(game, &d)?;
-        match d.candidates.option(answer) {
-            Some(Opt::Player(player)) => chosen_players.insert(player),
-            Some(Opt::Object(slot)) => {
-                chosen.insert(crate::zones::tokens::stack::split_one(
-                    game.state, game.sink, slot,
-                )?);
-            }
-            _ => break,
+        let option = answered::option(game.state, game.sink, &d, answer)?;
+        if let Opt::Player(player) = option {
+            chosen_players.insert(player);
+        } else if let Opt::Object(slot) = option {
+            chosen.insert(slot);
+        } else {
+            break;
         }
     }
     Ok((chosen, chosen_players))

@@ -84,7 +84,6 @@ pub(super) fn begin_priced<L: Layout>(
     ability: ObjectAbility,
     printed: &'static Ability,
 ) -> Result<(), Full> {
-    let permanent = crate::zones::tokens::stack::split_permanent(s, sink, permanent)?;
     begin_price(s, t, sink, permanent.slot(), ability, printed)
 }
 

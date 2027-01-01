@@ -4,6 +4,7 @@
 //!
 //! Implements: CR 111, CR 701.7a, CR 707.8a
 
+pub(crate) mod answered;
 mod attacking_each;
 mod copies;
 mod linked;

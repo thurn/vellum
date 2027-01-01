@@ -217,7 +217,6 @@ pub(crate) fn announce_chosen<L: Layout>(
             Target::ability(c.spec, place)
         }
         (Some(Opt::Object(slot)), _) | (_, Some(slot)) => {
-            let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
             let slot = crate::objects::copy::peel_spell_copy(s, t, sink, slot)?;
             chosen_for_player(s, t, c, Target::object(c.spec, s.object_ref(slot)), slot)
         }
@@ -341,7 +340,7 @@ pub(crate) fn perform<L: Layout>(
             parts::unattach_from_source::choose(s, t, &mut c, option, object)?;
         }
         CastStep::Reduced if settles_x(s, t, &c) => {
-            super::super::x_from_cost::choose(s, t, sink, option, object)?;
+            super::super::x_from_cost::choose(s, t, option, object)?;
             super::super::costs::lock_reduction(s, t, &mut c)?;
             c.step = phyrexian::after_x(s, t, top(s), c.free());
             settle_optional_payment(s, t, &mut c)?;

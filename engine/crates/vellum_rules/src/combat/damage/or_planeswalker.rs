@@ -14,7 +14,7 @@ use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::state::Zone;
-use crate::zones::tokens::stack::split_one;
+use crate::zones::tokens::answered;
 
 /// [`Effect::DealDamageToPlayerOrPlaneswalker`](vellum_card::Effect::DealDamageToPlayerOrPlaneswalker):
 /// for each of `players` in turn order, the controller chooses that player or one of the
@@ -53,14 +53,11 @@ pub(crate) fn instruction<L: Layout>(
             let d = Decision::options(you, DecisionKind::ChooseObject, list, prompt);
             let (game, resolution) = run.resolving();
             let answer = resolution.answer(game, &d)?;
-            d.candidates
-                .option(answer)
-                .expect("an answer among the options")
+            answered::option(game.state, game.sink, &d, answer)?
         };
         if let Opt::Object(slot) = chosen {
             // One token of a stack is chosen, and only it is dealt the damage.
-            let game = run.game();
-            among.insert(split_one(game.state, game.sink, slot)?);
+            among.insert(slot);
         } else {
             to_players.insert(player);
         }
@@ -104,14 +101,10 @@ pub(crate) fn to_creature_or_player<L: Layout>(
             let d = Decision::options(you, DecisionKind::ChooseObject, list, prompt);
             let (game, resolution) = run.resolving();
             let answer = resolution.answer(game, &d)?;
-            d.candidates
-                .option(answer)
-                .expect("an answer among the options")
+            answered::option(game.state, game.sink, &d, answer)?
         }
     };
     if let Opt::Object(slot) = chosen {
-        let game = run.game();
-        let slot = split_one(game.state, game.sink, slot)?;
         Ok(deal_to(
             run,
             None,

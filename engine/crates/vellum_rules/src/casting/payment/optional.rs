@@ -224,10 +224,7 @@ pub(super) fn may_tap<L: Layout>(
         let Opt::Object(slot) = answer else {
             return Ok(Outcome::NOTHING);
         };
-        // One of a stack of like tokens, which leaves the rest to pick from.
-        picked.insert(crate::zones::tokens::stack::split_one(
-            game.state, game.sink, slot,
-        )?);
+        picked.insert(slot);
     }
     crate::casting::parts::pay_with_all(
         game.state,

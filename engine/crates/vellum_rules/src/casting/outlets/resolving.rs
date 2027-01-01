@@ -12,6 +12,7 @@ use crate::mana::{self, Made, Paying, Plans};
 use crate::profile::Payment;
 use crate::resolution::Resolution;
 use crate::state::{FirstColors, State};
+use crate::zones::tokens::answered;
 use crate::zones::tokens::stack::split_one;
 use vellum_kernel::Number as _;
 use vellum_kernel::layout::PaymentCost;
@@ -63,13 +64,13 @@ pub(super) fn activate_resolving<L: Layout>(
         }
         let able = takes(game.state, t, &ways, paid, remaining, keeps)?;
         let next = if let Some(next) = forced_pick(game.state, &ways, able, paid, greedy) {
-            next
+            split_one(game.state, game.sink, next)?
         } else {
             let d = pick_decision(&ways, player, able, paid);
             let c = resolution.answer(game, &d)?;
-            d.candidates.object(c).expect("an answer among the objects")
+            answered::object(game.state, game.sink, &d, c)?.expect("an answer among the objects")
         };
-        paid.insert(split_one(game.state, game.sink, next)?);
+        paid.insert(next);
     };
     let mut first = FirstColors::NONE;
     let made = loop {

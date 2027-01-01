@@ -28,6 +28,7 @@ use crate::replacement::answer;
 use crate::replacement::event::Sink;
 use crate::state::{Casting, StackEntry, State, Zone};
 use crate::table::GameTable;
+use crate::zones::tokens::answered;
 use vellum_kernel::UnsignedNumber as _;
 
 use super::parts;
@@ -284,7 +285,12 @@ impl<L: Layout> Owed<L> {
 
     /// Asks for each permanent owed, those that leave the rest of the cost payable. Of a stack of
     /// tokens, one is named for each picked.
-    fn pick(&self, s: &State<L>, t: &GameTable, sink: &mut Sink<L>) -> Result<Vec<L::Slot>, Full> {
+    fn pick(
+        &self,
+        s: &mut State<L>,
+        t: &GameTable,
+        sink: &mut Sink<L>,
+    ) -> Result<Vec<L::Slot>, Full> {
         let all = (self.added.iter()).fold(Bitboard::EMPTY, |all, chosen| {
             all | self.able(s, t, CostAction::Sacrifice, chosen)
         });
@@ -309,7 +315,8 @@ impl<L: Layout> Owed<L> {
                 Prompt::new(purpose).most(left),
             )
             .about(Bitboard::single(self.source));
-            let slot = d.candidates.object(answer(s, sink, &d)?);
+            let choice = answer(s, sink, &d)?;
+            let slot = answered::object(s, sink, &d, choice)?;
             picked.push(slot.expect("a permanent to sacrifice"));
         }
         Ok(picked)
@@ -324,10 +331,7 @@ fn sacrifice<L: Layout>(
     owed: &Owed<L>,
     picked: &[L::Slot],
 ) -> Result<(), Full> {
-    let mut objects = Bitboard::EMPTY;
-    for &slot in picked {
-        objects.insert(crate::zones::tokens::stack::split_one(s, sink, slot)?);
-    }
+    let objects: Bitboard<L::Slot> = picked.iter().copied().collect();
     if objects.is_empty() {
         return Ok(());
     }

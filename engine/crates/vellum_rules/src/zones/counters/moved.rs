@@ -298,17 +298,9 @@ pub(crate) fn distribute<L: Layout>(
     let mut left = any::on(run.state(), source.slot(), Some(kind));
     let mut named = run.permanents(to).slots();
     named.remove(source.slot());
-    let mut recipients = Bitboard::EMPTY;
-    for slot in named.one_per_stack().sorted(|slot| slot) {
-        // Tokens of one stack are recipients apart, and no more than there are counters.
-        let apart = run.state().multiplicity(slot).min(left);
-        for _ in 0..apart {
-            let game = run.game();
-            recipients.insert(crate::zones::tokens::stack::split_one(
-                game.state, game.sink, slot,
-            )?);
-        }
-    }
+    // No token gets more than one share of a counter, so no more tokens than counters matter.
+    let game = run.game();
+    let mut recipients = crate::zones::tokens::stack::apart(game.state, game.sink, named, left)?;
     let mut shares: Vec<(L::Slot, u64)> = Vec::new();
     while left > 0
         && let Some(slot) = recipients.min(|slot| slot)
@@ -443,11 +435,9 @@ pub(crate) fn move_among<L: Layout>(
         }
         let (game, resolution) = run.resolving();
         let prompt = Prompt::new(Purpose::RemoveCountersAmong);
-        let Some(picked) = choices::pick_or_end(game, resolution, player, available, prompt)?
-        else {
+        let Some(slot) = choices::pick_or_end(game, resolution, player, available, prompt)? else {
             break;
         };
-        let slot = crate::zones::tokens::stack::split_one(game.state, game.sink, picked)?;
         if !candidates.contains(slot) {
             candidates.insert(slot);
         }
