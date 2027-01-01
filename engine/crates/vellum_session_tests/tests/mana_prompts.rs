@@ -1,7 +1,9 @@
 //! Mana colors answer in one click. An optional imprint waits for the player to choose a card.
 
 use crate::common::english;
-use vellum_cards::names::{CHROME_MOX, FOREST, ISLAND, MANAMORPHOSE};
+use vellum_cards::names::{
+    CHROME_MOX, FOREST, ISLAND, KIBO_UKTABI_PRINCE, LIGHTNING_BOLT, MANAMORPHOSE,
+};
 use vellum_engine::card::Purpose;
 use vellum_scenario::{P0, Scenario};
 use vellum_session::prompt::{ButtonId, Click, ShapeBody};
@@ -89,4 +91,25 @@ fn cast_to_prompt(play: &mut Play) {
     while play.decision().kind == Kind::Priority {
         play.choose(|c| *c == Candidate::Pass);
     }
+}
+
+/// The Banana is gone by the time the life it gives is counted. The view is built in a debug
+/// build, which holds every script to its rules.
+#[test]
+fn a_banana_sacrificed_for_mana_still_has_its_life_counted() {
+    let scenario = Scenario::new("pay with a Banana")
+        .battlefield(P0, &[KIBO_UKTABI_PRINCE])
+        .hand(P0, &[LIGHTNING_BOLT])
+        .library(P0, &[ISLAND]);
+    let mut play = Play::scenario(&scenario);
+    play.choose(|c| matches!(c, Candidate::Activate { .. }));
+    while play
+        .named("Banana", ZoneName::Battlefield, Side::YOU)
+        .is_empty()
+    {
+        play.choose(|c| *c == Candidate::Pass);
+    }
+    let banana = play.named("Banana", ZoneName::Battlefield, Side::YOU)[0];
+    play.choose(|c| matches!(c, Candidate::Mana { slot, .. } if *slot == banana));
+    assert_eq!(play.view.players.you().life, 22);
 }
