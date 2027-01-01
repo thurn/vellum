@@ -425,6 +425,15 @@ pub fn is_restricted_grant(a: &Ability) -> bool {
             .is_some_and(|restriction| !restriction.cast.reads_chosen())
 }
 
+/// Whether a mana ability whose instructions add its mana ([`Ability::is_effect_mana`]) costs
+/// {T} alone: one a player activates by hand at priority, which no payment plans.
+#[inline]
+pub fn is_effect_tap_mana(a: &Ability) -> bool {
+    a.is_effect_mana()
+        && a.cost().mana.is_zero()
+        && matches!(a.cost().parts(), [CostPart::This(CostAction::Tap)])
+}
+
 /// Whether a mana ability makes one mana of any of its source's colors, as "Add one mana of any
 /// of this creature's colors." says: which kinds those are is read of the permanent that has the
 /// ability, so a permanent granted it makes its own colors.

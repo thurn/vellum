@@ -61,11 +61,11 @@ pub use graveyard_mana::is_graveyard_mana;
 pub use layer_faces::LayerFace;
 pub use mana_abilities::{
     MOST_X_IN_PAYMENT, announces_x, has_dynamic_kinds, has_other_ability, is_bare_mana_price,
-    is_consumed, is_consumed_with_mana_price, is_costly, is_energy_price, is_exert_price,
-    is_granted_consumed, is_granted_with_life_price, is_granted_with_mana_price, is_hand_mana,
-    is_life_price, is_planned, is_priced, is_restricted_grant, is_simple, is_sorcery_mana,
-    is_tap_for_mana, is_tap_with_mana_price, is_unlimited, is_untap_with_mana_price, mana_energy,
-    mana_life, put_counter, removed_counter,
+    is_consumed, is_consumed_with_mana_price, is_costly, is_effect_tap_mana, is_energy_price,
+    is_exert_price, is_granted_consumed, is_granted_with_life_price, is_granted_with_mana_price,
+    is_hand_mana, is_life_price, is_planned, is_priced, is_restricted_grant, is_simple,
+    is_sorcery_mana, is_tap_for_mana, is_tap_with_mana_price, is_unlimited,
+    is_untap_with_mana_price, mana_energy, mana_life, put_counter, removed_counter,
 };
 pub use mana_face::{ManaFace, land_mana};
 pub use reveal_mana::{RevealMana, reveal_mana};

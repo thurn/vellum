@@ -16,6 +16,17 @@ was not found and fixed in the same session. Newest first.
   `multiplayer/leave/together.rs` in `vellum_rules_tests`; no type stops a
   simultaneous event from being matched one part at a time.
 
+- **Meteor Crater could not be tapped for mana, and its mana would have ignored
+  effects that change it.** An ability whose instructions add its mana
+  (`Ability::is_effect_mana`) was offered to no player, since every listing and
+  the payment solver skip it. Had it been activated, `activate_product` returned
+  before applying any mana change, so Infernal Darkness, Mana Reflection and Mana
+  Flare did nothing to it, and nothing triggered on the tap. One whose cost is
+  {T} is now offered by hand, and `mana/production/effect.rs` replaces,
+  multiplies and adds to what it added. Payments still do not plan it. Guard:
+  the tests of "Test Crater" in `counters_for_mana/chosen_color_instead.rs`; no
+  type stops a second path that adds mana from skipping the changes.
+
 - **Folk Hero never drew a card.** Gut, True Soul Zealot, a Goblin, showed the
   ability that Folk Hero gives a commander ("Whenever you cast a spell that
   shares a creature type with this creature, draw a card"), but casting Goblin
@@ -16025,13 +16036,13 @@ was not found and fixed in the same session. Newest first.
   is paid for. Guard:
   `mana_for_spells_you_dont_own_does_not_offer_a_card_from_the_shared_graveyard`
   in `vellum_cards`.
-
 - A creature that entered with tribute counters was treated as if its controller
   had put them there, so Sigardian Paladin had trample and lifelink after an
   opponent paid tribute, and Iridescent Hornbeetle counted the counters. The
   counters are now raised as the chosen opponent's. Guard: the tribute scenarios
   of those two cards; no type stops another entering counter that names its
   putter from being raised without one.
+
 - "That many" counters counted a stack of tokens once. With two new Soldiers in
   one token stack, Guinan, Ancient Advisor put a +1/+1 counter on each but drew
   no card, and removing counters from a stack reported one token's counters.

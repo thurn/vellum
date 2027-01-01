@@ -10,7 +10,6 @@ use crate::decision::Opt;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::objects::linked::exiled_colors;
 use crate::replacement::answer;
 use crate::replacement::event::{self, Sink};
 use crate::state::AddedAs;
@@ -26,7 +25,8 @@ use vellum_kernel::reference::Permanent;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 mod amounts;
-use amounts::{certain_kinds, product_amount, term_amount, without_declined};
+mod effect;
+use amounts::{certain_kinds, linked_colors, product_amount, term_amount, without_declined};
 
 use super::changes::{self, MatchingChanges};
 use super::remembered;
@@ -106,16 +106,7 @@ pub(super) fn activate_product<L: Layout>(
     // leaves the restriction on it (see CR 106.6).
     let restricted = super::borrowed::restricted(s, t, (player, slot), printed, &words)?;
     let marks = remembered::marks_of(s, t, source);
-    let linked_colors = if terms.iter().any(|term| {
-        matches!(
-            term.kinds,
-            Kinds::ColorsOfExiledWithThis | Kinds::IfExiledWithThis(_)
-        )
-    }) {
-        exiled_colors(s, t, source)
-    } else {
-        0
-    };
+    let linked_colors = linked_colors(s, t, source, terms);
     if printed.consumes_permanent() {
         if terms.iter().any(|term| {
             !matches!(term.amount, Amount::Fixed(_) | Amount::X)
@@ -162,12 +153,22 @@ pub(super) fn activate_product<L: Layout>(
         };
     }
     if printed.is_effect_mana() {
-        if let crate::card::Behavior::Data(effect) = printed.body() {
-            let before = s.player(player).mana();
-            crate::interpret::run_effect_mana(s, t, sink, activation(), printed, words, effect)?;
-            super::borrowed::restrict_since(s, (source, player), before, restricted)?;
-        }
-        return Ok(());
+        return match printed.body() {
+            crate::card::Behavior::Data(body) => effect::activate(
+                s,
+                t,
+                sink,
+                (source, player, slot),
+                activation(),
+                (printed, body),
+                words,
+                restricted,
+                tapped,
+                changes,
+                watched,
+            ),
+            crate::card::Behavior::Custom(_) => Ok(()),
+        };
     }
     let terms = without_declined(s, sink, (player, slot), terms)?;
     let mut fixed = [L::Mana::ZERO; 6];
@@ -684,33 +685,11 @@ pub(super) fn add_fixed<L: Layout>(
     (changes, product): (MatchingChanges<L::Slot>, changes::Product),
 ) -> Result<(), Full> {
     let mana = |n: u64| L::Mana::try_from_u64(n).ok_or(Full::here());
-    let each = |all: [u64; 6]| -> Result<[L::Mana; 6], Full> {
-        let mut out = [L::Mana::ZERO; 6];
-        for (dst, n) in out.iter_mut().zip(all) {
-            *dst = mana(n)?;
-        }
-        Ok(out)
-    };
     // No matching effect leaves the multiplier of a default product at 0.
     let multiplier = product.multiplier.max(1);
     let marks = remembered::marks_of(s, t, source);
-    let mut production = ManaProduction {
-        words,
-        exiled_colors: 0,
-        terms: &[],
-        multiplier: mana(multiplier)?,
-        fixed: each(changes.fixed)?,
-        type_produced: mana(changes.type_produced)?,
-        if_produced: each(changes.if_produced)?,
-        added_as: changes::added_as::<L>(changes.added_as)?,
-        any_color: mana(changes.any_color)?,
-        produced: 0,
-        tapped,
-        restricted,
-        marks,
-        x: 0,
-        recolored: 0,
-    };
+    let mut production =
+        effect::production_of(&changes, multiplier, words, tapped, (restricted, marks))?;
     for &(color, amount) in made {
         // An outlet may add as much as a mana value of 0, which is no mana of any color.
         if amount == 0 {
