@@ -26,11 +26,13 @@ use crate::table::{Capability, GameTable};
 
 mod lent;
 mod settled_loan;
+mod this_ability;
 mod uses;
 
 pub use lent::LentIdentity;
 pub(crate) use lent::lent_spec;
 pub use settled_loan::PrintedAbility;
+pub use this_ability::ThisAbility;
 
 impl<L: Layout> State<L> {
     /// Every ability the object in `slot` has now, in a fixed order: the abilities of its
@@ -146,7 +148,10 @@ impl<L: Layout> State<L> {
             }
             ObjectAbility::Granted(k) => self.granted_row(slot, k).is_some(),
             ObjectAbility::Merged(place, _) => self.has_merged(t, slot, place, ability),
-            ObjectAbility::Lent(row, _) => self.has_lent_row(slot, row),
+            ObjectAbility::Lent(row, _) => {
+                self.has_lent_row(slot, row)
+                    && (!self.grants.any_loss || self.lent_ability(t, slot, ability).is_some())
+            }
             ObjectAbility::CardGrant(k) => self.card_grant(t, slot, k).is_some(),
         }
     }
@@ -177,7 +182,9 @@ impl<L: Layout> State<L> {
         if !self.has_lent_row(slot, row) {
             return None;
         }
-        self.lent_in_row(t, row_ix, k)
+        let lent = self.lent_in_row(t, row_ix, k)?;
+        let (card, face, index, _) = lent;
+        (!self.lost_loan(slot, row_ix, (card, face, index), usize::MAX)).then_some(lent)
     }
 
     /// Whether the object in `slot` is a merged permanent with a card at `place` under it whose
@@ -187,7 +194,8 @@ impl<L: Layout> State<L> {
     #[inline(never)]
     fn has_merged(&self, t: &GameTable, slot: L::Slot, place: u8, ability: ObjectAbility) -> bool {
         (self.merged_values(t, slot)).is_some_and(|values| values.merged_face(place).is_some())
-            && (!self.lost_beyond_mana(slot) || self.merged_ability(t, slot, ability).is_some())
+            && (!(self.lost_beyond_mana(slot) || self.grants.any_loss)
+                || self.merged_ability(t, slot, ability).is_some())
     }
 
     /// The values of the merged permanent in `slot` whose merged faces it has the abilities
@@ -225,7 +233,10 @@ impl<L: Layout> State<L> {
             .merged_faces_with_pt_omission(t)
             .nth(usize::from(place))?;
         let a = t.def(card).face(face).abilities.get(index.index())?;
-        if (omits_pt && defines_pt(a)) || !self.keeps_merged_ability(t, slot, a) {
+        if (omits_pt && defines_pt(a))
+            || !self.keeps_merged_ability(t, slot, a)
+            || self.lost_merged(slot, (card, face, index))
+        {
             return None;
         }
         Some((card, face, index, a))
@@ -540,7 +551,13 @@ impl<L: Layout> Abilities<'_, L> {
                 {
                     continue;
                 }
-                return Some((ObjectAbility::Merged(self.place - 1, index), ability));
+                let merged = ObjectAbility::Merged(self.place - 1, index);
+                if self.state.grants.any_loss
+                    && (self.state.merged_ability(self.table, self.slot, merged)).is_none()
+                {
+                    continue;
+                }
+                return Some((merged, ability));
             }
             let next = self.state.text_values(self.slot).merged_face(self.place);
             let Some((card, face)) = next.filter(|_| self.place + 1 < HALF) else {
@@ -608,9 +625,13 @@ impl<L: Layout> Abilities<'_, L> {
             // The numbering of a row's abilities ends here. Only a crowd of permanents that lend
             // to each other comes this far, each with the abilities many times over.
             if k < u8::MAX
-                && let Some((_, _, _, ability)) = self.state.lent_in_row(self.table, row, k)
+                && let Some((card, face, index, ability)) =
+                    self.state.lent_in_row(self.table, row, k)
             {
                 self.next_lent += 1;
+                if (self.state).lost_loan(self.slot, row, (card, face, index), usize::MAX) {
+                    continue;
+                }
                 let row = u8::try_from(row).expect("grant rows under 256");
                 return Some((ObjectAbility::Lent(row, k), ability));
             }

@@ -62,6 +62,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::LoseNonManaAbilities
             | LayerChange::LoseLandTypes
             | LayerChange::LoseAbility(_)
+            | LayerChange::LoseThisAbility(_)
             | LayerChange::LoseKeywords(_)
             | LayerChange::LoseProtection
             | LayerChange::LoseProtectionFrom(_)
@@ -124,6 +125,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::LoseNonManaAbilities => LayerChange::LoseNonManaAbilities,
             LayerChange::LoseLandTypes => LayerChange::LoseLandTypes,
             LayerChange::LoseAbility(a) => LayerChange::LoseAbility(a),
+            LayerChange::LoseThisAbility(lost) => LayerChange::LoseThisAbility(lost.relayout()),
             LayerChange::LoseKeywords(k) => LayerChange::LoseKeywords(k),
             LayerChange::LoseProtection => LayerChange::LoseProtection,
             LayerChange::LoseProtectionFrom(c) => LayerChange::LoseProtectionFrom(c),

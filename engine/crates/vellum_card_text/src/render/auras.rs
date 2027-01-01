@@ -132,12 +132,12 @@ impl Ctx {
                 Modification::SetSubtypeWord(_),
                 Modification::Grant(enchant),
             ] => (false, enchant),
-            &[
-                Modification::LoseAbility(lost),
+            [
+                Modification::LoseThisAbility,
                 Modification::SetTypes(Types::ENCHANTMENT),
                 Modification::SetSubtypeWord(_),
-                Modification::Grant(ref enchant),
-            ] if self.is_said_by(lost, modifications) => (true, enchant),
+                Modification::Grant(enchant),
+            ] => (true, enchant),
             _ => return None,
         };
         if !crate::enters_as_aura(modifications) {
@@ -154,20 +154,6 @@ impl Ctx {
             (true, true) => {
                 format!("lose this ability and become an Aura enchantment with {enchant}")
             }
-        })
-    }
-
-    /// Whether the ability at `ix` of the face being rendered is one with an instruction that makes
-    /// these `modifications`, so that they call it "this ability".
-    fn is_said_by(&self, ix: crate::AbilityIx, modifications: &[Modification]) -> bool {
-        let ability = self.face.and_then(|face| face.abilities.get(ix.index()));
-        ability.is_some_and(|ability| {
-            ability.data_effects().any(|effect| {
-                effect.any(&|instruction| {
-                    matches!(instruction, Effect::Modify { modifications: these, .. }
-                        if *these == modifications)
-                })
-            })
         })
     }
 

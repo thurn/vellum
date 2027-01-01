@@ -6,6 +6,23 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A borrowed Licid ability took the borrower's own ability away.** Patchwork
+  Crawler with Calming Licid exiled with it activated the borrowed ability
+  ("This creature loses this ability and becomes an Aura ...") and lost its own
+  "{2}{U}" ability. Dark Impostor did the same, and any creature that another
+  permanent lent or granted the ability kept it and lost one of its own. A
+  creature that had been a copy of a Licid lost its own first ability once the
+  copy effect ended. The cards said `Modification::lose(0)`, the first ability
+  of whatever face the permanent has. They now say
+  `Modification::LoseThisAbility`: the effect keeps the card, face and place
+  that print the resolving ability and takes every instance of it that the
+  permanent has (CR 113.10b). A creature that lends itself the ability, as the
+  Crawler does, has it again once it is attached, because its static ability
+  then has the later timestamp (CR 613.7e). Guard: the tests in
+  `this_ability.rs` of `vellum_rules_tests`, which also compare what is lent
+  with the reference. No check refuses `Modification::lose` in an activated
+  ability, since "loses [another ability]" is a proper use of it.
+
 - **Folk Hero never drew a card.** Gut, True Soul Zealot, a Goblin, showed the
   ability that Folk Hero gives a commander ("Whenever you cast a spell that
   shares a creature type with this creature, draw a card"), but casting Goblin
@@ -15992,6 +16009,7 @@ was not found and fixed in the same session. Newest first.
   counters are now raised as the chosen opponent's. Guard: the tribute scenarios
   of those two cards; no type stops another entering counter that names its
   putter from being raised without one.
+
 - "That many" counters counted a stack of tokens once. With two new Soldiers in
   one token stack, Guinan, Ancient Advisor put a +1/+1 counter on each but drew
   no card, and removing counters from a stack reported one token's counters.
@@ -16041,6 +16059,7 @@ was not found and fixed in the same session. Newest first.
   `may_replace_token_entry` whether such a replacement can meet a token. Guard:
   `a_nontoken_entry_replacement_leaves_scute_swarm_triggers_batched` in
   `vellum_cards/tests/million_tokens.rs`.
+
 - **A token stack counted as one object outside combat.** In a `Large` game,
   identical tokens share one slot, and three places still read that slot as one
   token:
@@ -16065,6 +16084,7 @@ was not found and fixed in the same session. Newest first.
   twins. They now leave out one token (`State::others` and
   `State::each_other_token`). Guard: the `alike_others` scenarios in
   `vellum_cards`; no type stops code that removes a source's slot from a set.
+
 - **A second Saga's lore counter was worked out from stale layers.** A game of
   the Goblin Welder deck stopped a debug build with "derived read while dirty"
   as a main phase began. The step that puts a lore counter on each Saga placed
@@ -16075,6 +16095,7 @@ was not found and fixed in the same session. Newest first.
   assertion that found it, run by the scenario with two Sagas in
   `engine/cards/cards_2021_h1/mh2/urzas_saga.rs`; no type says whether the
   layers are fresh.
+
 - **A counter meant for one creature went on every token of a stack.** In a
   `Large` game, Sheltering Ancient's cumulative upkeep ("Put a +1/+1 counter on
   a creature an opponent controls") gave the counter to all of an opponent's
@@ -16088,6 +16109,7 @@ was not found and fixed in the same session. Newest first.
   one slot, in `vellum_rules` and `vellum_search`. The lint sees counts, not
   picks, so `a_counter_put_on_a_creature_goes_to_one_token_of_a_stack` in
   `stacked_counts.rs` covers the missing split.
+
 - **An Aura moved in response took "that creature" with it.** Curse Artifact's
   upkeep ability, with Aura Graft moving the Aura in response, asked for the
   artifact it was on as it resolved. It and 13 other Auras triggered on their
@@ -16096,6 +16118,7 @@ was not found and fixed in the same session. Newest first.
   `Objects::TriggeredOn`. Guard: `host_step_triggers.rs` of `vellum_cards`
   refuses a card that says "that creature", "that artifact" or "that land" there
   and reads `AttachedTo`.
+
 - **Players who investigated together created their Clues one at a time.** With
   two opponents accepting Will the Wise's offer, or two players tied under No
   Witnesses, an ability that triggers on "one or more" tokens or artifacts

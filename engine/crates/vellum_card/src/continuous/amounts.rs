@@ -52,6 +52,7 @@ impl Modification {
             | Modification::LoseCreatureTypes
             | Modification::LoseLandTypes
             | Modification::LoseAbility(_)
+            | Modification::LoseThisAbility
             | Modification::LoseKeywords(_)
             | Modification::LoseProtectionFrom(_)
             | Modification::LoseProtection

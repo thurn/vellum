@@ -31,6 +31,7 @@ pub(super) fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::LoseCreatureTypes
             | Modification::LoseLandTypes
             | Modification::LoseAbility(_)
+            | Modification::LoseThisAbility
             | Modification::LoseKeywords(_)
             | Modification::LoseProtectionFrom(_)
             | Modification::LoseProtection

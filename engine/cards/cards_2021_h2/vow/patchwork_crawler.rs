@@ -38,5 +38,43 @@ pub static CARD: CardDef = Printed::PatchworkCrawler
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const CRAWLER: &str = Card::PatchworkCrawler;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // "This creature loses this ability" is about the borrowed ability, so as an Aura the
+        // Crawler still has the one it prints. There are lands for every cost however the first is paid.
+        Scenario::new("Patchwork Crawler with a Licid's ability keeps its own as an Aura")
+            .interaction(&[Card::CalmingLicid])
+            .battlefield(
+                P0,
+                &[
+                    CRAWLER,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .battlefield(P1, &[Prop::Vanilla])
+            .graveyard(P0, &[Card::CalmingLicid, Prop::Vanilla])
+            .actions(&[
+                ME.activates(CRAWLER, 0),
+                ME.targets(Card::CalmingLicid),
+                Resolve,
+                ME.activates_lent(CRAWLER, 0, 0),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                ME.creature(CRAWLER, false),
+                ME.has_subtype(CRAWLER, Subtype::Aura, true),
+                ME.activates(CRAWLER, 0),
+                Resolve,
+                ME.has(Zone::Exile, Prop::Vanilla, 1),
+            ]),
+    ];
 }

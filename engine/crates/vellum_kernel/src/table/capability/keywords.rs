@@ -152,6 +152,9 @@ pub(super) fn keyword_grants(modifications: &[Modification]) -> Capabilities {
                 found | Capability::LosesProtectionFromColors.bit()
             } else if let Modification::Lend(lent) = modification {
                 found | loan_capabilities(lent)
+            } else if let Modification::LoseThisAbility = modification {
+                // The loss of a borrowed ability is a row of the table of grants.
+                found | Capability::Grants.bit()
             } else if let Modification::GrantMayhem = modification {
                 found | Capability::Mayhem.bit()
             } else if let Modification::GrantDredge(_) = modification {

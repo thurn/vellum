@@ -81,6 +81,7 @@ impl<L: Layout> LayerChange<L> {
                 LayerChange::LoseAllAbilities
                     | LayerChange::LoseNonManaAbilities
                     | LayerChange::LoseAbility(_)
+                    | LayerChange::LoseThisAbility(_)
                     | LayerChange::SetLandTypes(_)
                     | LayerChange::LoseProtection
                     | LayerChange::LoseBandsWithOther
@@ -217,6 +218,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::LoseAllAbilities
             | LayerChange::LoseNonManaAbilities
             | LayerChange::LoseAbility(_)
+            | LayerChange::LoseThisAbility(_)
             | LayerChange::LoseProtection
             | LayerChange::LoseBandsWithOther
             | LayerChange::LoseWard => Characteristics::REMOVES_ABILITIES,

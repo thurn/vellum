@@ -233,6 +233,13 @@ pub enum Modification {
     /// Layer 6: "loses [ability]", the ability at this index of the affected permanent's
     /// own face, as a static ability of that permanent says it of itself.
     LoseAbility(AbilityIx),
+    /// Layer 6: "loses this ability", the activated ability whose effect says it, however the
+    /// permanent has it: printed, granted or lent. A permanent that borrowed the ability loses what
+    /// it borrowed, and no other ability of its own. It loses every instance ([CR 113.10b]):
+    /// "Effects that remove an ability remove all instances of it."
+    ///
+    /// [CR 113.10b]: https://yawgatog.com/resources/magic-rules/#R11310b
+    LoseThisAbility,
     /// Layer 6: "[objects] lose [keywords]" ([CR 613.1f]), applied in timestamp order with
     /// the effects that grant keywords, so a grant with a later timestamp gives a keyword back.
     /// Shadowspear's "Permanents your opponents control lose hexproof and indestructible until
