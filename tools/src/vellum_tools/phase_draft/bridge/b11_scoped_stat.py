@@ -16,7 +16,7 @@ rejected.
 
 It also reads "That creature deals damage equal to its power to this creature", a
 `DealDamage` whose `damage_source` is the ability's one target and whose recipient is this
-permanent (Karplusan Yeti), as `Effect::DealDamageFrom`.
+permanent (Karplusan Yeti), as `DamageInstruction::DealDamageFrom`.
 """
 
 from __future__ import annotations

@@ -117,8 +117,8 @@ def damage_each(fallback: Reader) -> Reader:
         if made is None:
             raise reject("effect:DamageEachPlayer@theirs", "not one damage effect")
         return (
-            "Effect::DealDamageSplit { from: this(), "
-            f"parts: &[({made[1]}, {made[2]})] }}"
+            "Effect::Damage(DamageInstruction::DealDamageSplit { from: this(), "
+            f"parts: &[({made[1]}, {made[2]})] }})"
         )
 
     return read

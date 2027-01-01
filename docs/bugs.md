@@ -7240,7 +7240,7 @@ was not found and fixed in the same session. Newest first.
   creature", aimed at Aragorn, Company Leader, triggered Aragorn once for each
   kind, and the two triggers could choose different creatures. The cards wrote
   the clause as one instruction for each kind. It is now one instruction that
-  names every kind (`Effect::AddCounterKinds`), used by every such card. No
+  names every kind (`CounterEffect::AddCounterKinds`), used by every such card. No
   check can stop a new card from splitting the clause again: the two forms
   render the same Oracle text, so the card text check passes both. The scenario
   "Aragorn triggers once for the kinds of counters one instruction puts" in
@@ -8474,7 +8474,7 @@ was not found and fixed in the same session. Newest first.
 
 - **A creature that deals damage to each other creature damaged only one.**
   Nibelheim Aflame's "It deals damage equal to its power to each other creature"
-  killed one creature and left the rest unharmed. `Effect::DealDamageFrom` was
+  killed one creature and left the rest unharmed. `DamageInstruction::DealDamageFrom` was
   written for one creature biting another, so `deal_from` took the first
   permanent among its recipients and ignored the others, although its definition
   may name a group. It now deals the amount to each of them
@@ -14992,7 +14992,7 @@ was not found and fixed in the same session. Newest first.
   when Sumala Sentry was itself the permanent turned face up, Hardened Scales
   made its two counters four instead of three. The card was a sequence of two
   instructions, and the vocabulary had no single instruction for two objects.
-  `Effect::AddCountersToBoth` now puts both counters on at once, and two on a
+  `CounterEffect::AddCountersToBoth` now puts both counters on at once, and two on a
   permanent that both objects name. Guard: the scenarios of
   `engine/cards/cards_2024_h1/mkm/sumala_sentry.rs`.
 
@@ -16269,7 +16269,7 @@ was not found and fixed in the same session. Newest first.
   Justice, naming Char, prevented the 4 damage to the target and let the 2
   damage to Char's controller through (CR 120.2b, CR 608.2h). Char and 42 other
   definitions said "damage to X and damage to Y" as two damage instructions in a
-  `sequence`. They now use `Effect::DealDamageSplit`. No check guards the class:
+  `sequence`. They now use `DamageInstruction::DealDamageSplit`. No check guards the class:
   the rendered text of both forms is the same "and" sentence once the definition
   asks for `Join::And`. Guard for the next-damage effects: the test in
   `next_damage_event/by_source.rs`.

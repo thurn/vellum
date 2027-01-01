@@ -5275,17 +5275,17 @@
     {
       "published_at": "2015-06-22",
       "hash": "801715fd738e",
-      "covered": "Effect::EndTurn"
+      "covered": "TurnEffect::EndTurn"
     },
     {
       "published_at": "2015-06-22",
       "hash": "b49bf0511eee",
-      "covered": "Effect::EndTurn"
+      "covered": "TurnEffect::EndTurn"
     },
     {
       "published_at": "2015-06-22",
       "hash": "3f490c9dfa6e",
-      "covered": "Effect::EndTurn"
+      "covered": "TurnEffect::EndTurn"
     },
     {
       "published_at": "2015-06-22",
@@ -5295,7 +5295,7 @@
     {
       "published_at": "2015-06-22",
       "hash": "8028f395cf5e",
-      "covered": "Effect::EndTurn"
+      "covered": "TurnEffect::EndTurn"
     },
     {
       "published_at": "2017-04-18",
@@ -10112,7 +10112,7 @@
     {
       "published_at": "2020-08-07",
       "hash": "a112cebb1ef7",
-      "covered": "Effect::RestartGame"
+      "covered": "TurnEffect::RestartGame"
     },
     {
       "published_at": "2020-08-07",
@@ -10146,7 +10146,7 @@
     {
       "published_at": "2020-08-07",
       "hash": "61658d79d864",
-      "covered": "Effect::RestartGame"
+      "covered": "TurnEffect::RestartGame"
     },
     {
       "published_at": "2020-08-07",
@@ -11859,7 +11859,7 @@
     {
       "published_at": "2024-04-12",
       "hash": "5098646e0069",
-      "covered": "Effect::ControlPlayer"
+      "covered": "TurnEffect::ControlPlayer"
     },
     {
       "published_at": "2024-04-12",
@@ -16580,7 +16580,7 @@
     {
       "published_at": "2011-09-22",
       "hash": "893bb121b8a9",
-      "covered": "Effect::EndTurn"
+      "covered": "TurnEffect::EndTurn"
     }
   ],
   "Sunfall": [
@@ -17897,7 +17897,7 @@
     {
       "published_at": "2004-12-01",
       "hash": "d569b21b6794",
-      "covered": "Effect::EndTurn"
+      "covered": "TurnEffect::EndTurn"
     },
     {
       "published_at": "2007-07-15",

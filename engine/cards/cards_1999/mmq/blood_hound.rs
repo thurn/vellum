@@ -5,7 +5,7 @@
 //! Whenever you're dealt damage, you may put that many +1/+1 counters on this creature.
 //! At the beginning of your end step, remove all +1/+1 counters from this creature.
 // End of the generated card header.
-// Provisional (unread ab6f706747db, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 941ab7774246, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

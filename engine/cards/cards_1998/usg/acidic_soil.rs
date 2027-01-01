@@ -4,7 +4,7 @@
 //!
 //! Acidic Soil deals damage to each player equal to the number of lands they control.
 // End of the generated card header.
-// Provisional (unread 23c85622c51c, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 94f821cf155e, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

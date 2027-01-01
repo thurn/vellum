@@ -32,10 +32,10 @@ def draft(card: str, field: str = "abilities") -> str:
         (
             "acidic soil",
             "abilities",
-            "Effect::DealDamageSplit { from: this(), parts: "
+            "Effect::Damage(DamageInstruction::DealDamageSplit { from: this(), parts: "
             "&[(Recipients::Players(each_player()), Amount::Count(&permanents("
             "Filter::All(&[Filter::Types(Types::LAND), "
-            "Filter::Whose(&Players::ThatPlayer)]))))] }",
+            "Filter::Whose(&Players::ThatPlayer)]))))] })",
         ),
         (
             "karma",

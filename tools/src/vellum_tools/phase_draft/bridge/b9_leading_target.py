@@ -4,7 +4,7 @@ Three shapes are read. Every other head is left to `heads.read_head`.
 
 - "Target creature you control deals damage equal to its power to another target creature":
   the next link is `DealDamage` whose `damage_source` is that first target and whose amount
-  is its power. It is `Effect::DealDamageFrom`, which deals damage only to permanents, so a
+  is its power. It is `DamageInstruction::DealDamageFrom`, which deals damage only to permanents, so a
   recipient that can be a player ("any target") is rejected. CR 120.1: "Objects can deal
   damage to battles, creatures, planeswalkers, and players."
 - "You may tap or untap target permanent": the next link is `ChooseOneOf` of the two

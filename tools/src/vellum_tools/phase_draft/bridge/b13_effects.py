@@ -126,7 +126,7 @@ def extra_turn(code: Node, build: Build) -> str:
     subject = affected(code, build, "ExtraTurn")
     if not subject.players:
         raise refuse("ExtraTurn", "target", "expected a player")
-    # `Effect::ExtraTurn` is one turn, and Vellum has no "two extra turns".
+    # `TurnEffect::ExtraTurn` is one turn, and Vellum has no "two extra turns".
     code.expect("count", None)
     return targeted(build, subject, f"extra_turn({subject.players})")
 

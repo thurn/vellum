@@ -5,7 +5,7 @@
 //! This creature enters with two +1/+1 counters on it.
 //! {X}, {T}: Remove all +1/+1 counters from this creature and put X +1/+1 counters on it.
 // End of the generated card header.
-// Provisional (unread cff45630aa91, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread af9b8683dd32, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

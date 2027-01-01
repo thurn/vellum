@@ -144,8 +144,9 @@ def removal(code: Node, build: Build) -> str:
             expression = f"remove_all_counters({objects})"
         elif single:
             expression = (
-                f"Effect::RemoveCounters {{ objects: {objects}, kind: {option}, "
-                f"count: Amount::Counters({objects}, {counter}), up_to: false }}"
+                f"Effect::Counters(CounterEffect::RemoveCounters {{ objects: {objects}, "
+                f"kind: {option}, "
+                f"count: Amount::Counters({objects}, {counter}), up_to: false }})"
             )
         else:
             raise refused(label, "count")
@@ -160,8 +161,9 @@ def removal(code: Node, build: Build) -> str:
             raise Unsupported(f"{label}: unsupported wording", f"{label}@wording")
         if variable:
             expression = (
-                f"Effect::RemoveCounters {{ objects: {objects}, kind: {option}, "
-                f"count: {variable}, up_to: true }}"
+                f"Effect::Counters(CounterEffect::RemoveCounters {{ objects: {objects}, "
+                f"kind: {option}, "
+                f"count: {variable}, up_to: true }})"
             )
         elif up_to:
             expression = f"remove_up_to_counters({objects}, {option}, {n})"

@@ -1,7 +1,7 @@
 """Counters of any kind: "Remove a counter from this creature", "Remove up to three counters
 from target creature", and "with a counter on it" or "with no counters on it".
 
-Vellum states these with the counter kind left out: `Effect::RemoveCounters` with no kind
+Vellum states these with the counter kind left out: `CounterEffect::RemoveCounters` with no kind
 (`remove_any_counters`, or `remove_up_to_counters` for "up to"), the cost parts
 `CostPart::remove_any()` and `CostPart::remove_any_n(n)`, and `Filter::WithCounter(None)`
 (`with_any_counter()`). Phase writes them as follows.

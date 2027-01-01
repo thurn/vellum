@@ -6,7 +6,7 @@
 //! end of turn. (It deals damage to creatures in the form of -1/-1 counters.)
 //! Whenever this creature deals damage to an opponent, remove all -1/-1 counters from it.
 // End of the generated card header.
-// Provisional (unread e6fd4c70943f, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 84f2cac43281, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -11,7 +11,7 @@
 //! Remove all +1/+1 counters from target creature you control. Draw that many cards.
 //! Fuse (You may cast one or both halves of this card from your hand.)
 // End of the generated card header.
-// Provisional (unread 6e560aeda54b, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 29641a065d7e, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

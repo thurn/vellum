@@ -4,7 +4,7 @@
 //!
 //! Typhoon deals damage to each opponent equal to the number of Islands that player controls.
 // End of the generated card header.
-// Provisional (unread d91774035f1d, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 92452184a275, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
