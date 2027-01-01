@@ -11,14 +11,14 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::replacement::event::EventKind;
 use crate::stack::trigger;
-use crate::zones::tokens::{self, TokenEntry};
+use crate::zones::tokens;
 
 /// [`KeywordEffect::Investigate`](vellum_card::KeywordEffect::Investigate) ([CR 701.16a]):
 /// "“Investigate” means “Create a Clue token.”" Investigating `count` times creates that many
 /// Clues one after another, not together, so an effect that adds a token to those created applies
 /// to each. Each time is one investigation, which abilities that trigger on investigating see once
-/// its token is created ([`Act::Investigate`]). Each player does it in turn order. The outcome is
-/// the tokens created.
+/// its token is created ([`Act::Investigate`]). Players who investigate because of one
+/// instruction do so together. The outcome is the tokens created.
 ///
 /// [CR 701.16a]: https://yawgatog.com/resources/magic-rules/#R70116a
 pub(super) fn instruction<L: Layout>(
@@ -46,19 +46,25 @@ pub(super) fn times<L: Layout>(
     repeated(run, players, count, token)
 }
 
+/// Each time, the players investigate together: their Clues are created in one event (see
+/// [CR 608.2f]), so an ability that triggers on one or more of them triggers once. The next time
+/// is a later event.
+///
+/// [CR 608.2f]: https://yawgatog.com/resources/magic-rules/#R6082f
 fn repeated<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
     count: u32,
     token: &'static CardDef,
 ) -> Result<Outcome<L>, Stop> {
+    let who = run.scene().players(players);
     let mut created = Bitboard::EMPTY;
-    for player in run.in_turn_order(players) {
-        for _ in 0..count {
-            let game = run.game();
-            let what = tokens::predefined(game.table, token);
-            created |= tokens::create(game, player, what, L::Count::ONE, TokenEntry::default())?;
-            if game.table.listens_anywhere().hears(EventKind::Acted) {
+    for _ in 0..count {
+        let what = tokens::predefined(run.game().table, token);
+        created |= tokens::create_one_each(run, who, what)?;
+        let game = run.game();
+        if game.table.listens_anywhere().hears(EventKind::Acted) {
+            for player in game.state.players_in_turn_order(who) {
                 trigger::player_acted(game.state, game.table, player, Act::Investigate)?;
             }
         }
