@@ -40,12 +40,13 @@
 //! Implements: none. Finds the permissions a static ability gives for casting legality.
 
 use vellum_card::{
-    AddedBy, AddedGrant, Amount, Castings, CostPart, CounterKind, EachTurnSays, Face, FaceIx,
-    Filter, GraveyardCasts, Modification, Objects, StatValue, Words,
+    Ability, AddedBy, AddedGrant, Amount, Castings, CostPart, CounterKind, EachTurnSays, Face,
+    FaceIx, Filter, GraveyardCasts, Modification, Objects, StatValue, Words,
 };
 use vellum_kernel::effects::{LayerChange, Resolved};
 use vellum_kernel::reference::Spell;
 
+use crate::card::ObjectAbility;
 use crate::continuous::rule_change::{self, Spelled};
 use crate::decision::Opt;
 use crate::fixed::Full;
@@ -67,8 +68,9 @@ pub(super) use each_type::{asks, choose, decision};
 pub(super) mod keyed;
 mod marked;
 mod one_among;
+pub(super) use marked::Under;
 pub(super) use marked::to_cast_under;
-use marked::{Under, use_marking};
+use marked::use_marking;
 pub(super) mod outside;
 pub(super) mod own;
 mod shared;
@@ -76,6 +78,8 @@ pub(super) use shared::{lands, play_land};
 pub(super) mod theirs;
 mod top_card;
 pub(super) use top_card::collapsed;
+mod which;
+pub(crate) use which::{answer as answer_which, ask as ask_which, decision as which_decision};
 
 /// The number of counters on the permanent in `slot` that `spells`, its permission's filter,
 /// compares with, or 0 if it compares with none. The count is read as the card is cast (see
@@ -98,6 +102,30 @@ fn own_counters<L: Layout>(s: &State<L>, slot: L::Slot, spells: &Filter) -> u32 
     } else {
         0
     }
+}
+
+/// The ability of the permanent in `slot` whose unused permission lets its controller `player` cast
+/// the card in `card` as the face beside it from their graveyard, with the last number as the value of
+/// X, if it has one. Whose turn it is, the caller has asked.
+#[inline]
+fn accepting<'t, L: Layout>(
+    s: &State<L>,
+    t: &'t GameTable,
+    player: Seat,
+    slot: L::Slot,
+    (card, face, x): (L::Slot, &Face, u8),
+) -> Option<(ObjectAbility, &'t Ability)> {
+    if s.controller(slot) != player || s.cast_from_graveyard_this_turn(slot) {
+        return None;
+    }
+    s.abilities(t, slot).find(|&(index, ability)| {
+        ability.graveyard_cast().is_some_and(|spells| {
+            let words: Words = s.ability_words(t, slot, index);
+            let counted = own_counters(s, slot, spells);
+            crate::filter::matches_cast_face_counting(spells, face, player, &words, x, counted)
+                && marked::may_take(s, t, player, card, ability, &words)
+        })
+    })
 }
 
 /// The permanent whose unused permission lets `player` cast the card in `card` as `face` from their
@@ -123,18 +151,7 @@ pub(super) fn permitter<L: Layout>(
     }
     let (mut for_more, mut among, mut one_among, mut limited) = (None, None, None, None);
     for &slot in s.battlefield() {
-        if s.controller(slot) != player || s.cast_from_graveyard_this_turn(slot) {
-            continue;
-        }
-        let accepting = s.abilities(t, slot).find(|&(index, ability)| {
-            ability.graveyard_cast().is_some_and(|spells| {
-                let words: Words = s.ability_words(t, slot, index);
-                let counted = own_counters(s, slot, spells);
-                crate::filter::matches_cast_face_counting(spells, face, player, &words, x, counted)
-                    && marked::may_take(s, t, player, card, ability, &words)
-            })
-        });
-        match accepting {
+        match accepting(s, t, player, slot, (card, face, x)) {
             Some((index, ability))
                 if ability.graveyard_play().is_none() && !ability.marks_graveyard_cast() =>
             {
@@ -497,20 +514,25 @@ pub(super) fn begin<L: Layout>(
     player: Seat,
     spell: Spell<L>,
     card: L::Card,
-    ((rule, marking), permitted): (Under<L>, bool),
+    (under, permitted): (Under<L>, bool),
 ) -> Result<bool, Full> {
-    let Some(rule) = rule else {
-        if let Some(permitter) = marking
-            && use_marking(s, t, permitter, spell, card)?
-        {
+    let rule = match under {
+        Under::Rule(rule) => rule,
+        Under::Permanent(slot) => {
+            if !use_marking(s, t, slot, spell, card)? {
+                shared::use_at_once(s, t, player, slot, spell)?;
+            }
             return Ok(false);
         }
-        // Only a game where a permanent's permission is for a land too says anything else of the
-        // spell.
-        if permitted && t.changes_land_plays() {
-            shared::begin(s, t, player, spell)?;
+        Under::EachType => return Ok(permitted),
+        Under::Unsettled => {
+            // Only a game where a permanent's permission is for a land too says anything else of the
+            // spell.
+            if permitted && t.changes_land_plays() {
+                shared::begin(s, t, player, spell)?;
+            }
+            return Ok(permitted);
         }
-        return Ok(permitted);
     };
     let by = Continuous::Cost(spell, CostChange::FromGraveyard(rule));
     s.start_effect(card, by, Duration::Indefinite)?;
@@ -665,19 +687,10 @@ fn permission_to_begin<L: Layout>(
     costs: Castings,
     x: u64,
 ) -> Option<(RuleId, u8)> {
-    let face = s.copiable(slot).turned(t, at).face(t);
-    let own_cost = costs.paid(face, t.keyed_grants()).any(|option| {
-        option.from_graveyard()
-            || super::legal::uses_self_cast_permission(face, option.option_kind())
-    });
-    if own_cost
-        || keyed::pays(s, t, player, slot, face, costs)
-        || super::start::permission(s, t, player, slot, at).is_some()
-        || (rule_change::plays_as_held(s, t, player, slot)
-            && super::legal::use_self_graveyard_permission(s, t, player, slot, at))
-    {
+    if which::has_own_way(s, t, player, slot, at, costs) {
         return None;
     }
+    let face = s.copiable(slot).turned(t, at).face(t);
     let x = u8::try_from(x).unwrap_or(u8::MAX);
     relied_on(s, t, player, slot, face, x)
 }

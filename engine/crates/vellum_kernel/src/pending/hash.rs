@@ -221,6 +221,12 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
                 (40_isize, picked, DoneAttacking(*done)).hash(state);
             }
             Self::PayingPartsToBlock { picked, done } => (44_isize, picked, done).hash(state),
+            Self::PlayingUnder {
+                player,
+                slot,
+                face,
+                costs,
+            } => (48_isize, player, slot, face, costs).hash(state),
             Self::AgreeToAttack { done } => (42_isize, DoneAttacking(*done)).hash(state),
         }
     }

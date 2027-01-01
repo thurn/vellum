@@ -7,6 +7,7 @@ counter?" once for each kind. Forge asks whether to remove a counter before it a
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Mapping
 from itertools import islice, takewhile
@@ -128,6 +129,11 @@ def xmage_choice(
     a purpose that is not asked here."""
     if purpose == "form":
         return f'"{forms(oracle)[cast(int, pick["n"])]}"'
+    if purpose == "play-permission":
+        # XMage lists each permission under the name of the object that gives it.
+        if pick["pick"] == "Done":
+            raise Unsupported("a card played by an effect rather than a permanent")
+        return json.dumps(pick["card"])
     if purpose != "remove-counter-kind":
         return None
     source = cast(str, p.stack[-1]["name"]) if p.stack else ""

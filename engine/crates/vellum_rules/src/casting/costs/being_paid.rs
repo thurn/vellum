@@ -188,6 +188,7 @@ pub fn cost_being_cast<L: Layout>(
         | Pending::EndEffectPayment { .. }
         | Pending::UnlockingDoor { .. }
         | Pending::PlottingTop { .. }
+        | Pending::PlayingUnder { .. }
         | Pending::PayingToAttack { .. }
         | Pending::PayingPartsToAttack { .. }
         | Pending::PayingPartsToBlock { .. }

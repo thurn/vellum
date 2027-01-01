@@ -205,7 +205,7 @@ pub(in crate::casting) fn any_face_accepted<L: Layout>(
     clippy::disallowed_methods,
     reason = "reads the printed permission on the land face that would be played"
 )]
-pub(super) fn own_permission<L: Layout>(
+pub(in crate::casting) fn own_permission<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,

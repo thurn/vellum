@@ -211,3 +211,12 @@ def test_xmage_queues_each_color_and_whether_to_choose_another(
     )
     assert lines == [f"setChoice(playerA, {choice});" for choice in choices]
     assert taken == {id(answer) for answer in answers[1:]}
+
+
+def test_xmage_is_told_the_permanent_whose_permission_is_used() -> None:
+    p = xmage_position("Slith", [])
+    pick: Json = {"pick": "Card", "card": "Sun's Herald"}
+    told = oracle_choices.xmage_choice(ORACLE, "play-permission", pick, p)
+    assert told == '"Sun\'s Herald"'
+    with pytest.raises(Unsupported):
+        oracle_choices.xmage_choice(ORACLE, "play-permission", {"pick": "Done"}, p)

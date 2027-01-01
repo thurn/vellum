@@ -124,6 +124,7 @@ pub(crate) use graveyard::counter_entering;
 pub use graveyard::graveyard_life_cost;
 pub(crate) use graveyard::outside::offer as offer_outside;
 pub(crate) use graveyard::types_to_come;
+pub(crate) use graveyard::{answer_which, ask_which, which_decision};
 pub(crate) use legal::their_hand::opponents_lands;
 pub use legal::their_hand::{cost_from_their_hand, playable_from_their_hand};
 pub(crate) use legal::their_library::{

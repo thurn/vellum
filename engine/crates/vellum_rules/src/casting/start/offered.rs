@@ -108,6 +108,7 @@ pub(super) fn answer_steps<L: Layout>(
         player,
         option,
         Some(&offered),
+        None,
     )?;
     while let Pending::Casting(casting) = *game.state.pending() {
         let question = steps::decision(game.state, game.table, game.sink, &casting)?;

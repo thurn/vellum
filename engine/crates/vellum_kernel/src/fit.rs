@@ -629,6 +629,7 @@ impl<L: Layout> State<L> {
             | Pending::EndEffectPayment { .. }
             | Pending::UnlockingDoor { .. }
             | Pending::PlottingTop { .. }
+            | Pending::PlayingUnder { .. }
             | Pending::ArrangePiles { .. }
             | Pending::CommandZone { .. }
             | Pending::Exert { .. }

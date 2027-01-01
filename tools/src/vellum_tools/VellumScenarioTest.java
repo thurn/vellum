@@ -1285,7 +1285,11 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 List<String> keys = choice.getKeyChoices().entrySet().stream()
                         .filter(item -> item.getValue().startsWith(FREE_PERMISSION) == free)
                         .map(Map.Entry::getKey).toList();
-                if (!keys.isEmpty() && keys.size() < choice.getKeyChoices().size()) {
+                // Vellum asks nothing where the permissions are alike, as those of two copies of one
+                // card are, which XMage's labels tell apart by the id in brackets alone.
+                boolean alike = choice.getKeyChoices().values().stream()
+                        .map(label -> label.replaceAll("\\[[0-9a-f]+\\]", "")).distinct().count() == 1;
+                if (!keys.isEmpty() && (alike || keys.size() < choice.getKeyChoices().size())) {
                     choice.setChoiceByKey(keys.get(0), false);
                     return true;
                 }

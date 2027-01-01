@@ -11,6 +11,7 @@ use crate::fixed::Full;
 use crate::game::{
     before_shuffle, cancel_delayed, commander_color, companion, end_effect, plot_top, start,
 };
+use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::objects::room;
 use crate::scratch::Scratch;
@@ -21,6 +22,7 @@ use crate::{
     casting, combat, continuous::arrival_timestamps, mana, objects::face_down, sba, stack::resolve,
     turn, zones::piles,
 };
+use vellum_card::{Castings, FaceIx};
 use vellum_kernel::reference::Hand;
 
 use super::act;
@@ -135,6 +137,15 @@ pub(super) fn perform_machine<L: Layout>(
             let done = room::pay(s, t, &mut x.events, player, slot, door, remaining, option);
             x.events.leave();
             done
+        }
+        Pending::PlayingUnder {
+            player,
+            slot,
+            face,
+            costs,
+        } => {
+            let option = d.candidates.option(c);
+            play_under(s, t, x, d.player, (player, slot, face, costs), option)
         }
         Pending::PlottingTop {
             player,
@@ -381,4 +392,30 @@ pub(super) fn perform_machine<L: Layout>(
         | Pending::CombatDamage { .. }
         | Pending::ExactCombatDamage(_) => return None,
     })
+}
+
+/// Plays the card of [`Pending::PlayingUnder`], whose player and values are `played`, under the
+/// permission that `decider` picked with `option`.
+#[cold]
+#[inline(never)]
+fn play_under<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    x: &mut Scratch<L>,
+    decider: Seat,
+    (player, slot, face, costs): (Seat, L::Slot, FaceIx, Option<Castings>),
+    option: Option<Opt<L>>,
+) -> Result<(), Full> {
+    let chosen = if let Some(Opt::Object(permitter)) = option {
+        Some(permitter)
+    } else {
+        None
+    };
+    s.settle_question();
+    let taken = costs.map(|costs| Opt::cast(slot, face, costs));
+    act(s, &mut x.events, decider, taken);
+    let card = (slot, face, costs);
+    let done = casting::answer_which(s, t, &mut x.events, player, card, chosen);
+    x.events.leave();
+    done
 }

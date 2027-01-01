@@ -60,13 +60,23 @@ pub(super) fn whatever_x<L: Layout>(
     })
 }
 
-/// What lets a spell be cast from a graveyard, found while its card is still there: a rule change, or
-/// a permanent whose permission says something of the spell or of the card.
-pub(in crate::casting) type Under<L> = (Option<RuleId>, Option<<L as Layout>::Slot>);
+/// What lets a spell be cast from a graveyard, found while its card is still there.
+#[derive(Clone, Copy)]
+pub(crate) enum Under<L: Layout> {
+    /// The first permission of a permanent that accepts the spell as it becomes cast, or none of these.
+    Unsettled,
+    Rule(RuleId),
+    /// The permission of the permanent in this slot, used as the cast begins: one that says something
+    /// of the spell or of the card, or the one its caster chose ([`super::which`]).
+    Permanent(L::Slot),
+    /// One for a spell of each permanent type, which its caster chose.
+    EachType,
+}
 
-/// The rule change `player` relies on ([`super::relied_on`]) for the cast `option` of a card still in
-/// their graveyard, if it is cast under a permission of a permanent or rule change (`permitted`), or
-/// with no such rule change the permanent whose permission the cast uses as it begins.
+/// What the cast `option` of a card still in a graveyard is cast under, if that is a permission of a
+/// permanent or rule change (`permitted`): what its caster `chose`, or the rule change `player` relies
+/// on ([`super::relied_on`]), or with no such rule change the permanent whose permission the cast uses
+/// as it begins.
 #[inline]
 pub(in crate::casting) fn to_cast_under<L: Layout>(
     s: &State<L>,
@@ -74,17 +84,23 @@ pub(in crate::casting) fn to_cast_under<L: Layout>(
     player: Seat,
     option: Opt<L>,
     permitted: bool,
+    chose: Option<Under<L>>,
 ) -> Under<L> {
     if !permitted {
-        return (None, None);
+        return Under::Unsettled;
     }
-    let rule = super::rule_of_cast(s, t, player, option);
-    let marking = if rule.is_none() && t.can(Capability::MarksGraveyardCasts) {
-        permitter_of(s, t, player, option)
-    } else {
-        None
-    };
-    (rule, marking)
+    if let Some(chose) = chose {
+        return chose;
+    }
+    if let Some(rule) = super::rule_of_cast(s, t, player, option) {
+        return Under::Rule(rule);
+    }
+    if t.can(Capability::MarksGraveyardCasts)
+        && let Some(permitter) = permitter_of(s, t, player, option)
+    {
+        return Under::Permanent(permitter);
+    }
+    Under::Unsettled
 }
 
 /// Uses the permission of `permitter` for `spell`, just begun or becoming cast under it, if that is

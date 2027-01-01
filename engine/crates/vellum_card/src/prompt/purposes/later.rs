@@ -316,6 +316,10 @@ macro_rules! with_later_purposes {
             /// how much that damage is and whose ([`Prompt::damage_share_of`](super::Prompt::damage_share_of)).
             /// The question is about its source, or about the permanent it would be dealt to.
             DamageShare = "damage-share" => Number,
+            /// The permanent whose permission a card is played from a graveyard under, where several that
+            /// differ let its player play it (see CR 601.3), or the end, which uses what lets them play
+            /// it without one of those permanents. The prompt is about the card.
+            PlayPermission = "play-permission" => Pick,
         }
     };
 }

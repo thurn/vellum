@@ -102,7 +102,9 @@ pub enum Memo<L: Layout = Small> {
     /// This permanent used a permission to cast from a graveyard this turn: `None`, its one for a
     /// spell each turn ([`vellum_card::Ability::cast_from_graveyard_each_turn`]), or the one for a
     /// card of this card type, by its place in [`crate::chosen::CARD_TYPES`]
-    /// ([`vellum_card::Ability::PLAY_FROM_GRAVEYARD_EACH_TYPE`]), one memo for each type. Each turn
+    /// ([`vellum_card::Ability::PLAY_FROM_GRAVEYARD_EACH_TYPE`]), one memo for each type. While a
+    /// land is being played, the permanent whose permission its player chose for it has one with a
+    /// number that is no card type's ([`State::choose_land_permission`]). Each turn
     /// begins with none ([`State::forget_used_this_turn`]); a permanent entering later is new.
     CastFromGraveyard(Option<u8>),
     /// The controller the layer results last gave this permanent, where that is not its base

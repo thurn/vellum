@@ -16443,3 +16443,12 @@ was not found and fixed in the same session. Newest first.
   it now counts a player only if their action did something, and every accepted
   search. Guard: a scenario on Tempt with Immortality. No type or check makes an
   instruction that counts players read what each one's action did.
+- **A player with two permissions to play a card from their graveyard was never
+  asked which one they used** (CR 601.3). With Lurrus of the Dream-Den and Serra
+  Paragon, a spell always used Lurrus's permission and so could not gain Serra
+  Paragon's ability, and with Muldrotha, the Gravetide a land always used
+  Muldrotha's. `permitter` and `play_land` in `casting/graveyard` took the first
+  in a fixed order. `casting/graveyard/which.rs` now asks before the card moves,
+  where the open permissions differ. Guard: scenarios in `graveyard_plays.rs`
+  and the tests in `graveyard_types.rs`. No check can tell a fixed order from a
+  choice the rules leave to the player.

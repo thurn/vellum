@@ -243,6 +243,12 @@ fn decision_of<L: Layout>(
         Pending::UnlockingDoor {
             player, remaining, ..
         } => room::payment_decision(s, t, sink, player, remaining),
+        Pending::PlayingUnder {
+            player,
+            slot,
+            face,
+            costs,
+        } => casting::which_decision(s, t, player, (slot, face, costs)),
         Pending::PlottingTop { .. } => plot_top::decision(s, t, sink),
         Pending::ManaAction(ref action) => super::mana_action::decision(s, t, action),
         Pending::Resolving(ref r)

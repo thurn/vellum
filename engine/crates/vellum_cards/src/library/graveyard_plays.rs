@@ -15,6 +15,8 @@ const PARAGON: &str = names::SERRA_PARAGON;
 const ARRIVED: Permanent = Permanent::new(PARAGON).sick();
 /// A creature for {0}, which its owner can always cast in their main phase.
 const THOPTER: &str = props::COLORLESS_CREATURE.card;
+const LURRUS: &str = names::LURRUS_OF_THE_DREAM_DEN;
+const MULDROTHA: &str = names::MULDROTHA_THE_GRAVETIDE;
 const SQUEE: &str = names::SQUEE_DUBIOUS_MONARCH;
 /// A 2/1 creature for {1}{U}.
 const ELK: &str = props::VANILLA.card;
@@ -29,6 +31,36 @@ const MOUNTAIN: &str = names::MOUNTAIN;
 const SWAMP: &str = names::SWAMP;
 const MURDER: &str = names::MURDER;
 const STONE_RAIN: &str = names::STONE_RAIN;
+
+/// A land and a spell that either permission accepts, where Lurrus's says nothing of the spell and
+/// Serra Paragon's also lets a land be played.
+const LURRUS_AND_PARAGON: Scenario = Scenario::setup()
+    .interaction(&[LURRUS])
+    .permanents(
+        P0,
+        &[
+            ARRIVED,
+            Permanent::new(LURRUS).sick(),
+            Permanent::new(ISLAND),
+            Permanent::new(ISLAND),
+        ],
+    )
+    .graveyard(P0, &[ISLAND, ELK])
+    .hand(P0, &[THOPTER]);
+
+/// The same cards, where either permission accepts the land too.
+const MULDROTHA_AND_PARAGON: Scenario = Scenario::setup()
+    .interaction(&[MULDROTHA])
+    .permanents(
+        P0,
+        &[
+            ARRIVED,
+            Permanent::new(MULDROTHA).sick(),
+            Permanent::new(ISLAND),
+            Permanent::new(ISLAND),
+        ],
+    )
+    .graveyard(P0, &[ISLAND, ELK]);
 
 /// The land and the spell share one use each turn, and what is played gains the ability.
 const PLAYS: &[Scenario] = &[
@@ -83,25 +115,99 @@ const PLAYS: &[Scenario] = &[
             ME.plays(ISLAND),
             ME.controls(ISLAND, 3),
         ]),
-    Scenario::new("Lurrus's permission is used before Serra Paragon's, which is left for a land")
-        .interaction(&[names::LURRUS_OF_THE_DREAM_DEN])
-        .permanents(
-            P0,
-            &[
-                ARRIVED,
-                Permanent::new(names::LURRUS_OF_THE_DREAM_DEN).sick(),
-                Permanent::new(ISLAND),
-                Permanent::new(ISLAND),
-            ],
-        )
-        .graveyard(P0, &[ISLAND, ELK])
-        .hand(P0, &[THOPTER])
+    LURRUS_AND_PARAGON
+        .titled("A spell cast with Lurrus's permission leaves Serra Paragon's for a land")
         .actions(&[
             ME.casts(ELK),
+            ME.chooses(DecisionKind::ChooseObject, LURRUS),
             Resolve,
             ME.plays(ISLAND),
             ME.controls(ISLAND, 3),
             ME.deciding(DecisionKind::Priority, 2),
+        ]),
+    LURRUS_AND_PARAGON
+        .titled("A spell cast with Serra Paragon's permission beside Lurrus is exiled as it dies")
+        .interaction(&[LURRUS, MURDER])
+        .battlefield(P1, &[SWAMP, SWAMP, SWAMP])
+        .hand(P1, &[MURDER])
+        .actions(&[
+            ME.casts(ELK),
+            ME.chooses(DecisionKind::ChooseObject, PARAGON),
+            Resolve,
+            // Passing, or the creature in hand: the land in the graveyard waits for a new turn.
+            ME.deciding(DecisionKind::Priority, 2),
+            ME.passes(),
+            THEM.casts(MURDER),
+            THEM.targets(ELK),
+            // Murder, and then the ability that the Elk gained.
+            Resolve,
+            ME.has(Zone::Exile, ELK, 1),
+            ME.life(22),
+        ]),
+    Scenario::new("A spell with X cast with Lurrus's permission beside Serra Paragon has X up to 2")
+        .interaction(&[LURRUS, names::ENDLESS_ONE])
+        .permanents(
+            P0,
+            &[
+                ARRIVED,
+                Permanent::new(LURRUS).sick(),
+                Permanent::new(ISLAND),
+                Permanent::new(ISLAND),
+                Permanent::new(ISLAND),
+            ],
+        )
+        .graveyard(P0, &[names::ENDLESS_ONE])
+        .actions(&[
+            ME.casts(names::ENDLESS_ONE),
+            ME.chooses(DecisionKind::ChooseObject, LURRUS),
+            // X is 0, 1 or 2, and with Serra Paragon's permission it could be 3.
+            ME.deciding(DecisionKind::X, 3),
+            ME.x(2),
+            Resolve,
+            ME.controls(names::ENDLESS_ONE, 1),
+        ]),
+    MULDROTHA_AND_PARAGON
+        .titled("A land played with Muldrotha's permission leaves Serra Paragon's for a spell")
+        .actions(&[
+            ME.plays(ISLAND),
+            ME.chooses(DecisionKind::ChooseObject, MULDROTHA),
+            ME.controls(ISLAND, 3),
+            ME.casts(ELK),
+            ME.chooses(DecisionKind::ChooseObject, PARAGON),
+            Resolve,
+            ME.controls(ELK, 1),
+        ]),
+    MULDROTHA_AND_PARAGON
+        .titled("A land played with Serra Paragon's permission beside Muldrotha is exiled as it is destroyed")
+        .interaction(&[MULDROTHA, STONE_RAIN])
+        .library(P0, &[ELK, ELK])
+        .library(P1, &[SWAMP, SWAMP])
+        .permanents(P0, &[ARRIVED, Permanent::new(MULDROTHA).sick()])
+        .battlefield(P1, &[MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .hand(P1, &[STONE_RAIN])
+        .graveyard(P0, &[ISLAND])
+        .actions(&[
+            ME.plays(ISLAND),
+            ME.chooses(DecisionKind::ChooseObject, PARAGON),
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.casts(STONE_RAIN),
+            THEM.targets(ISLAND),
+            Resolve,
+            Resolve,
+            ME.has(Zone::Exile, ISLAND, 1),
+            ME.life(22),
+        ]),
+    LURRUS_AND_PARAGON
+        .titled("Lurrus and Serra Paragon each let the spell be cast, and its caster is asked which")
+        .actions(&[ME.casts(ELK), ME.deciding(DecisionKind::ChooseObject, 2)]),
+    Scenario::new("Crucible of Worlds lets a land be played without Serra Paragon's permission")
+        .interaction(&[names::CRUCIBLE_OF_WORLDS])
+        .permanents(P0, &[ARRIVED, Permanent::new(names::CRUCIBLE_OF_WORLDS)])
+        .graveyard(P0, &[ISLAND])
+        // Serra Paragon, or the button that uses another effect.
+        .actions(&[
+            ME.plays(ISLAND),
+            ME.deciding(DecisionKind::ChooseObject, 2),
         ]),
     Scenario::new("A creature cast with Serra Paragon for an X of 2 is exiled as it dies")
         .interaction(&[MURDER, names::ENDLESS_ONE])
