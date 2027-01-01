@@ -43,9 +43,9 @@ fn each_player_reveals_their_own_chosen_card() {
     g.x = Scratch::recording();
     let (me, them) = (g.me, g.them);
     let chosen = [me, them].map(|player| g.give(player, LAND.name, Zone::Hand));
-    g.give(me, PARLEY.name, Zone::Hand);
+    let spell = g.give(me, PARLEY.name, Zone::Hand);
     g.main(me);
-    g.pick(cast(PARLEY.name));
+    g.pick(cast(spell));
     g.pass_both();
     while g.current().kind != DecisionKind::Priority {
         let chooser = usize::from(g.current().player == them);
