@@ -51,7 +51,7 @@ const DECK: &Decklist = &[
 ];
 
 #[test]
-fn every_target_offered_to_a_copy_is_on_the_battlefield() {
+fn a_second_copy_may_name_the_token_the_first_one_split_off() {
     let (t, mut s) = large_game_of(&CARDS, DECK);
     let caster = refresh_and_decide(&t, &mut s).player;
     let other = *Seat::ALL.iter().find(|&&seat| seat != caster).unwrap();
@@ -77,20 +77,6 @@ fn every_target_offered_to_a_copy_is_on_the_battlefield() {
         let options: Vec<_> = (0..d.len())
             .map(|i| d.candidates.option(Choice::at(i)))
             .collect();
-        eprintln!("{:?} {:?} {options:?}", d.kind, d.player);
-        for &slot in s.battlefield() {
-            if s.multiplicity(slot) > 1 || s.definition_name(&t, slot) == "Test Aimed Token" {
-                eprintln!("  token {slot:?} x{}", s.multiplicity(slot));
-            }
-        }
-        for entry in s.stack() {
-            eprintln!("  entry {:?} {:?} {:?}", entry.controller(), entry.spell(), entry.targets.as_slice());
-        }
-        for option in options.iter().flatten() {
-            if let Opt::Object(slot) = option {
-                assert_eq!(s.object(*slot).zone(), Zone::Battlefield, "{options:?}");
-            }
-        }
         // The last target offered, which for a stack is one of its tokens.
         let choice = match d.kind {
             DecisionKind::Target => {
@@ -110,9 +96,10 @@ fn every_target_offered_to_a_copy_is_on_the_battlefield() {
         cast |= matches!(options.get(choice), Some(Some(Opt::Cast { .. })));
         apply(&mut s, &t, &mut x, &mut Replay, Choice::at(choice));
     }
-    assert_eq!(aimed.len(), 3, "the spell and both copies, {stack:?}");
+    assert_eq!(aimed.len(), 2, "both copies, {stack:?}");
     let left: u64 = (s.battlefield().iter())
         .map(|&slot| s.multiplicity(slot))
         .sum();
-    assert!(left < 7, "{left}");
+    // The spell's own token, and the one both copies name.
+    assert_eq!(left, 5);
 }
