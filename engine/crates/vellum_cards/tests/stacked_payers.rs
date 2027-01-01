@@ -163,3 +163,54 @@ fn twins_sacrificed_for_mana_pay_for_a_tokens_ability() {
         options(&d).collect::<Vec<_>>()
     );
 }
+
+/// Only Phyrexian Altar makes Chatterfang's {B} here, so one Squirrel of the stack pays it and X is
+/// at most the rest.
+#[test]
+fn squirrels_sacrificed_for_x_are_kept_back_from_the_altar() {
+    let (t, _) = large_game(
+        &[
+            (1, names::CHATTERFANG_SQUIRREL_GENERAL),
+            (1, names::PHYREXIAN_ALTAR),
+            (30, names::FOREST),
+        ],
+        &[(20, names::PLAINS)],
+    );
+    let mut s = first_main(&t);
+    let general = put_card(
+        &t,
+        &mut s,
+        Seat::P0,
+        names::CHATTERFANG_SQUIRREL_GENERAL,
+        Zone::Battlefield,
+    );
+    put_card(&t, &mut s, Seat::P0, names::PHYREXIAN_ALTAR, Zone::Battlefield);
+    put_token_stack(&t, &mut s, Seat::P0, "Squirrel Token", 100);
+    for _ in 0..200 {
+        let d = decide(&t, &mut s);
+        eprintln!("{:?} {:?}", d.kind, options(&d).collect::<Vec<_>>());
+        if d.kind == DecisionKind::X {
+            break;
+        }
+        if d.kind == DecisionKind::Priority {
+            choose(&t, &mut s, &d, |opt| {
+                matches!(opt, Opt::Activate { slot, .. } if slot == general)
+            });
+        } else {
+            apply(&mut s, &t, &mut Scratch::new(), &mut Replay, Choice(0));
+        }
+    }
+    let mut x = decide(&t, &mut s);
+    let last = options(&x).last().unwrap();
+    assert!(matches!(last, Opt::X { x: 99 }), "{last:?}");
+    choose(&t, &mut s, &x, |opt| opt == last);
+    for _ in 0..600 {
+        x = decide(&t, &mut s);
+        eprintln!("{:?} {:?}", x.kind, options(&x).take(6).collect::<Vec<_>>());
+        if x.kind == DecisionKind::Priority && s.stack().is_empty() {
+            return;
+        }
+        apply(&mut s, &t, &mut Scratch::new(), &mut Replay, Choice(0));
+    }
+    panic!("the ability did not finish");
+}
