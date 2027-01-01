@@ -625,7 +625,10 @@ pub(super) fn may_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effec
             );
         }
     }
-    if face != CastFace::Up || within_x {
+    // Suspend plays the card it is on, which differs from casting it only for a card with a land
+    // face, and a card that prints suspend has none.
+    let suspend = face == CastFace::Played && card == Objects::This;
+    if (face != CastFace::Up && !suspend) || within_x {
         let up = offer(card, terms, free_below, CastFace::Up, within_x);
         add(Kind::FreeCast, "face: Up".to_owned(), up);
         let limit = offer(card, terms, free_below, face, !within_x);
