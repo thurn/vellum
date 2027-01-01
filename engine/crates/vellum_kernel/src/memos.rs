@@ -355,15 +355,23 @@ impl<L: Layout> Store<L> for Memos<L> {
     }
 }
 
+impl<L: Layout> Relayout for Remembered<L> {
+    type In<M: Layout> = Remembered<M>;
+
+    fn relayout<M: Layout>(&self) -> Remembered<M> {
+        Remembered {
+            slot: slot(self.slot),
+            memo: self.memo.relayout(),
+        }
+    }
+}
+
 impl<L: Layout> Relayout for Memos<L> {
     type In<M: Layout> = Memos<M>;
 
     fn relayout<M: Layout>(&self) -> Memos<M> {
         Memos {
-            entries: queue(self.entries.as_slice(), |e| Remembered {
-                slot: slot(e.slot),
-                memo: e.memo.relayout(),
-            }),
+            entries: queue(self.entries.as_slice(), Remembered::relayout),
             kinds: self.kinds,
         }
     }

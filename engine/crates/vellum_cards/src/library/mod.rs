@@ -139,6 +139,7 @@ mod copies_meeting_cards;
 mod copies_of_all_controlled;
 mod copies_of_exiled;
 pub mod copies_of_graveyard_cards;
+mod copies_of_spliced_and_kicked;
 mod copy_exceptions;
 pub mod cost_took;
 pub mod costs;

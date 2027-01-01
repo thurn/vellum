@@ -66,6 +66,31 @@ const SWARMS: &[Scenario] = &[
             ME.controls(SNAKE, 4),
             ME.has(Zone::Graveyard, SWARM, 1),
         ]),
+    // See CR 707.10: a card spliced onto the spell is a decision made for it, which each copy has.
+    Scenario::new("each copy of an epic spell has the text spliced onto it")
+        .interaction(&[names::EVERDREAM])
+        .hand(P0, &[SWARM, names::EVERDREAM])
+        .battlefield(
+            P0,
+            &[
+                FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST,
+                ISLAND,
+            ],
+        )
+        .library(P0, &[ISLAND; 6])
+        .library(P1, &[ISLAND; 6])
+        .actions(&[
+            ME.casts(SWARM),
+            ME.picks_up_to(names::EVERDREAM),
+            Resolve,
+            ME.controls(SNAKE, 1),
+            ME.has_cards(Zone::Hand, 2),
+            advance_to(3, TurnStep::Upkeep),
+            Resolve,
+            Resolve,
+            ME.controls(SNAKE, 3),
+            ME.has_cards(Zone::Hand, 3),
+        ]),
     // CR 702.50b: "A player can’t cast spells once a spell with epic they control resolves". Two
     // Plains can pay for the instant, and the land can still be played.
     Scenario::new("a player whose epic spell resolved can play a land and can't cast a spell")

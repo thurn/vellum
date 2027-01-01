@@ -27998,5 +27998,84 @@
       "itself a spell, even though it has no spell card associated with it. A ",
       "copy of an ability is itself an ability.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Psychic Rebuttal",
+    "scenario": [
+      "Psychic Rebuttal's copy aims the text spliced onto the countered spell ",
+      "anew"
+    ],
+    "reason": [
+      "Forge copies the spell ability of the countered card, which Defined$ ",
+      "Remembered names once the card is in a graveyard, and not the ",
+      "countered spell. The copy has none of the targets, X, modes or costs ",
+      "chosen for the spell, so no new target is asked for, and Forge never ",
+      "asks whether to copy."
+    ],
+    "code": "forge-gui/res/cardsfolder/p/psychic_rebuttal.txt#SVar:DBCopy",
+    "cr": [
+      "CR 707.10c (https://yawgatog.com/resources/magic-rules/#R70710c): ",
+      "\"Some effects copy a spell or ability and state that its controller ",
+      "may choose new targets for the copy. The player may leave any number ",
+      "of the targets unchanged, even if those targets would be illegal. If ",
+      "the player chooses to change some or all of the targets, the new ",
+      "targets must be legal. Once the player has decided what the copy's ",
+      "targets will be, the copy is put onto the stack with those targets.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Psychic Rebuttal",
+    "scenario": "A copy of a spell is countered and copied",
+    "reason": [
+      "Forge copies the spell ability of the countered card, which Defined$ ",
+      "Remembered names once the card is in a graveyard, and not the ",
+      "countered spell. The copy has none of the targets, X, modes or costs ",
+      "chosen for the spell, so no new target is asked for, and Forge never ",
+      "asks whether to copy."
+    ],
+    "code": "forge-gui/res/cardsfolder/p/psychic_rebuttal.txt#SVar:DBCopy",
+    "cr": [
+      "CR 707.10 (https://yawgatog.com/resources/magic-rules/#R70710): \"To ",
+      "copy a spell, activated ability, or triggered ability means to put a ",
+      "copy of it onto the stack; a copy of a spell isn't cast and a copy of ",
+      "an activated ability isn't activated. A copy of a spell or ability ",
+      "copies both the characteristics of the spell or ability and all ",
+      "decisions made for it, including modes, targets, the value of X, and ",
+      "additional or alternative costs. (See rule 601, 'Casting Spells.') ",
+      "Choices that are normally made on resolution are not copied. If an ",
+      "effect of the copy refers to objects used to pay its costs, it uses ",
+      "the objects used to pay the costs of the original spell or ability. A ",
+      "copy of a spell is owned by the player under whose control it was put ",
+      "on the stack. A copy of a spell or ability is controlled by the player ",
+      "under whose control it was put on the stack. A copy of a spell is ",
+      "itself a spell, even though it has no spell card associated with it. A ",
+      "copy of an ability is itself an ability.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mirrorwing Dragon",
+    "scenario": [
+      "Mirrorwing copies a spell aimed at it only by a card spliced onto it"
+    ],
+    "reason": [
+      "XMage never puts Mirrorwing Dragon's ability on the stack when the ",
+      "spell that Glacial Ray is spliced onto has no target of its own, as ",
+      "Spiritual Visit has none. The walk over the spell's targets recurses ",
+      "past the spell ability that has none into the spliced one, then runs ",
+      "on with the iterator that recursion left and ends before yielding the ",
+      "spliced target, so the spell seems to have no target at all. The ",
+      "spliced text is the spell's own, so its target is a target of the ",
+      "spell and it targets only Mirrorwing Dragon."
+    ],
+    "code": "Mage/src/main/java/mage/util/TargetAddress.java#calcNext",
+    "cr": [
+      "CR 702.47d (https://yawgatog.com/resources/magic-rules/#R70247d): ",
+      "\"Choose targets for the added text normally (see rule 601.2c). Note ",
+      "that a spell with one or more targets won't resolve if all of its ",
+      "targets are illegal on resolution.\""
+    ]
   }
 ]

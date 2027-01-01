@@ -12,6 +12,7 @@ use crate::ids::{CardId, SlotId};
 use crate::last_known::ChangedNames;
 use crate::layout::{Item, Layout, Number, Piles, Queue, Table, index};
 use crate::mana_memory::RememberedMana;
+use crate::memos::Remembered;
 use crate::object::AbilityMask as _;
 use crate::pending::{EntryMask as _, hidden_pick_answer, hidden_pick_of};
 use crate::rule_changes::Rules;
@@ -160,6 +161,7 @@ impl<L: Layout> Relayout for DepartedSpell<L> {
             times_kicked: number(self.times_kicked),
             announced: self.announced,
             damage_shares: self.damage_shares.relayout(),
+            choices: queue(self.choices.as_slice(), Remembered::relayout),
             changed_names: relayout_changed(self.changed_names),
         }
     }

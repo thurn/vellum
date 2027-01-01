@@ -41,12 +41,14 @@ pub(super) fn put_copy<L: Layout>(
     let (s, t) = (&mut *game.state, game.table);
     let original = from.filter(|&original| s.is_current(original));
     // A spell that has left the stack is copied as it last was there (see CR 608.2h).
-    let departed_gift = from
+    let departed = from
         .filter(|_| original.is_none())
-        .and_then(|spell| s.departed_spell(spell))
-        .and_then(|row| row.colors_and_gift.gift_to());
+        .and_then(|spell| s.departed_spell(spell));
+    let departed_gift = departed.and_then(|row| row.colors_and_gift.gift_to());
+    let departed_kicks = departed.map_or(L::Count::ZERO, |row| row.times_kicked);
+    let departed_choices = departed.map_or_else(Vec::new, |row| row.choices().collect());
     let chosen = casting::chosen_type::of_spell(s, t, from);
-    let kicked = original.map_or(L::Count::ZERO, |original| {
+    let kicked = original.map_or(departed_kicks, |original| {
         casting::times_kicked(s, t, original.slot)
     });
     let repeated = original.map_or_else(Vec::new, |original| {
@@ -95,6 +97,10 @@ pub(super) fn put_copy<L: Layout>(
         && casting::splice::has_spliced(s, t, original.slot)
     {
         casting::splice::copy(s, original.slot, slot)?;
+    }
+    // A spell that has left the stack had them, and its repeated payments, kept with it.
+    for memo in departed_choices {
+        s.remember(slot, memo)?;
     }
     // And the opponent promised its gift.
     if let Some(original) = original {

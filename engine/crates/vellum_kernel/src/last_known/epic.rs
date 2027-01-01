@@ -48,6 +48,8 @@ impl<L: Layout> State<L> {
             damage_shares,
             announced: Announced::of(modes, self.chosen(slot)),
             colors_and_gift: ColorsAndGift::of(vellum_card::Colors::NONE, self.gift_to(slot), 0),
+            times_kicked: self.times_kicked(slot),
+            choices: self.choices_to_keep(t, slot)?,
             ..DepartedSpell::default()
         };
         self.departed_spells.push(row)

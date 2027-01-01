@@ -564,7 +564,8 @@ fn choose_new_targets<L: Layout>(
     modes: ModePicks,
     what: Copiable<L>,
 ) -> Result<(), Stop> {
-    let chosen = casting::chosen_type::of_spell(game.state, game.table, copy.spell());
+    let original = copy.spell();
+    let chosen = casting::chosen_type::of_spell(game.state, game.table, original);
     copy.item = StackItem::Spell {
         object: ObjectRef::default(),
         controller,
@@ -575,14 +576,21 @@ fn choose_new_targets<L: Layout>(
     };
     let qualities = crate::continuous::rule_change::asks_what_targets(game.table)
         .then(|| crate::continuous::rule_change::Qualities::copied(what, game.table));
-    retarget_copy(game, resolution, controller, copy, modes, qualities, chosen)
+    retarget_copy(
+        game, resolution, controller, copy, original, modes, qualities, chosen,
+    )
 }
 
+/// [`choose_new_targets`] for `copy`, a spell's or ability's. `spell` is the spell it copies, if
+/// it is one, which remembers the cards spliced onto it: their targets may be changed as its own
+/// may (see CR 707.10c).
+#[allow(clippy::too_many_arguments)]
 fn retarget_copy<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
     controller: Seat,
     copy: &mut StackEntry<L>,
+    spell: Option<ObjectRef<L>>,
     modes: ModePicks,
     qualities: Option<crate::continuous::rule_change::Qualities>,
     chosen: u16,
@@ -595,16 +603,9 @@ fn retarget_copy<L: Layout>(
         let place = TargetPlace::new(i);
         let target = copy.targets.as_slice()[i];
         let spec = target.spec();
-        let declaration = if let Some(modal) = ability.modes() {
-            let (mode, local) = modal.target(modes, spec).expect("a chosen mode's target");
-            &mode.targets[local.index()]
-        } else if let Some(declaration) = ability.targets().get(spec.index()) {
-            declaration
-        } else {
-            // A target of a card spliced onto the original keeps its target: the copy has no
-            // object yet to read the spliced cards from.
-            continue;
-        };
+        let text = (ability, modes);
+        let declaration = targeting::declaration(game.state, game.table, spell, text, spec)
+            .expect("a target of the text, a chosen mode or a spliced card");
         let others = casting::new_targets(
             game.state,
             game.table,

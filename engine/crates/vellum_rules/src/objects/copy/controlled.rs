@@ -146,7 +146,16 @@ impl<L: Layout> Copies<L> {
                 .expect("a batch of copies has one or more");
         }
         if asks {
-            retarget_copy(game, resolution, self.controller, &mut copy, modes, None, 0)?;
+            retarget_copy(
+                game,
+                resolution,
+                self.controller,
+                &mut copy,
+                None,
+                modes,
+                None,
+                0,
+            )?;
         }
         game.state
             .put_on_stack_with_words(game.sink, copy, Some(original.words))?;

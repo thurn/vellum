@@ -14,6 +14,7 @@ use crate::format::Teams;
 use crate::ids::{CardId, Seat, SlotId, SlotPlace};
 use crate::last_known::{ChangedNames as _, DepartedSpell, LastKnown, OtherNames as _};
 use crate::layout::{Item, Layout, Number, Queue, Table, UnsignedNumber as _};
+use crate::memos::Memo;
 use crate::object::{Derived, Object};
 use crate::pending::{CastStep, Casting, Pending, Resolving, hidden_pick_of};
 use crate::player::Player;
@@ -247,6 +248,16 @@ fn departed_spells_fit<L: Layout, M: Layout>(rows: &[DepartedSpell<L>]) -> Resul
         for &share in row.damage_shares.as_slice() {
             fits_number::<M::Count>("kept spell share", share.to_i64())?;
         }
+        for memo in row.choices() {
+            if let Memo::TimesPaid(_, count) | Memo::PaidCounters(_, count) = memo {
+                fits_number::<M::Count>("a kept spell's payments", count.to_i64())?;
+            }
+        }
+        room(
+            "a kept spell's choices",
+            row.choices.len(),
+            capacity(|row: &DepartedSpell<M>| &row.choices),
+        )?;
         room(
             "a kept spell's targets",
             row.entry.targets.len(),
