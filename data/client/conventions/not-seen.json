@@ -34,6 +34,11 @@
       "at": "end",
       "shows": "text \"Choose a sector for Grizzly Bears.\""
     },
+    "Squad payments and copies": {
+      "recording": "ruthless-radrat/chooses-eight-of-nine-cards-for-squad",
+      "at": "step:4.5.0",
+      "shows": "Two Ruthless Radrat tokens stand to the right of the original and Wetland Sambar, which have not moved. Squad 2 is still on the stack."
+    },
     "Exchanging blockers": {
       "recording": "general-jarkeld/exchanges-two-blockers-for-one",
       "at": "step:17.5.0",

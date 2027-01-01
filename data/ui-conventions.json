@@ -6471,7 +6471,7 @@
     {
       "kind": "not-seen",
       "name": "Squad payments and copies",
-      "rule": "The caster chooses how many times to pay under \"Choose options.\" The stepper starts at zero and stops at the highest affordable count. Its button says \"Squad N\", and Cancel takes back the whole cast. A cost paid by exiling or discarding cards opens the usual cost browser for the total due. A zero-only choice is skipped. Once the cast is committed, both players see the paid count on the spell. When the original enters, its trigger shows the same count on the stack. The token copies enter together when that trigger resolves."
+      "rule": "The caster chooses how many times to pay under \"Choose options.\" The stepper starts at zero and stops at the highest affordable count. Its button says \"Squad N\", and Cancel takes back the whole cast. A cost paid by exiling or discarding cards opens the usual cost browser for the total due. A zero-only choice is skipped. Once the cast is committed, both players see the paid count on the spell. When the original enters, its trigger shows the same count on the stack. The token copies enter together when that trigger resolves. When the row has room, the creatures already in it stay in place as the copies appear beside them, and the row centres once the trigger has left the stack. This holds for any permanent whose own trigger copies it."
     },
     {
       "kind": "not-seen",
@@ -7216,7 +7216,7 @@
     },
     {
       "name": "appear",
-      "shows": "A card comes to be at its place with no flight: a token, the opening hand, a card a look put in the graveyard, a permanent put into a library. Its row makes room in its delay, so it shows at a place already open.",
+      "shows": "A card comes to be at its place with no flight: a token, the opening hand, a card a look put in the graveyard, a permanent put into a library. Its row makes room in its delay, so it shows at a place already open. A permanent's own copies enter differently (\"Squad payments and copies\").",
       "arena": {
         "does": "A token appears whole with a short glow, a batch as one group. The opening hand and a mulligan's new hand are there at once. A permanent put into a library is on the library face up within a frame, with nothing left where it was, and slips in 70 to 130 ms later.",
         "evidence": [

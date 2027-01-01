@@ -136,3 +136,83 @@ fn only_the_exchanged_blockers_move() {
         }
     }
 }
+
+/// Two copies that a squad trigger makes enter together beside the original. The original and the
+/// creature beside it stay where they are from before the copies' beat until the trigger has left
+/// the stack, and every creature can be pressed then and once the row has moved to its centre.
+#[test]
+fn squad_copies_enter_beside_creatures_that_stay_in_place() {
+    use app_client::driver::{Moment, Name};
+    use vellum_protocol::script::Verb;
+
+    // The original, the creature that was there before it, and the two copies.
+    const CREATURES: [&str; 4] = ["card #8", "card #20", "card #512", "card #513"];
+
+    for side in [Side::YOU, Side::OPPONENT] {
+        for class in [SizeClass::Regular, SizeClass::Compact] {
+            let size = Windows::Class(class).windows()[0].size;
+            let mut page = pages::page(
+                "ruthless-radrat/chooses-eight-of-nine-cards-for-squad",
+                side,
+                class,
+                size,
+            )
+            .expect("the squad recording");
+            let timeline = page.timeline();
+            let copies: Vec<_> = (timeline.iter())
+                .filter(|step| step.verb == Verb::Appear)
+                .collect();
+            assert_eq!(copies.len(), 2, "{side:?} {class:?}");
+            let (view, beat) = (copies[0].view, copies[0].beat);
+            assert_eq!((copies[1].view, copies[1].beat), (view, beat));
+            // The trigger leaves the stack in the first beat after the copies' that removes
+            // something.
+            let gone = (timeline.iter())
+                .find(|step| (step.view, step.verb) == (view, Verb::Vanish) && step.beat > beat)
+                .expect("the trigger leaves the stack");
+            let steps = page.steps();
+            let time = |view: usize, beat: usize, index: usize| {
+                let step = (steps.iter())
+                    .find(|step| {
+                        matches!(step.name, Name::Step(v, b, i)
+                        if (v as usize, b as usize, i as usize) == (view, beat, index))
+                    })
+                    .expect("the step plays");
+                (step.from, step.to)
+            };
+            let (_, before) = time(view, beat - 1, 0);
+            let (_, entered) = time(view, beat, 1);
+            let (_, left) = time(view, gone.beat, gone.index);
+
+            let mut pose = |at: u64, card: &str| {
+                page.seek(&Moment::At(Duration(at))).expect("a replay time");
+                let card = page.find(card);
+                page.frame().resolved[card.index as usize]
+                    .pose
+                    .expect("a permanent")
+            };
+            for card in &CREATURES[..2] {
+                let stood = pose(before, card);
+                let mut at = before;
+                while at < left {
+                    assert_eq!(pose(at, card), stood, "{card} {side:?} {class:?} at {at}");
+                    at += 15_000_000;
+                }
+                assert_eq!(
+                    pose(left, card),
+                    stood,
+                    "{card} {side:?} {class:?} at {left}"
+                );
+            }
+            let end = "end".parse().expect("a named moment");
+            for moment in [Moment::At(Duration(entered)), end] {
+                page.seek(&moment).expect("a replay time");
+                for card in CREATURES {
+                    // Panics if other cards cover the whole card. A phone piles the copies, and
+                    // the pile is pressed through its top card.
+                    page.hover(card);
+                }
+            }
+        }
+    }
+}

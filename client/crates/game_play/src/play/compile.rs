@@ -348,7 +348,8 @@ impl<'a> Compiling<'a> {
 
     /// Ends the beat of the steps just compiled: it lasts until the last of them is over and
     /// what closed up after them has closed, as the web stage's does (`closedBy` in
-    /// `ui/src/stage/tracks.ts`), and the next beat begins then.
+    /// `ui/src/stage/tracks.ts`), and the next beat begins then. A row kept in place while copies
+    /// entered it moves to its centre first (`Motion::release_row`).
     fn end_beat(&mut self, script: &Script, out: &mut Compiled) {
         let first = self.number - self.index;
         self.at = out.closes[first..]
@@ -358,6 +359,25 @@ impl<'a> Compiling<'a> {
         self.beat += 1;
         self.index = 0;
         self.beat_laid = false;
+        // A row kept in place while copies enter it waits for their ability to leave the stack
+        // too. It moves before any other card does, which could be laid out among its cards, and
+        // before another ability lifts out of one of them.
+        let waits = script.beats.get(self.beat).is_some_and(|next| {
+            !next.iter().any(|step| {
+                step.act.verb() == Verb::Emerge
+                    || matches!(mover_of(&step.act), Some(Subject::Object { .. }))
+            })
+        });
+        // The slide keeps to the beat's last step, which closes up as it ends, so that laying
+        // the script out again moves both.
+        if !waits
+            && let Some(last) = self.number.checked_sub(1)
+            && let Some(motion) = self.motion.as_mut()
+            && let Some(end) = motion.release_row(self.at, last)
+        {
+            out.closes[last] = Some(end);
+            self.at = end;
+        }
         if self.beat == script.beats.len() {
             out.end = nanoseconds(self.at);
         }

@@ -3938,7 +3938,10 @@ recordings do not show them.
   for the total due. A zero-only choice is skipped. Once the cast is committed,
   both players see the paid count on the spell. When the original enters, its
   trigger shows the same count on the stack. The token copies enter together
-  when that trigger resolves.
+  when that trigger resolves. When the row has room, the creatures already in it
+  stay in place as the copies appear beside them, and the row centres once the
+  trigger has left the stack. This holds for any permanent whose own trigger
+  copies it.
 - **Sticker and reroll prompts.** The choices that stickers and paid rerolls ask
   use the shapes and buttons Vellum already has, under "Choose up to three
   sticker sheets.", "Choose dice to reroll.", "Choose an object to sticker.",
@@ -4542,14 +4545,15 @@ plays that timing. `just client check` checks the motion in a recording, and
 - **appear.** A card comes to be at its place with no flight: a token, the
   opening hand, a card a look put in the graveyard, a permanent put into a
   library. Its row makes room in its delay, so it shows at a place already open.
-  A token appears whole with a short glow, a batch as one group. The opening
-  hand and a mulligan's new hand are there at once. A permanent put into a
-  library is on the library face up within a frame, with nothing left where it
-  was, and slips in 70 to 130 ms later (UrGalw_f35w 17:38.4, WQiYBv23buw
-  23:57.0, UrGalw_f35w 15:48, 0VsYGs88NXA 54:16.6, iRr-GeSF0lI 21:23.9,
-  TbrYIs2juCw 1:09:04.55, jD7VqaT8VC8 23:05.50). Vellum: 66 ms, 135 ms after its
-  cause, 33 ms apart, in place. Effects: glow as it begins (token), storm-pulse
-  as it begins (spell copy).
+  A permanent's own copies enter differently ("Squad payments and copies"). A
+  token appears whole with a short glow, a batch as one group. The opening hand
+  and a mulligan's new hand are there at once. A permanent put into a library is
+  on the library face up within a frame, with nothing left where it was, and
+  slips in 70 to 130 ms later (UrGalw_f35w 17:38.4, WQiYBv23buw 23:57.0,
+  UrGalw_f35w 15:48, 0VsYGs88NXA 54:16.6, iRr-GeSF0lI 21:23.9, TbrYIs2juCw
+  1:09:04.55, jD7VqaT8VC8 23:05.50). Vellum: 66 ms, 135 ms after its cause, 33
+  ms apart, in place. Effects: glow as it begins (token), storm-pulse as it
+  begins (spell copy).
 - **vanish.** A card or an ability goes from where it is with no flight, and a
   card is at its new place as it is gone: destroyed, exiled, sacrificed,
   countered, returned to a hand (except for beam me up, sneak or web-slinging
