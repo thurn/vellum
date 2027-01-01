@@ -3,9 +3,9 @@
 //!
 //! [CR 702.35a]: https://yawgatog.com/resources/magic-rules/#R70235a
 
-use vellum_card::{DecisionKind, FaceIx, TurnStep, Zone};
+use vellum_card::{Castings, DecisionKind, FaceIx, TurnStep, Zone};
 use vellum_scenario::{GameFormat, P0, P1, P2, Scenario};
-use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to};
+use vellum_scenario_types::{ME, Pick, Player, Resolve, THEM, advance_to};
 
 use crate::{names, props};
 
@@ -242,7 +242,14 @@ pub const GIVEN: &[Scenario] = &[
     .actions(&[
         ME.casts(THRILL),
         ME.yes(),
-        ME.casts_face(VALENTIN, FaceIx::BACK),
+        ME.answers(
+            DecisionKind::CastOffer,
+            Pick::Cast {
+                card: VALENTIN,
+                face: FaceIx::BACK,
+                costs: Castings::NONE.with_keyed(0),
+            },
+        ),
         Resolve,
         ME.controls(LISETTE, 1),
     ]),
