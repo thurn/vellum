@@ -145,7 +145,8 @@ const ONCE_THEN_EXILED: &[Scenario] = &[
             ME.has(Zone::Exile, BLAZE, 1),
             castable(P0, BLAZE, false),
         ]),
-    // "Put this spell into your hand as it resolves" is not a move to the graveyard.
+    // Buyback and Kess each replace the spell's move to the graveyard, so its controller chooses
+    // one (CR 616.1).
     Scenario::new("A spell with buyback that Kess let be cast returns to hand")
         .interaction(&[MUSE])
         .battlefield(
@@ -157,12 +158,25 @@ const ONCE_THEN_EXILED: &[Scenario] = &[
         .actions(&[
             casts_for(MUSE, Castings::only(0)),
             Resolve,
+            ME.picks(MUSE),
             ME.has(Zone::Hand, MUSE, 1),
             ME.has(Zone::Exile, MUSE, 0),
             // Cast from hand it is a new object, which Kess's permission says nothing of.
             ME.casts(MUSE),
             Resolve,
             ME.has(Zone::Graveyard, MUSE, 1),
+        ]),
+    Scenario::new("A spell with buyback that Kess let be cast is exiled if Kess is chosen")
+        .interaction(&[MUSE])
+        .battlefield(P0, &[KESS, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND])
+        .graveyard(P0, &[MUSE])
+        .library(P0, &[ISLAND; 3])
+        .actions(&[
+            casts_for(MUSE, Castings::only(0)),
+            Resolve,
+            ME.picks(KESS),
+            ME.has(Zone::Exile, MUSE, 1),
+            ME.has(Zone::Hand, MUSE, 0),
         ]),
     Scenario::new("A spell cast through Kess may be paid for with its alternative cost")
         .interaction(&[SNUFF_OUT])

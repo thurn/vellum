@@ -31,5 +31,5 @@ pub(super) fn applies<L: Layout>(
     if !another && !redirects_resolved_spell(s, t, sink, spell)? {
         return Ok(true);
     }
-    plotted_spell::chosen(s, t, sink, entry, spell, source)
+    plotted_spell::chosen(s, t, sink, entry, spell, Some(source))
 }

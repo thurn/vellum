@@ -394,28 +394,46 @@ pub const OFFERING: &[Scenario] = &[
 
 /// Buyback ([CR 702.27](https://yawgatog.com/resources/magic-rules/#R70227)): paying an
 /// additional {3} puts Capsize into its owner's hand instead of the graveyard as it resolves.
-pub const BUYBACK: &[Scenario] =
-    &[
-        Scenario::new("Buyback: Capsize bounces a permanent and returns to its owner's hand")
-            .hand(P0, &[names::CAPSIZE])
-            .battlefield(P0, &[names::ISLAND; 6])
-            .battlefield(P1, &[props::VANILLA.card])
-            .actions(&[
-                Action::Cast {
-                    player: P0,
-                    card: names::CAPSIZE,
-                    face: FaceIx::FRONT,
-                    costs: Castings::only(0),
-                },
-                ME.targets(props::VANILLA.card),
-                Resolve,
-                THEM.controls(props::VANILLA.card, 0),
-                THEM.has(Zone::Hand, props::VANILLA.card, 1),
-                ME.has(Zone::Hand, names::CAPSIZE, 1),
-                ME.has(Zone::Graveyard, names::CAPSIZE, 0),
-                ME.tapped(names::ISLAND, 6),
-            ]),
-    ];
+pub const BUYBACK: &[Scenario] = &[
+    Scenario::new("Buyback: Capsize bounces a permanent and returns to its owner's hand")
+        .hand(P0, &[names::CAPSIZE])
+        .battlefield(P0, &[names::ISLAND; 6])
+        .battlefield(P1, &[props::VANILLA.card])
+        .actions(&[
+            Action::Cast {
+                player: P0,
+                card: names::CAPSIZE,
+                face: FaceIx::FRONT,
+                costs: Castings::only(0),
+            },
+            ME.targets(props::VANILLA.card),
+            Resolve,
+            THEM.controls(props::VANILLA.card, 0),
+            THEM.has(Zone::Hand, props::VANILLA.card, 1),
+            ME.has(Zone::Hand, names::CAPSIZE, 1),
+            ME.has(Zone::Graveyard, names::CAPSIZE, 0),
+            ME.tapped(names::ISLAND, 6),
+        ]),
+    // CR 616.1: Rest in Peace replaces the same move to the graveyard.
+    Scenario::new("Buyback: Capsize is exiled if its controller chooses Rest in Peace")
+        .interaction(&[names::REST_IN_PEACE])
+        .hand(P0, &[names::CAPSIZE])
+        .battlefield(P0, &[names::ISLAND; 6])
+        .battlefield(P1, &[props::VANILLA.card, names::REST_IN_PEACE])
+        .actions(&[
+            Action::Cast {
+                player: P0,
+                card: names::CAPSIZE,
+                face: FaceIx::FRONT,
+                costs: Castings::only(0),
+            },
+            ME.targets(props::VANILLA.card),
+            Resolve,
+            ME.picks(names::REST_IN_PEACE),
+            ME.has(Zone::Exile, names::CAPSIZE, 1),
+            ME.has(Zone::Hand, names::CAPSIZE, 0),
+        ]),
+];
 
 /// Entwine ([CR 702.42](https://yawgatog.com/resources/magic-rules/#R70242)): paying an
 /// additional {2} chooses both modes of Tooth and Nail.

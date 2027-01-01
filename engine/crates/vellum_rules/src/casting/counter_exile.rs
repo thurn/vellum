@@ -84,7 +84,8 @@ pub(super) fn applies<L: Layout>(
     for (source, how) in s.exiled_with_counters_as_resolves(spell.into()) {
         left -= 1;
         // The last of them applies unasked where nothing else does.
-        if (!another && left == 0) || plotted_spell::chosen(s, t, sink, entry, spell, source)? {
+        if (!another && left == 0) || plotted_spell::chosen(s, t, sink, entry, spell, Some(source))?
+        {
             return Ok(Some(how));
         }
     }

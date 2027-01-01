@@ -182,7 +182,8 @@ pub(crate) fn step_may_ask<L: Layout>(s: &State<L>, t: &GameTable, sink: &Sink<L
 /// chooses as it transforms (see CR 701.27i, [`Capability::ActsAsTransforms`]), and one to attach a
 /// permanent or put one onto the battlefield what it chooses as it becomes attached ([`Capability::ActsAsAttached`]). A spell to be
 /// plotted as it resolves may ask whether that or its buyback, its rebound or its Adventure
-/// says where it goes ([`State::plots_as_resolves`]). A permanent turned face up may ask what it
+/// says where it goes ([`State::plots_as_resolves`]). A spell whose buyback was paid may ask
+/// whether that or another replacement of its move applies ([`crate::casting::buyback_paid`]). A permanent turned face up may ask what it
 /// chooses as it turns ([`crate::objects::face_down::turning_up_may_ask`]). While a shield or a
 /// redirection of a limited amount is in force ([`State::limits_next_damage`]), any resolution may ask
 /// which of the damage it deals at one time that applies to. A game with none of them pays the ANDs
@@ -199,7 +200,8 @@ pub(crate) fn resolution_may_ask<L: Layout>(
         || commanders_may_ask::<L>(t)
         || (t.can(Capability::Miracle) && miracle_may_ask(s, t, entry, ability))
         || (t.can(Capability::Dredge) && dredge_may_ask(ability))
-        || (t.can(Capability::RemembersCast) && exile_may_ask(s, entry))
+        || (t.can(Capability::RemembersCast)
+            && (exile_may_ask(s, entry) || crate::casting::buyback_paid(t, entry)))
         || (t.can(Capability::Splice) && crate::casting::splice::text_may_ask(s, t, entry))
         || (t.can_either(
             Capability::ManaAbilityChoices,

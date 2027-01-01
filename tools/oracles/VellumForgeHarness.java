@@ -7569,11 +7569,19 @@ public final class VellumForgeHarness {
                             return re;
                         }
                     }
+                    // The named card's own replacement, or that of an effect it made ("Kess,
+                    // Dissident Mage's Effect"), goes before an effect whose source it is: Forge
+                    // records the spell cast through Kess as the source of Kess's exile.
+                    for (ReplacementEffect re : possibleReplacers) {
+                        Card host = re.getHostCard();
+                        if (Run.named(host, first) || host.getName().equals(first + "'s Effect")) {
+                            return re;
+                        }
+                    }
                     for (ReplacementEffect re : possibleReplacers) {
                         // A shield a spell made is hosted by an effect card of that spell's.
-                        Card host = re.getHostCard();
-                        Card source = host.getEffectSource();
-                        if (Run.named(host, first) || (source != null && Run.named(source, first))) {
+                        Card source = re.getHostCard().getEffectSource();
+                        if (source != null && Run.named(source, first)) {
                             return re;
                         }
                     }

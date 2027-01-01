@@ -15,6 +15,7 @@ use crate::ids::Seat;
 use crate::interpret::Run;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Reason, Sink};
+use crate::replacement::{graveyard_replacer, redirects_resolved_spell};
 use crate::state::{
     AbilityRef, Continuous, Duration, MoveReplacement, ObjectRef, StackEntry, State,
     TriggeredAbility, Zone,
@@ -156,12 +157,7 @@ fn resolved_elsewhere<L: Layout>(
 ) -> Result<(), Full> {
     let spell = entry.spell().expect("a resolved spell");
     let face = t.def(entry.card()).face(entry.face());
-    let buyback = paid(entry.costs(), face, |option| {
-        matches!(
-            option,
-            CastingOption::Buyback(_) | CastingOption::BuybackParts { .. }
-        )
-    });
+    let buyback = paid_buyback(entry.costs(), face);
     let printed = face
         .abilities
         .iter()
@@ -205,9 +201,14 @@ fn resolved_elsewhere<L: Layout>(
     {
         return plotted_spell::finish(s, t, sink, entry, spell);
     }
-    // Buyback's own replacement puts the spell into the same hand.
+    // Buyback's own replacement puts the spell into the same hand. Where its controller chooses
+    // another instead, the move to the graveyard is left for that one to replace.
     if buyback {
-        return leave_stack(s, t, sink, entry, Zone::Hand, Reason::Resolve);
+        let to = match s.spell(spell) {
+            Some(spell) if buyback_passed_over(s, t, sink, entry, spell)? => Zone::Graveyard,
+            _ => Zone::Hand,
+        };
+        return leave_stack(s, t, sink, entry, to, Reason::Resolve);
     }
     if let Some(spell) = s.spell(spell)
         && to_hand::applies(s, t, sink, entry, spell, rebound.is_some())?
@@ -236,6 +237,32 @@ fn resolved_elsewhere<L: Layout>(
         crate::bitboard::Bitboard::single(spell.slot),
         None,
     )
+}
+
+/// Whether the controller of `spell`, whose buyback was paid, applies another replacement of its
+/// move to the graveyard instead, such as "exile it instead" (see CR 616.1): "If two or more
+/// replacement and/or prevention effects are attempting to modify the way an event affects an
+/// object or player, the affected object’s controller (or its owner if it has no controller) or
+/// the affected player chooses one to apply". Asked only where there is another.
+#[cold]
+#[inline(never)]
+fn buyback_passed_over<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    entry: &StackEntry<L>,
+    spell: Spell<L>,
+) -> Result<bool, Full> {
+    if !redirects_resolved_spell(s, t, sink, spell)? {
+        return Ok(false);
+    }
+    // A permission that no card is known for records the spell's own card, and another copy of it
+    // must not be shown as the other answer.
+    let source = s
+        .exiles_instead_of_graveyard(spell.into())
+        .filter(|&source| source != entry.card())
+        .or_else(|| graveyard_replacer(s, t, spell.slot()));
+    plotted_spell::chosen(s, t, sink, entry, spell, source)
 }
 
 /// Whether a permanent gives rebound to `spell`, which `controller` controls, now that its
@@ -287,6 +314,25 @@ pub(crate) fn gain_rebound<L: Layout>(run: &mut Run<'_, '_, L>, spells: Objects)
 /// `is` accepts.
 fn paid(costs: Castings, face: &vellum_card::Face, is: impl Fn(CastingOption) -> bool) -> bool {
     !costs.is_empty() && costs.listed(face).any(is)
+}
+
+/// Whether the buyback cost of the spell of `entry` was paid. It may then ask, as it resolves,
+/// which replacement of its move applies ([`buyback_passed_over`]).
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face the spell was cast with"
+)]
+pub(crate) fn buyback_paid<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> bool {
+    entry.spell().is_some() && paid_buyback(entry.costs(), t.def(entry.card()).face(entry.face()))
+}
+
+fn paid_buyback(costs: Castings, face: &vellum_card::Face) -> bool {
+    paid(costs, face, |option| {
+        matches!(
+            option,
+            CastingOption::Buyback(_) | CastingOption::BuybackParts { .. }
+        )
+    })
 }
 
 /// Remembers on a spell just put on the stack the zone it was cast `from`

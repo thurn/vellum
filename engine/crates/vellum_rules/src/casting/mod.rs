@@ -153,7 +153,9 @@ pub(crate) use spent::{
     remember_mana_spent,
 };
 pub use spent::{converge_x, sacrifice_x};
-pub(crate) use stack::{finish_inset, finish_resolving, gain_rebound, leave_stack, unstack};
+pub(crate) use stack::{
+    buyback_paid, finish_inset, finish_resolving, gain_rebound, leave_stack, unstack,
+};
 pub use start::permission_met;
 pub(crate) use start::{affinity_by_permission, increased_by_permission, search_cast_options};
 pub(crate) use steps::{

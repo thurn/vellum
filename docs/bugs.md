@@ -62,6 +62,14 @@ was not found and fixed in the same session. Newest first.
   counters. No type stops a new instruction from removing picked counters one by
   one with `any::remove_counted`.
 
+- **A spell with buyback was never exiled instead** (CR 616.1). Whispers of the
+  Muse, cast through Kess, Dissident Mage with buyback paid, returned to hand
+  without a question, though Kess's "exile it instead" replaces the same move
+  and the spell's controller chooses. Rest in Peace was ignored the same way.
+  Buyback now asks when another replacement would move the spell. Guard:
+  scenarios that choose each answer. No type makes a replacement applied as a
+  spell resolves look for the others.
+
 - **A permission read the printed card, not the spell it would be** (CR 601.3e).
   With Painter's Servant naming red, All Is Dust could still be cast from the
   top of a library under Mystic Forge as a colorless spell, and other

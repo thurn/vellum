@@ -143,7 +143,10 @@ pub(super) fn use_marking<L: Layout>(
         }
         // It was about the card, which has left the graveyard.
         EachTurnSays::Among(_) => {}
-        EachTurnSays::Nothing => super::exile_afterwards(s, spell, card)?,
+        EachTurnSays::Nothing => {
+            let source = s.definition(permitter).record(t).0;
+            super::exile_afterwards(s, spell, source)?;
+        }
     }
     Ok(true)
 }

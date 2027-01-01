@@ -280,6 +280,8 @@ pub(super) fn begin_added<L: Layout>(
     let Some((grant, _)) = t.keyed_grants().added_at(way) else {
         return Ok(());
     };
+    // The card shown where the controller chooses between this exile and another replacement.
+    let mut exiler = card;
     if grant.by == AddedBy::EachTurn
         && let Some(permitter) = paying_permitter(s, player, t, grant)
     {
@@ -290,25 +292,26 @@ pub(super) fn begin_added<L: Layout>(
             crate::coverage::hit(ability);
         }
         s.remember(permitter, Memo::CastFromGraveyard(None))?;
+        exiler = s.definition(permitter).record(t).0;
     }
     if grant.exiled_instead {
-        exile_afterwards(s, spell, card)?;
+        exile_afterwards(s, spell, exiler)?;
     }
     Ok(())
 }
 
 /// "If a spell cast this way would be put into your graveyard, exile it instead", of `spell` (see
 /// [CR 614.1a]): "Effects that use the
-/// word 'instead' are replacement effects."
+/// word 'instead' are replacement effects." `source` is the card whose effect this is.
 ///
 /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
 fn exile_afterwards<L: Layout>(
     s: &mut State<L>,
     spell: Spell<L>,
-    card: L::Card,
+    source: L::Card,
 ) -> Result<(), Full> {
     let goes = Continuous::Move(spell.into(), MoveReplacement::ExileInsteadOfGraveyard);
-    s.start_effect(card, goes, Duration::Indefinite)
+    s.start_effect(source, goes, Duration::Indefinite)
 }
 
 /// The terms of the rule change `id`, which lets a player cast spells from their graveyard.

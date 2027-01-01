@@ -47,7 +47,9 @@ pub(crate) mod damage;
 mod destinations;
 mod destroyed;
 use destinations::{choose_destination, static_destinations, whether_on_top};
-pub(crate) use destinations::{redirects_resolved_spell, replaces_graveyard_from_stack};
+pub(crate) use destinations::{
+    graveyard_replacer, redirects_resolved_spell, replaces_graveyard_from_stack,
+};
 mod destruction;
 mod exiled_by;
 mod finality;

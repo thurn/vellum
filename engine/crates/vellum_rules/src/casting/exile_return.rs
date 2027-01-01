@@ -93,7 +93,7 @@ pub(super) fn applies<L: Layout>(
     if !another {
         return Ok(true);
     }
-    plotted_spell::chosen(s, t, sink, entry, spell, source)
+    plotted_spell::chosen(s, t, sink, entry, spell, Some(source))
 }
 
 /// Exiles the resolved spell and, if its card went to exile, creates the delayed ability that

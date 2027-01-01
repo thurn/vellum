@@ -72,12 +72,13 @@ pub(super) fn applies<L: Layout>(
     if !another {
         return Ok(true);
     }
-    chosen(s, t, sink, entry, spell, source)
+    chosen(s, t, sink, entry, spell, Some(source))
 }
 
 /// Asks the spell's controller which replacement applies: the other one, offered as the spell,
 /// or that of the effect of `source`, offered as that card (see CR 616.1). Whether it is the
-/// latter.
+/// latter. With no `source`, as for an effect that no card is known for, the latter is offered as
+/// `Done`.
 #[cold]
 #[inline(never)]
 pub(super) fn chosen<L: Layout>(
@@ -86,7 +87,7 @@ pub(super) fn chosen<L: Layout>(
     sink: &mut Sink<L>,
     entry: &StackEntry<L>,
     spell: Spell<L>,
-    source: L::Card,
+    source: Option<L::Card>,
 ) -> Result<bool, Full> {
     // Of several permanents of that card, the one the spell's controller controls is shown. It may
     // have left since: its card is then shown in the public zone it is in. With no card to show,
@@ -101,7 +102,7 @@ pub(super) fn chosen<L: Layout>(
     .find_map(|zone| {
         let of_source = s
             .in_zone(zone)
-            .filter(|slot| s.definition(slot).record(t).0 == source && slot != spell.slot());
+            .filter(|slot| Some(s.definition(slot).record(t).0) == source && slot != spell.slot());
         of_source
             .min(|slot| {
                 let others = s.controller_or_owner(slot) != Some(entry.controller());

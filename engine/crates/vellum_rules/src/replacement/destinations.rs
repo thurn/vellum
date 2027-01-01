@@ -351,6 +351,19 @@ pub(crate) fn replaces_graveyard_from_stack<L: Layout>(
         .is_some()
 }
 
+/// The card of the first permanent that would replace a resolving spell's move to the graveyard.
+#[cold]
+#[inline(never)]
+pub(crate) fn graveyard_replacer<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Option<L::Card> {
+    static_destinations(s, t, slot, Zone::Stack, Zone::Graveyard)
+        .next()
+        .map(|(permanent, ..)| s.definition(permanent).record(t).0)
+}
+
 /// Whether a replacement effect would put `spell` elsewhere than into its owner's graveyard as it
 /// resolves: one of a permanent, of the card itself, of an effect on the spell or of a lasting
 /// effect. Those that the rules read only as a spell resolves
