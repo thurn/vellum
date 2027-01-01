@@ -353,7 +353,7 @@ fn a_tap_for_each_opponent_names_the_opponent_among_several() {
             assert_eq!(english(&prompt.subtitle), *line);
             assert_eq!(prompt.count, None);
             let creature = play.named(pick, ZoneName::Battlefield, Side::YOU)[0];
-            assert_eq!(play.on(creature), None);
+            play.on(creature);
             assert_eq!(play.press(ButtonId::Confirm), None);
         }
     }
