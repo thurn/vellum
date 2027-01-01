@@ -14,7 +14,7 @@ use crate::layout::Layout;
 use crate::state::{AbilityMask, GrantRow, GrantSource};
 use crate::table::{Capability, GameTable};
 
-/// Takes `lost` from each permanent in `members`, for the resolved effect `granter`
+/// Takes `lost` from each permanent in `members`, for the resolved effect `effect`
 /// ([CR 113.10b]): "Effects that remove an ability remove all instances of it." So it takes the
 /// ability the permanent prints, and each that an effect before this one granted or lent it. A
 /// permanent that does not have the ability now, such as one whose copy effect has ended, loses
@@ -32,9 +32,9 @@ pub(super) fn lose<L: Layout>(
     t: &GameTable,
     members: Bitboard<L::Slot>,
     lost: ThisAbility<L>,
-    granter: Option<GrantSource<L>>,
+    effect: Option<GrantSource<L>>,
 ) -> Result<(), Full> {
-    let mut loss = None;
+    let mut place = None;
     super::for_each_member(s, members, |s, i| {
         let slot = s.battlefield()[i];
         if let FaceAbility::Own(index) = lost.ability
@@ -55,12 +55,11 @@ pub(super) fn lose<L: Layout>(
             }
         }
         if apart {
-            let k = match loss {
-                Some(k) => k,
-                None => {
-                    let source = granter.expect("a resolved effect takes the ability");
-                    *loss.insert(s.add_grant(GrantRow::loss(lost.card, source))?)
-                }
+            let k = if let Some(k) = place {
+                k
+            } else {
+                let source = effect.expect("a resolved effect takes the ability");
+                *place.insert(s.add_grant(GrantRow::loss(lost.card, source))?)
             };
             granted = granted.with_row(k).ok_or(Full::here())?;
         }
