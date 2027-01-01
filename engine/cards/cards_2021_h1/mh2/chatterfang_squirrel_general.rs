@@ -77,5 +77,15 @@ pub mod scenarios {
                 ME.activates(CHATTERFANG, 1),
                 ME.deciding(DecisionKind::X, 3),
             ]),
+        // One of the twelve tokens pays {B} at the Altar, which leaves eleven and Chatterfang, a
+        // Squirrel too (CR 118.3).
+        Scenario::new("Chatterfang counts many Squirrels beside Phyrexian Altar")
+            .interaction(&[ALTAR])
+            .battlefield(P0, &[CHATTERFANG, ALTAR, Card::Forest])
+            .permanents(P0, &[Permanent::token("Squirrel Token"); 12])
+            .actions(&[
+                ME.activates(CHATTERFANG, 1),
+                ME.deciding(DecisionKind::X, 13),
+            ]),
     ];
 }
