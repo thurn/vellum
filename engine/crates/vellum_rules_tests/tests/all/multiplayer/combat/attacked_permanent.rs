@@ -5,6 +5,7 @@
 
 use super::*;
 use crate::facade::reference::verify_all_paths;
+use vellum_card::TurnPhase;
 use vellum_card::effect::build::{target, this};
 
 static ATTACKS_THIS: RuleChange = RuleChange {
@@ -34,6 +35,30 @@ pub(super) static LURE: CardDef = CardDef {
     }],
     tokens: &[],
 };
+
+static NO_COMBATS: RuleChange = RuleChange {
+    players: Players::Target(SpecIx::new(0)),
+    what: Governed::TakePhase(TurnPhase::Combat),
+    when: When::Never,
+};
+static ANY_PLAYER: [TargetSpec; 1] = [TargetSpec::player()];
+static SKIPS_COMBATS: Effect = change_rule(&NO_COMBATS, Duration::DuringTheirNextTurn);
+/// "{0}: Target player skips all combat phases of their next turn."
+static CALLS_TRUCE: Ability = Ability::activated(Cost::NONE)
+    .targeting(&ANY_PLAYER)
+    .effect(&SKIPS_COMBATS);
+pub(super) static TRUCE: CardDef = vellum_card::card(
+    "Test Truce",
+    &[Face::EMPTY.types(Types::ARTIFACT).abilities(&[CALLS_TRUCE])],
+);
+
+const TRUCE_DECK: &Decklist = &[
+    (20, "Test Land"),
+    (4, "Test Bear"),
+    (2, "Test Raider"),
+    (1, "Test Lure"),
+    (1, "Test Truce"),
+];
 
 /// A game of three in which P0, the active player, has a bear and another creature, and P1 has a
 /// Lure that the bear must attack this turn.
@@ -109,6 +134,116 @@ fn the_requirement_waits_for_the_creatures_controllers_next_turn() {
             }
             g.pick(&d, Opt::Done);
         }
+    }
+}
+
+/// Passes priority until `active` has it in `step` of their turn.
+fn pass_to(g: &mut Pod, active: Seat, step: TurnStep) {
+    loop {
+        let d = g.decide();
+        if (g.s.turn().active(), g.s.turn().step()) == (active, step) {
+            return;
+        }
+        let pass = if d.kind == DecisionKind::Attacker {
+            Opt::Done
+        } else {
+            Opt::Pass
+        };
+        g.pick(&d, pass);
+    }
+}
+
+/// `seat` gains lasting control of `creature`.
+fn steal(g: &mut Pod, seat: Seat, creature: Slot) {
+    g.s.board().set_controller(creature, seat);
+    crate::facade::rederive(&mut g.s, &g.t).unwrap();
+}
+
+/// Passes to the attack of `active`'s turn and says whether `bear` must attack `lure` in it.
+/// `active` needs another creature, because an attack with only one option is not asked about.
+fn must_attack(g: &mut Pod, active: Seat, bear: Slot, lure: Slot) -> bool {
+    pass_to(g, active, TurnStep::BeginningOfCombat);
+    let d = attackers(g);
+    assert_eq!(g.s.turn().active(), active);
+    assert!(options(&d).contains(&Opt::attack(bear)), "{d:?}");
+    if options(&d).contains(&Opt::Done) {
+        g.pick(&d, Opt::Done);
+        return false;
+    }
+    g.pick(&d, Opt::attack(bear));
+    let d = g.decide();
+    assert!(attacks_lure(g, bear, lure));
+    g.pick(&d, Opt::Done);
+    true
+}
+
+/// A creature that another player takes in its controller's turn before attackers are declared
+/// has had no chance to attack, so the requirement waits for its new controller's next turn, and
+/// ends with that one.
+#[test]
+fn a_creature_stolen_before_it_could_attack_must_attack_on_its_new_controllers_turn() {
+    for step in [TurnStep::Upkeep, TurnStep::BeginningOfCombat] {
+        let mut g = pod_from(3, Seat::P1);
+        let bear = g.put(Seat::P0, "Test Bear");
+        let [raider, _] = [Seat::P0, Seat::P2].map(|seat| g.put(seat, "Test Raider"));
+        let lure = g.enter(Seat::P1, "Test Lure");
+        g.resolve(lure, &LURES_NEXT_TURN, Some(bear));
+        // P2's turn comes first, then P0's.
+        pass_to(&mut g, Seat::P0, step);
+        steal(&mut g, Seat::P2, bear);
+        let d = attackers(&mut g);
+        assert_eq!(g.s.turn().active(), Seat::P0);
+        assert_eq!(options(&d), [Opt::Done, Opt::attack(raider)]);
+        g.pick(&d, Opt::Done);
+        assert!(must_attack(&mut g, Seat::P2, bear, lure));
+        pass_to(&mut g, Seat::P0, TurnStep::Upkeep);
+        assert!(!must_attack(&mut g, Seat::P2, bear, lure));
+    }
+}
+
+/// A creature taken after it attacked owes nothing more, and neither does one that had to attack
+/// "this turn", whenever it was taken.
+#[test]
+fn a_creature_stolen_after_its_attack_or_from_this_turns_requirement_owes_nothing() {
+    let mut g = pod_from(3, Seat::P1);
+    let bear = g.put(Seat::P0, "Test Bear");
+    for seat in [Seat::P0, Seat::P2] {
+        g.put(seat, "Test Raider");
+    }
+    let lure = g.enter(Seat::P1, "Test Lure");
+    g.resolve(lure, &LURES_NEXT_TURN, Some(bear));
+    assert!(must_attack(&mut g, Seat::P0, bear, lure));
+    pass_to(&mut g, Seat::P0, TurnStep::PostcombatMain);
+    steal(&mut g, Seat::P2, bear);
+    assert!(!must_attack(&mut g, Seat::P2, bear, lure));
+
+    let (mut g, [bear, _], lure) = lured();
+    steal(&mut g, Seat::P2, bear);
+    assert!(!must_attack(&mut g, Seat::P2, bear, lure));
+}
+
+/// In a turn whose combat phases are skipped, the requirement ends with the turn, unless another
+/// player took the creature during it.
+#[test]
+fn a_turn_without_combat_ends_the_requirement_unless_the_creature_was_stolen() {
+    for stolen in [false, true] {
+        let mut g = pod_with(TRUCE_DECK, 3, Seat::P1);
+        let bear = g.put(Seat::P0, "Test Bear");
+        let lure = g.enter(Seat::P1, "Test Lure");
+        for seat in [Seat::P0, Seat::P2] {
+            g.put(seat, "Test Raider");
+        }
+        let truce = g.put(Seat::P1, "Test Truce");
+        g.resolve(lure, &LURES_NEXT_TURN, Some(bear));
+        let player = Target::player(SpecIx::new(0), Seat::P0);
+        g.resolve_at(truce, &CALLS_TRUCE, player);
+        pass_to(&mut g, Seat::P0, TurnStep::Upkeep);
+        let holder = if stolen { Seat::P2 } else { Seat::P0 };
+        steal(&mut g, holder, bear);
+        // No attack comes before P0's turn is over.
+        pass_to(&mut g, Seat::P0, TurnStep::PostcombatMain);
+        pass_to(&mut g, Seat::P1, TurnStep::Upkeep);
+        assert_eq!(must_attack(&mut g, holder, bear, lure), stolen);
     }
 }
 

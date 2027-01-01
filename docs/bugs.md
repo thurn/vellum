@@ -22,6 +22,18 @@ was not found and fixed in the same session. Newest first.
   which players get priority. The two ways of choosing the next step, with and
   without a planned turn, are still separate code.
 
+- **A creature stolen before it could attack no longer had to attack Gideon**
+  (CR 508.1d, CR 611.2a). Gideon, Battle-Forged made player B's creature attack
+  him during its controller's next turn, and player C gained control of it in
+  B's upkeep. It couldn't attack on B's turn, and nothing was required of it on
+  C's, though the ruling applies the requirement during its new controller's
+  next turn. As B's turn began, the kernel made the effect last until end of
+  turn, whoever controlled the creature by then. It now becomes
+  `Duration::ControllersTurn`, which `State::settle_controllers_turn` ends with
+  the turn, or has wait again, as attackers are declared or in cleanup. Guard:
+  three tests in `attacked_permanent.rs`. No type tells an effect on "its
+  controller's turn" from one that lasts until end of turn.
+
 - **Connive and recruit missed a nonland card discarded into a library** (CR
   701.9c, CR 701.50d, CR 701.70a). Raffine's Informant got no +1/+1 counter for
   discarding Darksteel Colossus. Both keywords read the card's types from the

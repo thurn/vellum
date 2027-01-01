@@ -107,7 +107,7 @@ pub enum Duration {
     ControllersNextCombat,
     /// "During its controller's next turn", of a rule change on one permanent, before that turn
     /// has begun: it changes nothing yet. As a turn of whoever controls the permanent then
-    /// begins, it becomes "until end of turn" ([`State::begin_controllers_turn`]).
+    /// begins, it becomes [`Duration::ControllersTurn`] ([`State::begin_controllers_turn`]).
     ControllersNextTurn,
     /// For as long as a static ability of an attachment has it apply, of the copy effect that
     /// "enchanted creature is a copy of the chosen creature" makes. The rules say which apply now
@@ -168,6 +168,12 @@ pub enum Duration {
     /// source card names ([`State::end_until_rolled`], [`GameTable::roll_that_ends`]), and in the
     /// cleanup step.
     EndOfTurnOrRolled,
+    /// "During its controller's next turn", of a rule change on one permanent, once that turn has
+    /// begun and before its first declare attackers step: it applies. As that step begins, or in
+    /// the cleanup step of a turn that had none, it becomes "until end of turn", or waits again as
+    /// [`Duration::ControllersNextTurn`] if another player has gained control of the permanent
+    /// ([`State::settle_controllers_turn`]).
+    ControllersTurn,
 }
 
 const _: () = assert!(size_of::<Duration>() == 1);
@@ -305,6 +311,7 @@ impl Duration {
             | Duration::WhileSuspected
             | Duration::ControllersNextCombat
             | Duration::ControllersNextTurn
+            | Duration::ControllersTurn
             | Duration::WhileStaticApplies
             | Duration::WhileFullText
             | Duration::WhileMatches
@@ -379,6 +386,7 @@ impl Duration {
             Duration::WhileSuspected => "while it stays suspected".to_owned(),
             Duration::ControllersNextCombat => "during its controller's next combat".to_owned(),
             Duration::ControllersNextTurn => "during its controller's next turn".to_owned(),
+            Duration::ControllersTurn => "during its controller's turn".to_owned(),
             Duration::WhileStaticApplies => "while its source is attached to it".to_owned(),
             Duration::WhileFullText => "while a graveyard's top card gives its text".to_owned(),
             Duration::WhileMatches => "while it is as its source says".to_owned(),
