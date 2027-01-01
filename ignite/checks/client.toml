@@ -1219,6 +1219,7 @@ list_inputs = [
   "tools/src/vellum_tools/ignite/client_validation.py",
   "tools/src/vellum_tools/client/pack.py",
   "tools/src/vellum_tools/client/mechanics.py",
+  "tools/src/vellum_tools/conventions.py",
   "tools/src/vellum_tools/sprint/calendar.py",
 ]
 # In the landing gate, card-only additions that touch neither the corpus nor
@@ -1229,6 +1230,7 @@ gate_list_paths = [
   "data/card-store.tsv",
   "data/client/**",
   "data/set-groups.json",
+  "data/ui-conventions.json",
   "data/supplements.json",
   "docs/sample-decks/**",
   "engine/cards/**",
@@ -1277,6 +1279,7 @@ digest_inputs = [
   "data/client/profiles/**",
   "data/set-groups.json",
   "data/supplements.json",
+  "data/ui-conventions.json",
   "docs/sample-decks/**",
   "engine/cards/**",
   "engine/crates/**",
@@ -1311,6 +1314,7 @@ inputs = [
   "tools/src/vellum_tools/system.py",
   "tools/src/vellum_tools/client/command.py",
   "tools/src/vellum_tools/client/mechanics.py",
+  "tools/src/vellum_tools/conventions.py",
   "tools/src/vellum_tools/sprint/__init__.py",
   "tools/src/vellum_tools/sprint/calendar.py",
   "tools/src/vellum_tools/catalogs.py",
