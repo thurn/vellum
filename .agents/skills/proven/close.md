@@ -18,7 +18,8 @@
    A card that still has its line needs nothing: the next
    `just sprint plan` places it on a later day. A card that lost its line must
    have a row in `data/proven/day-<nn>/`; for one without, run
-   `just sprint record "<card>"` and land the row. Move each open repair or
+   `just sprint record "<card>" --day <n> --batch <m>` with its batch, and land
+   the row. Move each open repair or
    build to the next day's epic, and name the day in your note:
 
    ```sh

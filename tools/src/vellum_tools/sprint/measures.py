@@ -9,7 +9,7 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any
 
-from . import depth, forecast, outcomes
+from . import depth, forecast, outcomes, plan
 
 Json = dict[str, Any]
 CHANGED: tuple[str, ...] = ("engine/cards", "engine/crates/vellum_card", "client")
@@ -116,10 +116,11 @@ def kind(ticket: Json) -> str | None:
     return None
 
 
-def stored_id(ticket: str) -> str:
-    """How the efficiency store spells a ticket's ID: `EJM5C.7` is `by-jm5c.7`."""
+def stored_ids(ticket: str) -> tuple[str, str]:
+    """How the efficiency store may spell a ticket's ID: `EJM5C.7` is `by-jm5c.7`, and a
+    ticket that the hub filed, such as `AV3M8`, keeps its ID."""
     bare = ticket[1:] if ticket[:1] in ("T", "E", "M") else ticket
-    return f"by-{bare.lower()}"
+    return f"by-{bare.lower()}", ticket
 
 
 def notes(ticket: Json) -> list[str]:
@@ -142,7 +143,7 @@ def reverted(tickets: Iterable[Json], holds: Callable[[str | None], bool]) -> li
 
 def refused(rows: Iterable[tuple[str, str]], tickets: Iterable[Json]) -> dict[str, int]:
     """The sprint's refused landings by reason, from each refusal's ticket and reason."""
-    ours = {stored_id(str(t["id"])) for t in tickets}
+    ours = {held for t in tickets for held in stored_ids(str(t["id"]))}
     found = Counter(
         reason for ticket, reason in rows if ticket in ours and reason in REFUSALS
     )
@@ -245,6 +246,14 @@ def verdicts(
 
 # Cards.
 
+# Whether each fact of a row, in the order of its columns, is good.
+GOOD: tuple[Callable[[str], bool], ...] = (
+    lambda scenarios: scenarios == "enough",
+    lambda rulings: rulings == "all",
+    lambda oracle: oracle == "confirmed",
+    lambda pairs: pairs.startswith("alike ") or pairs == "none possible",
+)
+
 
 def cards(
     due: Iterable[str],
@@ -300,6 +309,11 @@ def cards(
             )
             if bad
         )
+        facts = (row.scenarios, row.rulings, row.oracle, row.pairs)
+        if state != "pending" and row.open and all(
+            good(fact) for good, fact in zip(GOOD, facts)
+        ):
+            by_kind["ui or set check"] += 1
     out["open_by_kind"] = dict(sorted(by_kind.items()))
     return out
 
@@ -329,11 +343,20 @@ def finished(
     """The dollars of each finished unit by kind: a batch or a record that landed, or a
     closed ticket of the other kinds. `cost` is each ticket's dollars by its stored ID, and
     `record_levels` the level of each mechanic with a record. A build's dollars are shared
-    among the records it landed. A unit with no dollars is left out."""
+    among the records it landed, with those of the repairs it filed. A unit with no dollars is left out."""
+    def spent(ticket: Json) -> float:
+        return sum(cost.get(held, 0.0) for held in stored_ids(str(ticket["id"])))
+
+    tickets = list(tickets)
+    # A build's repairs of the interface are those its session filed.
+    repairs: Counter[str] = Counter()
+    for ticket in tickets:
+        if kind(ticket) == "repair" and (session := ticket.get("created_by")):
+            repairs[str(session)] += spent(ticket)
     out: dict[str, list[float]] = {}
     for ticket in tickets:
         found = kind(ticket)
-        dollars = cost.get(stored_id(str(ticket["id"])), 0.0)
+        dollars = spent(ticket)
         if not dollars or ticket.get("status") != "closed":
             continue
         if found in ("design", "review", "vocabulary", "guard"):
@@ -347,6 +370,7 @@ def finished(
                     out.setdefault(level, []).append(dollars)
         elif found == "build":
             mechanics = {line["mechanic"] for line in critic_lines([ticket])}
+            dollars += repairs[str(ticket.get("assignee"))]
             for mechanic in mechanics:
                 if level := record_levels.get(mechanic):
                     out.setdefault(level, []).append(dollars / len(mechanics))
@@ -385,6 +409,13 @@ def units(
 ) -> dict[str, float]:
     """Every unit of work left, each once. The design and the review of a family that
     still lacks a record are in the price of its records."""
+    tickets = list(tickets)
+    # The number of each day's epic, which its tickets are under.
+    days = {
+        str(t["id"]): int(found[1])
+        for t in tickets
+        if (found := plan.DAY_TITLE.match(str(t.get("title"))))
+    }
     out: dict[str, float] = {
         **batches,
         forecast.RECORD: records,
@@ -399,7 +430,7 @@ def units(
         if found in ("vocabulary", "guard"):
             out[found] = out.get(found, 0) + 1
         elif found in ("design", "review"):
-            day = re.match(r"Day (\d+):", str(ticket.get("title")))
-            if day and int(day[1]) not in missing_days:
+            day = days.get(str(ticket.get("parent")))
+            if day is not None and day not in missing_days:
                 out[found] = out.get(found, 0) + 1
     return out

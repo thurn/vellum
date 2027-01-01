@@ -162,7 +162,9 @@ def gather(sources: Sources, number: int | None, now: datetime) -> Json:
         return found
 
     sprint_ids = {
-        measures.stored_id(str(t["id"])): measures.kind(t) or "epic" for t in tickets
+        held_as: measures.kind(t) or "epic"
+        for t in tickets
+        for held_as in measures.stored_ids(str(t["id"]))
     }
 
     def spending(first_moment: datetime) -> Json:
@@ -330,6 +332,10 @@ def gather(sources: Sources, number: int | None, now: datetime) -> Json:
             raise Missing("no starting commit")
         if rows is None or names is None:
             raise Missing("an input above")
+        # A card without a row may be unconfirmed, and its line no longer says.
+        found_cards = report["sprint"]["cards"]
+        if found_cards is None or found_cards["unrecorded"]:
+            raise Missing("not every reached card has a row of outcomes")
         outcome = {
             names[name]
             for name, row in rows.items()

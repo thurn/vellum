@@ -14,7 +14,7 @@ from typing import Any
 
 import pytest
 
-from vellum_tools.sprint import outcomes, plan, report, sources
+from vellum_tools.sprint import measures, outcomes, plan, report, sources
 
 Json = dict[str, Any]
 START: datetime = datetime.fromisoformat("2027-01-03T22:00:00-08:00")
@@ -348,3 +348,17 @@ def test_a_missing_file_of_outcomes_is_not_a_settled_card(
     assert "NOT GREEN" in printed
     assert "settled not measured" in printed
     assert "2,312 reached cards have no row of outcomes" in printed
+    assert "Oracles     not measured" in printed
+
+
+def test_an_open_review_and_a_build_repair_are_counted() -> None:
+    epic = {"id": "ED", "title": "Proven Sprint, day 3: Acting on the card"}
+    review = ticket("TR", "review", parent="ED", title="Review it", status="open")
+    build = ticket("TB", "build", assignee="cse_b", close_reason="critic: a round 1:")
+    repair = ticket("AV3M8", "repair", created_by="cse_b")
+
+    left = measures.units({}, 0, [epic, review], set(), 0)
+    done = measures.finished([build, repair], {"by-b": 16, "AV3M8": 10}, {"a": "quiet"})
+
+    assert left["review"] == 1
+    assert done == {"quiet": [26]}
