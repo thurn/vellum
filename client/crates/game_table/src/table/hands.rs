@@ -69,6 +69,9 @@ pub(super) fn command_fan(
     if width > 0.0 && width < least {
         data.height *= least / width;
     }
+    // Two commanders would cover each other at a hand's spacing, so these stand side by side.
+    data.spacing = data.spacing.max(1.0 + 2.0 * margin / width.max(least));
+    data.room = data.room.max(data.spacing * (objects.len() - 1) as f32);
     fan(placement, &objects, (side, 0), (data, layout, camera), None);
     let rest = |placement: &Placement, object: &ObjectView| placement.get(object.slot).copied();
     let corners = (objects.iter())
