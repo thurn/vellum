@@ -46,6 +46,13 @@ was not found and fixed in the same session. Newest first.
   instruction that asks and acts one player at a time, since some cards mean
   that.
 
+- **It became day or night in a turn whose untap step was skipped** (CR 502.2,
+  CR 614.10a). The beginning of a turn applied the check before the turn's steps
+  were planned, so neither a rule that skips untap steps nor "you skip your next
+  untap step" stopped it. The untap step that begins a turn now applies it.
+  Guard: two tests in `day_night.rs`. No type ties a turn-based action to its
+  step when `take_turn` does it ahead of that step.
+
 - **Viral Spawning had flashback with no opponent corrupted** (CR 702.34a). A
   filter for cards with flashback, such as Tombfire's, took it from a graveyard,
   library or exile whatever the poison counters, because it read only the

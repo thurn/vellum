@@ -25,7 +25,7 @@ use crate::replacement::event::{Entry, EventKind, Sink};
 use crate::state::{Count, State};
 use crate::table::{Capability, GameTable};
 
-/// What the beginning of the next turn makes it ([CR 502.2]): "if it's day and the previous
+/// What the next turn's untap step makes it ([CR 502.2]): "if it's day and the previous
 /// turn's active player didn't cast any spells during that turn, it becomes night. If it's
 /// night and the previous turn's active player cast two or more spells during that turn, it
 /// becomes day." Read before the next turn begins, while the count of the turn that is ending
@@ -56,8 +56,8 @@ pub(crate) fn due<L: Layout>(s: &State<L>, t: &GameTable) -> Option<DayNight> {
 /// It becomes `to`, and each permanent whose daybound or nightbound face no longer matches
 /// transforms ([CR 702.145b]): daybound means "As it becomes night, if this permanent is front
 /// face up, transform it," and nightbound ([CR 702.145e]) "As it becomes day, if this
-/// permanent is back face up, transform it". The beginning of a turn calls it with what
-/// [`due`] returned, as does an effect that says "it becomes night".
+/// permanent is back face up, transform it". The untap step that begins a turn calls it with
+/// what [`due`] returned, and a skipped one doesn't, as does an effect that says "it becomes night".
 ///
 /// The untap step phases permanents before the designation changes (see CR 502.1), but no
 /// player receives priority in between (see CR 502.4), so changing it first and transforming

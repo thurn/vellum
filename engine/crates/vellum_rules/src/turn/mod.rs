@@ -198,9 +198,6 @@ fn take_turn<L: Layout>(
     if s.has_departures() {
         crate::game::leave::exile_orphans(s, t, sink)?;
     }
-    if let Some(to) = day_night {
-        day_night::becomes(s, t, sink, to)?;
-    }
     // See CR 302.6: the active player's permanents have now been under their control since their
     // most recent turn began.
     s.reset_permanents_for_turn(active);
@@ -217,7 +214,10 @@ fn take_turn<L: Layout>(
         result?;
     }
     if t.can(Capability::TurnStructure) {
-        return begin_planned_turn(s, t, sink);
+        return begin_planned_turn(s, t, sink, day_night);
+    }
+    if let Some(to) = day_night {
+        day_night::becomes(s, t, sink, to)?;
     }
     begin_step(s, t, sink, TurnStep::Untap)
 }
@@ -560,6 +560,8 @@ fn next_step<L: Layout>(
 /// Begins a turn whose steps can change. The starting player's first draw step is skipped
 /// (see [CR 103.8a]: "the player who plays first skips the draw step").
 ///
+/// `day_night` is what the untap step makes it. A skipped untap step drops it (see CR 614.10a).
+///
 /// [CR 103.8a]: https://yawgatog.com/resources/magic-rules/#R1038a
 #[cold]
 #[inline(never)]
@@ -567,12 +569,18 @@ fn begin_planned_turn<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
+    day_night: Option<vellum_kernel::DayNight>,
 ) -> Result<(), Full> {
     s.plan_turn(t.format())?;
     if skips_first_draw(s, t) {
         let _skipped = s.remove_step(TurnStep::Draw);
     }
     let step = advance_plan(s, t, sink)?.expect("a new turn has a step");
+    if step == TurnStep::Untap
+        && let Some(to) = day_night
+    {
+        day_night::becomes(s, t, sink, to)?;
+    }
     begin_step(s, t, sink, step)
 }
 

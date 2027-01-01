@@ -7,8 +7,9 @@
 
 use vellum_card::card_with_shape;
 use vellum_card::definition::Shape;
-use vellum_card::effect::build::{gain_life, target, transform};
-use vellum_card::{Subject, Trigger, TriggerEvent};
+use vellum_card::effect::build::{gain_life, target, transform, you};
+use vellum_card::effect::{KeywordEffect, NextTime};
+use vellum_card::{Effect, Governed, RuleChange, Subject, Trigger, TriggerEvent, TurnStep, When};
 use vellum_kernel::DayNight;
 
 use super::LAND;
@@ -111,13 +112,41 @@ static CUFFS: CardDef = vellum_card::card(
         )])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &WOLF, &FREE, &MOONMIST, &CLONE]);
+/// "Players skip their untap steps."
+static STASIS: CardDef = vellum_card::card(
+    "Test Stasis",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&RuleChange {
+            players: Players::EachPlayer,
+            what: Governed::TakeStep(TurnStep::Untap),
+            when: When::Never,
+        })])],
+);
+
+/// A free instant: "You skip your next untap step."
+static DOZE: CardDef = vellum_card::card(
+    "Test Doze",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::INSTANT)
+        .abilities(&[
+            Ability::spell().effect(&Effect::Keyword(&KeywordEffect::NextTime(
+                NextTime::SkipUntapStep(you()),
+            ))),
+        ])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &WOLF, &FREE, &MOONMIST, &CLONE, &STASIS, &DOZE]);
 const DECK: &Decklist = &[
     (20, LAND.name),
     (4, WOLF.name),
     (4, FREE.name),
     (2, MOONMIST.name),
     (2, CLONE.name),
+    (2, STASIS.name),
+    (2, DOZE.name),
 ];
 
 fn game() -> Game {
@@ -262,6 +291,33 @@ fn spells_cast_during_the_opponents_turn_do_not_count() {
     until_turn_of(&mut g, who);
     assert_eq!(g.s.day_night(), DayNight::Night);
     assert_eq!(g.s.object(wolf).face(), FaceIx::BACK);
+}
+
+/// The rule [CR 614.10a]: "anything scheduled for a skipped step, phase, or turn won't happen."
+/// The day and night check is part of the untap step, so no turn here makes it night.
+///
+/// [CR 614.10a]: https://yawgatog.com/resources/magic-rules/#R61410a
+#[test]
+fn a_rule_that_skips_the_untap_step_skips_the_day_and_night_check() {
+    let (mut g, wolf) = with_wolf(DayNight::Day, FaceIx::FRONT);
+    g.give(g.me, STASIS.name, Zone::Battlefield);
+    let who = g.them;
+    until_turn_of(&mut g, who);
+    assert_eq!(g.s.day_night(), DayNight::Day);
+    assert_eq!(g.s.object(wolf).face(), FaceIx::FRONT);
+}
+
+#[test]
+fn skipping_the_next_untap_step_skips_the_day_and_night_check() {
+    let (mut g, wolf) = with_wolf(DayNight::Day, FaceIx::FRONT);
+    let (me, them) = (g.me, g.them);
+    cast_and_resolve(&mut g, me, &DOZE, None);
+    resolve_all(&mut g);
+    until_turn_of(&mut g, them);
+    // No spell is cast in this turn, and the caster's untap step after it is skipped.
+    until_turn_of(&mut g, me);
+    assert_eq!(g.s.day_night(), DayNight::Day);
+    assert_eq!(g.s.object(wolf).face(), FaceIx::FRONT);
 }
 
 /// The rule [CR 702.145b]: "If it is night and this permanent is represented by a double-faced
