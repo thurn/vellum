@@ -10,11 +10,11 @@ was not found and fixed in the same session. Newest first.
   `Large` game, where identical tokens share one slot, three tokens that were
   copies of The Witch's Vanity made the opponent lose one creature at chapter I,
   not three, and Summon: G.F. Cerberus surveilled once. `match_lore` in
-  `vellum_rules/src/saga.rs` queued each chapter ability once for the slot, where
-  other triggers count the tokens of the slot. Guard: the test
-  `each_saga_of_a_stack_has_its_own_chapter_ability`, and `just card pairs`.
-  No type stops it: a `PendingTrigger` built by hand has a count of one unless
-  its writer counts the stack.
+  `vellum_rules/src/saga.rs` queued each chapter ability once for the slot,
+  where other triggers count the tokens of the slot. Guard: the test
+  `each_saga_of_a_stack_has_its_own_chapter_ability`, and `just card pairs`. No
+  type stops it: a `PendingTrigger` built by hand has a count of one unless its
+  writer counts the stack.
 
 - **A "player loses the game" trigger missed a player who lost at the same time
   as its owner.** At a table of four, one state-based action check found that
@@ -16203,6 +16203,7 @@ was not found and fixed in the same session. Newest first.
   `Objects::TriggeredOn`. Guard: `host_step_triggers.rs` of `vellum_cards`
   refuses a card that says "that creature", "that artifact" or "that land" there
   and reads `AttachedTo`.
+
 - **Players who investigated together created their Clues one at a time.** With
   two opponents accepting Will the Wise's offer, or two players tied under No
   Witnesses, an ability that triggers on "one or more" tokens or artifacts

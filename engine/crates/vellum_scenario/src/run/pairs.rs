@@ -523,7 +523,11 @@ fn play_in_step(
         let picks: Vec<&String> = sx
             .iter()
             .filter(|o| once(&ox, o) && once(&oy, o))
-            .filter(|o| !ox.iter().position(|p| p == *o).is_some_and(|i| may_pay_itself(&a.0, dx, i)))
+            .filter(|o| {
+                !ox.iter()
+                    .position(|p| p == *o)
+                    .is_some_and(|i| may_pay_itself(&a.0, dx, i))
+            })
             .collect();
         if picks.is_empty() {
             return Ok(());
