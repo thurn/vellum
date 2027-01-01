@@ -32,24 +32,44 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("Akoum Teeth is played from the suspend that Taigam gave Akoum Warrior")
+                .interaction(&[AKOUM])
                 .battlefield(
                     P0,
                     &[
                         Card::TaigamMasterOpportunist,
-                        Card::Plateau,
-                        Card::Plateau,
-                        Card::Plateau,
-                        Card::Plateau,
-                        Card::Plateau,
-                        Card::Plateau,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
                     ],
                 )
                 .hand(P0, &[Card::Ornithopter, AKOUM])
-                .library(P0, &[Card::Island; 20])
-                .library(P1, &[Card::Island; 20])
+                .library(P0, &[Card::Island; 10])
+                .library(P1, &[Card::Island; 10])
                 .actions(&[
                     ME.casts(Card::Ornithopter),
                     ME.casts(AKOUM),
+                    Resolve,
+                    Resolve,
+                    ME.passes(),
+                    ME.done_attacking(),
+                    advance_to(3, TurnStep::Upkeep),
+                    Resolve,
+                    advance_to(3, TurnStep::PrecombatMain),
+                    ME.passes(),
+                    ME.done_attacking(),
+                    advance_to(5, TurnStep::Upkeep),
+                    Resolve,
+                    advance_to(5, TurnStep::PrecombatMain),
+                    ME.passes(),
+                    ME.done_attacking(),
+                    advance_to(7, TurnStep::Upkeep),
+                    Resolve,
+                    advance_to(7, TurnStep::PrecombatMain),
+                    ME.passes(),
+                    ME.done_attacking(),
                     advance_to(9, TurnStep::Upkeep),
                     Resolve,
                     Resolve,
