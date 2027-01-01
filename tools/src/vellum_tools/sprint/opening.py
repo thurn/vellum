@@ -30,7 +30,7 @@ def sample(
     placed: Mapping[int, list[str]], pool: depth.Pool, sizes: Mapping[str, int]
 ) -> list[Batch]:
     """The four batches, from the cards of day 1 and then of each later day of `placed`."""
-    order = [name for day in sorted(placed) for name in placed[day]]
+    order: list[str] = [name for day in sorted(placed) for name in placed[day]]
     levels = {name: pool.level(name) for name in order}
     kinds: tuple[Callable[[str], bool], ...] = (
         lambda name: any(

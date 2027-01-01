@@ -10,7 +10,8 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from typing import Any
 
-from ..card_store import Json
+# A ticket as `ignite ticket` prints it, or an operation of a batch file.
+Json = dict[str, Any]
 
 TITLE = "What the Proven Sprint left open"
 LABEL = "proven-bug"
