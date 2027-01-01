@@ -470,12 +470,32 @@ fn holding<L: Layout>(s: &State<L>, set: &mut TargetSet<L>, count: u32, or: Play
     });
 }
 
-/// Whether the target at `at` of `entry` may still be kept as its new targets are chosen: not
-/// once an earlier target of its spec has moved to another graveyard than its card is in, or
-/// shares a creature type with it that the two must not share.
+/// Whether the target at `at` of `entry` may still be kept as its new targets are chosen,
+/// where `original` is the entry as it was before any of them changed (see [CR 115.7d]): "the
+/// player may leave any number of the targets unchanged, even if those targets would be illegal.
+/// If the player chooses to change some or all of the targets, the new targets must be legal
+/// and must not cause any unchanged targets to become illegal." So a target that already
+/// failed its relation to the others may stay, and one that satisfied it may stay only while
+/// it still does. A copy's targets are kept the same way (see CR 707.10c).
+///
+/// [CR 115.7d]: https://yawgatog.com/resources/magic-rules/#R1157d
 #[cold]
 #[inline(never)]
 pub(crate) fn may_keep<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    original: &StackEntry<L>,
+    spec: &TargetSpec,
+    at: TargetPlace,
+) -> bool {
+    related(s, t, entry, spec, at) || !related(s, t, original, spec, at)
+}
+
+/// Whether the target at `at` of `entry` satisfies what `spec` says of it beside the other
+/// targets: not once an earlier target of its spec is in another graveyard than its card is
+/// in, or shares a creature type with it that the two must not share.
+fn related<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
@@ -497,8 +517,6 @@ pub(crate) fn may_keep<L: Layout>(
             .filter(|&object| s.is_current(object))
             .is_none_or(|object| owned_by_chosen(s, entry, player, object.slot));
     }
-    // Equipment off the chosen creature must be changed, unless the creature has no other to
-    // offer: the caller offers to keep a target that has no replacement.
     if let Some(of) = spec.attached_to_target {
         return kept
             .as_object()

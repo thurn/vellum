@@ -107,5 +107,121 @@ pub mod scenarios {
                 Player(P2).has(Zone::Graveyard, Card::Plains, 1),
                 Player(P2).life(17),
             ]),
+        // A copy may keep a land that has changed controller, illegal as it now is
+        // (CR 707.10c): it is not moved to P1's Forest, and P1 still takes the damage.
+        Scenario::new("a copy keeps a land that changed controller")
+            .interaction(&[Card::RayOfCommand, Card::Twincast])
+            .hand(
+                P0,
+                &[Card::TheFallOfKroog, Card::RayOfCommand, Card::Twincast],
+            )
+            .battlefield(
+                P0,
+                &[
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .battlefield(P1, &[Card::DryadArbor, Card::Forest])
+            .actions(&[
+                ME.casts(Card::TheFallOfKroog),
+                ME.targets(Card::DryadArbor),
+                ME.casts(Card::RayOfCommand),
+                Resolve,
+                ME.casts(Card::Twincast),
+                Resolve,
+                ME.targets(Card::DryadArbor),
+                Resolve,
+                Player(P1).life(17),
+                Player(P1).has(Zone::Graveyard, Card::Forest, 0),
+                Resolve,
+                Player(P1).life(14),
+                Player(P1).has(Zone::Graveyard, Card::Forest, 0),
+            ]),
+        // The same as new targets are chosen for the spell itself (CR 115.7d).
+        Scenario::new("new targets keep a land that changed controller")
+            .interaction(&[Card::RayOfCommand, Card::Redirect])
+            .hand(
+                P0,
+                &[Card::TheFallOfKroog, Card::RayOfCommand, Card::Redirect],
+            )
+            .battlefield(
+                P0,
+                &[
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .battlefield(P1, &[Card::DryadArbor, Card::Forest])
+            .actions(&[
+                ME.casts(Card::TheFallOfKroog),
+                ME.targets(Card::DryadArbor),
+                ME.casts(Card::RayOfCommand),
+                Resolve,
+                ME.casts(Card::Redirect),
+                Resolve,
+                ME.targets(Card::DryadArbor),
+                Resolve,
+                Player(P1).life(17),
+                Player(P1).has(Zone::Graveyard, Card::Forest, 0),
+            ]),
+        // A land that is illegal already holds nobody back (CR 115.7d): P2's land is P0's
+        // now, so the copy may move to P1, who has no land, and keep it.
+        Scenario::new("a copy moves to an opponent with no land past an illegal one")
+            .seats(3)
+            .interaction(&[Card::RayOfCommand, Card::Twincast])
+            .hand(
+                P0,
+                &[Card::TheFallOfKroog, Card::RayOfCommand, Card::Twincast],
+            )
+            .battlefield(
+                P0,
+                &[
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .battlefield(P2, &[Card::DryadArbor])
+            .actions(&[
+                ME.casts(Card::TheFallOfKroog),
+                ME.casts(Card::RayOfCommand),
+                Resolve,
+                ME.casts(Card::Twincast),
+                Resolve,
+                ME.targets_player(Player(P1)),
+                Resolve,
+                Player(P1).life(17),
+                Player(P2).life(20),
+            ]),
     ];
 }

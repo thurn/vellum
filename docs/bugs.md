@@ -71,6 +71,16 @@ was not found and fixed in the same session. Newest first.
   in `library_looked.rs`; each reader of a filter settles its own number, so no
   type makes a new reader handle this value.
 
+- **A copy could not keep a target that had become illegal** (CR 707.10c, CR
+  115.7d). The Fall of Kroog's land changed controller, and neither a copy of
+  the spell nor "choose new targets" offered to keep it. A kept target had to
+  satisfy its relation to the earlier target now, even if it already failed it
+  before anything changed. It must now only if it did before. A new player also
+  no longer needs a land when the old one is illegal already. Fixed by
+  `fix: keep an illegal target while retargeting`. Guard: three scenarios on The
+  Fall of Kroog; no type makes a retargeting restriction compare with the
+  targets as they were.
+
 - **Forge Anew never let a player pay the printed equip cost** (CR 118.9). The
   first equip of a turn always cost {0}, though a player may prefer to discard
   or sacrifice for it, or to spend mana that Dynaheir, Invoker Adept is waiting

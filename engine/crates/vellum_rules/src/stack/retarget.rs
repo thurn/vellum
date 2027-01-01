@@ -325,6 +325,7 @@ fn choose_new_targets<L: Layout>(
     let count = run.state().stack()[place].targets.len();
     let mut new_targets = NewTargets::NONE;
     let mut changed = false;
+    let original = run.state().stack()[place].clone();
     for at in (0..count).map(TargetPlace::new) {
         let (game, resolution) = run.resolving();
         let (others, keep) = every::completing(
@@ -332,7 +333,7 @@ fn choose_new_targets<L: Layout>(
             game.table,
             place,
             at.index(),
-            every::Changes::Any,
+            every::Changes::Any(&original),
         )?;
         if others.is_empty() {
             debug_assert!(

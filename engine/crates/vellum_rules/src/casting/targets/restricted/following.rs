@@ -16,7 +16,7 @@ use crate::state::{StackEntry, State, TargetPlace, placed};
 use crate::table::GameTable;
 
 use super::super::TargetSet;
-use super::{blocked, controlled_as_chosen, counted};
+use super::{blocked, counted, related};
 
 /// Takes out of `set`, the options of the spec at `ix`, the players who control no permanent
 /// for a later spec of "that player controls" ([`TargetSpec::controlled_by_target`]), and the
@@ -184,19 +184,18 @@ pub(in crate::casting::targets) fn narrow_host<L: Layout>(
             } else if followers().next().is_some() {
                 // Each of several is still to be changed, so the new player needs one for each,
                 // but for those that are illegal already, which may stay so (see CR 115.7d).
-                let legal = followers().filter(|&(_, object)| {
-                    (spec.controlled_by_target)
-                        .is_none_or(|of| controlled_as_chosen(s, entry, of, object.slot))
-                });
-                let needed = u64::try_from(legal.count()).unwrap_or(u64::MAX).max(1);
-                let others = candidates(spec).objects;
-                set.objects = set.objects.filter(|slot| {
-                    pairs(s, t, spec, others, slot)
-                        && (needed == 1 || controls_all(s, others, s.controller(slot), needed))
-                });
-                set.players = set
-                    .players
-                    .filter(|player| controls_all(s, others, player, needed));
+                let legal = followers().filter(|&(at, _)| related(s, t, entry, spec, at));
+                let needed = u64::try_from(legal.count()).unwrap_or(u64::MAX);
+                if needed > 0 {
+                    let others = candidates(spec).objects;
+                    set.objects = set.objects.filter(|slot| {
+                        pairs(s, t, spec, others, slot)
+                            && (needed == 1 || controls_all(s, others, s.controller(slot), needed))
+                    });
+                    set.players = set
+                        .players
+                        .filter(|player| controls_all(s, others, player, needed));
+                }
             }
         }
         // A new player must still be an opponent of the controller of each permanent chosen

@@ -106,7 +106,8 @@ fn could_change<L: Layout>(run: &mut Run<'_, '_, L>, place: usize) -> Result<boo
     }
     let (game, _) = run.resolving();
     for index in 0..game.state.stack()[place].targets.len() {
-        let changes = every::Changes::Any;
+        let original = game.state.stack()[place].clone();
+        let changes = every::Changes::Any(&original);
         let (others, _) = every::completing(game.state, game.table, place, index, changes)?;
         if !super::is_empty(&others) {
             return Ok(true);

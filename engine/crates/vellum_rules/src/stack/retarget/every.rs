@@ -10,7 +10,7 @@ use crate::interpret::Run;
 use crate::layout::{Layout, Queue as _};
 use crate::objects::copy::choose_target;
 use crate::replacement::event::Sink;
-use crate::state::{State, Target, TargetPlace};
+use crate::state::{StackEntry, State, Target, TargetPlace};
 use crate::table::GameTable;
 use crate::zones::tokens::stack::split_one;
 use vellum_kernel::stacks::TokenMultiplicity as _;
@@ -53,14 +53,15 @@ pub(super) fn change_every_target<L: Layout>(
 
 /// Whether all targets must change or each may be left as it is.
 #[derive(Clone, Copy)]
-pub(super) enum Changes {
+pub(super) enum Changes<'a, L: Layout> {
     All,
-    Any,
+    /// Holds the entry as it was before any of its targets changed.
+    Any(&'a StackEntry<L>),
 }
 
-impl Changes {
+impl<L: Layout> Changes<'_, L> {
     /// The possible replacements and whether the current target may be kept.
-    fn choices<L: Layout>(
+    fn choices(
         self,
         s: &mut State<L>,
         t: &GameTable,
@@ -69,7 +70,9 @@ impl Changes {
     ) -> (TargetSet<L>, bool) {
         match self {
             Self::All => (open_to(s, t, place, index).unwrap_or_else(empty), false),
-            Self::Any => casting::choose_new_at(s, t, place, TargetPlace::new(index)),
+            Self::Any(original) => {
+                casting::choose_new_at(s, t, place, TargetPlace::new(index), original)
+            }
         }
     }
 }
@@ -89,7 +92,7 @@ pub(super) fn completing<L: Layout>(
     t: &GameTable,
     place: usize,
     index: usize,
-    changes: Changes,
+    changes: Changes<'_, L>,
 ) -> Result<(TargetSet<L>, bool), Full> {
     let (candidates, keep) = changes.choices(s, t, place, index);
     if index + 1 == s.stack()[place].targets.len() {
@@ -162,7 +165,7 @@ fn leaves_a_change<L: Layout>(
     place: usize,
     index: usize,
     new: Target<L>,
-    changes: Changes,
+    changes: Changes<'_, L>,
 ) -> Result<bool, Full> {
     let at = TargetPlace::new(index);
     if L::Multiplicity::SUPPORTED
@@ -190,7 +193,7 @@ fn can_change_from<L: Layout>(
     t: &GameTable,
     place: usize,
     index: usize,
-    changes: Changes,
+    changes: Changes<'_, L>,
 ) -> Result<bool, Full> {
     let (candidates, keep) = changes.choices(s, t, place, index);
     if index + 1 == s.stack()[place].targets.len() {

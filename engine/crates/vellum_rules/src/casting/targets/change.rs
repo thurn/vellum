@@ -162,7 +162,7 @@ pub(crate) fn selectable_targets<L: Layout>(
 }
 
 /// The replacements for the target at `at`, and whether it can be kept, as an effect chooses
-/// new targets. Only earlier choices bind distinctness (see [CR 115.7e]): "only the final set of
+/// new targets for the entry that was `original` before the first of them changed. Only earlier choices bind distinctness (see [CR 115.7e]): "only the final set of
 /// targets is evaluated to determine whether the change is legal." The caller checks that each
 /// option leaves a way to finish the remaining choices.
 ///
@@ -172,6 +172,7 @@ pub(crate) fn choose_new_at<L: Layout>(
     t: &GameTable,
     place: usize,
     at: TargetPlace,
+    original: &StackEntry<L>,
 ) -> (TargetSet<L>, bool) {
     let entry = &s.stack()[place];
     let target = entry.targets.as_slice()[at.index()];
@@ -190,7 +191,8 @@ pub(crate) fn choose_new_at<L: Layout>(
         fixed,
     );
     set.remove(target);
-    let keep = can_keep && (set.is_empty() || super::restricted::may_keep(s, t, entry, spec, at));
+    let keep = can_keep
+        && (set.is_empty() || super::restricted::may_keep(s, t, entry, original, spec, at));
     (set, keep)
 }
 
