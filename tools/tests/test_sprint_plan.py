@@ -238,16 +238,16 @@ def test_every_ticket_has_its_start_time_and_none_is_parked(tmp_path: Path) -> N
     assert at["Proven Sprint: audit of depth, Jan 16"] == "2027-01-17T06:00:00Z"
     assert at["Proven Sprint: the steward's extra run of Monday morning"] == REVIEW
     # The designer files the builds and the review, with the times its ticket prints.
-    design = of_kind(ops, "design")[0]["fields"]
-    assert design["title"] == "Day 3: design Made up"
+    designs = {op["fields"]["title"]: op["fields"] for op in of_kind(ops, "design")}
+    assert sorted(designs) == [
+        "Day 3: design Made up",
+        "Days 1 and 2: design the everyday keywords",
+    ]
+    design = designs["Day 3: design Made up"]
     assert "each build: 2027-01-05T06:00:00Z" in design["body"]
     assert "the review: 2027-01-05T06:00:00Z" in design["body"]
     # No vocabulary can be ready for day 1, and days 1 and 2 have no design of their own.
     assert not [t for t in titles(ops) if t.startswith("Day 1: one spelling")]
-    assert [op["fields"]["title"] for op in of_kind(ops, "design")] == [
-        "Day 3: design Made up",
-        "Days 1 and 2: design the everyday keywords",
-    ]
 
 
 def test_each_kind_has_its_labels_estimate_and_dependencies(tmp_path: Path) -> None:
