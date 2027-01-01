@@ -41,14 +41,14 @@ pub mod scenarios {
     use crate::prelude::*;
 
     const DRAIN: &str = Card::DrainLife;
-    // On its controller's turn, a 4/4 creature that is still a planeswalker with 3 loyalty. It
+    // On its controller's turn, a 4/4 creature that is still a planeswalker with 4 loyalty. It
     // prevents all damage to itself unless damage can't be prevented.
     const GIDEON: &str = Card::GideonBlackblade;
 
     pub const SCENARIOS: &[Scenario] = &[Scenario::new(
         "an animated planeswalker caps the life at the lesser of loyalty and toughness",
     )
-    .interaction(&[GIDEON, Card::FlaringPain])
+    .interaction(&[GIDEON, Card::FlaringPain, Card::Shock])
     .battlefield(
         P0,
         &[
@@ -60,18 +60,23 @@ pub mod scenarios {
             Card::Swamp,
             Card::Mountain,
             Card::Mountain,
+            Card::Mountain,
             GIDEON,
         ],
     )
-    .hand(P0, &[DRAIN, Card::FlaringPain])
+    .hand(P0, &[DRAIN, Card::FlaringPain, Card::Shock])
     .actions(&[
         ME.casts(Card::FlaringPain),
         Resolve,
+        ME.casts(Card::Shock),
+        ME.targets(GIDEON),
+        Resolve,
+        ME.has_loyalty(GIDEON, 2),
         ME.casts(DRAIN),
         ME.x(4),
         ME.targets(GIDEON),
         Resolve,
         ME.controls(GIDEON, 0),
-        ME.life(23),
+        ME.life(22),
     ])];
 }
