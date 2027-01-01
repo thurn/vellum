@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Day of the Dragons made one Dragon for a whole stack of tokens.** A token
+  stack loses its size when it leaves the battlefield, and "that many" after an
+  exile, destroy, sacrifice or bounce counted the objects where they had gone.
+  The instruction now counts the tokens before it moves them
+  (`Run::tokens_in`, `Run::moved_from`). Guard: the paired games, and
+  `each_token_of_a_stack_that_leaves_is_counted` in `stack_departures.rs`; no
+  type stops a new instruction from counting after its move.
+
 - **Stronghold Gambit said its controller revealed every player's card.** Each
   player reveals their own chosen card, but a card outside a library was
   credited to the controller of the resolving spell. A card in a hand is now
