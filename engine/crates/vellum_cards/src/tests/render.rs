@@ -180,3 +180,18 @@ fn the_abilities_of_sheets_33_to_40_render_as_the_inserts_print_them() {
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
+
+/// Tokens that arrive attacking without being tapped are not called tapped.
+#[test]
+fn untapped_attacking_tokens_render_as_attacking_only() {
+    let text = CARDS
+        .cards()
+        .iter()
+        .find(|def| def.name == "Parhelion II")
+        .map(|def| vellum_card_text::render(def));
+    let text = text.expect("Parhelion II is implemented");
+    assert!(
+        text.contains("creature tokens with flying and vigilance that are attacking."),
+        "{text}"
+    );
+}
