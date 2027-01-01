@@ -58,6 +58,17 @@ pub mod scenarios {
             ME.life(20),
             THEM.tapped(Prop::Vanilla, 0),
         ]),
+        // Listing the second attacker reads a copy of the board with the first taken out of
+        // combat, where Orcish Oriflamme's bonus has to be worked out again.
+        two_attackers("War's Toll lists the next attacker beside an attacking-creature bonus")
+            .interaction(&[TOLL, Card::OrcishOriflamme])
+            .battlefield(P1, &[Card::OrcishOriflamme])
+            .actions(&[
+                THEM.attacks_with(Prop::Flier),
+                advance_to(2, TurnStep::PostcombatMain),
+                THEM.tapped(Prop::Flier, 1),
+                THEM.tapped(Prop::Vanilla, 1),
+            ]),
         Scenario::new("War's Toll taps every land of an opponent who taps one for mana")
             .battlefield(P0, &[TOLL])
             .battlefield(P1, &[Card::Forest, Card::Forest, Card::Forest])
