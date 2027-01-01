@@ -325,11 +325,7 @@ fn voter_in_view<L: Layout>(
 /// The card under the merged permanent in `host` whose object in the view shows the permanent's
 /// own card, because the permanent's slot shows that card instead
 /// ([`add_battlefield_objects`]).
-fn shows_host<L: Layout>(
-    t: &GameTable,
-    obs: Observation<'_, L>,
-    host: L::Slot,
-) -> Option<L::Slot> {
+fn shows_host<L: Layout>(t: &GameTable, obs: Observation<'_, L>, host: L::Slot) -> Option<L::Slot> {
     obs.shown().really(host)?;
     let top = name(t, obs, host);
     (obs.shown().pile(host)).find(|&card| name(t, obs, card) == top)
