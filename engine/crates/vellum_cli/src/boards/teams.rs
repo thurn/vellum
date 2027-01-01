@@ -10,9 +10,7 @@ use vellum_card_names::names::{
 use vellum_engine::{DecisionKind, Seat, TurnStep};
 use vellum_scenario::{Action, P0, P1, P2, P3, Pick, Scenario, TeamHands, TeamRules};
 
-use super::commander::{
-    BLACK, BLACK_HAND, BLUE, BLUE_HAND, GREEN, GREEN_HAND, WHITE, WHITE_HAND,
-};
+use super::commander::{BLACK, BLACK_HAND, BLUE, BLUE_HAND, GREEN, GREEN_HAND, WHITE, WHITE_HAND};
 use super::shorthand::choose;
 
 /// Two teams of two who sit together, with one turn and one life total each.

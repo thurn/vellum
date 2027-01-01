@@ -10,11 +10,23 @@ use vellum_session::{PlayerView, Seat, Status};
 /// the game.
 #[derive(Debug, PartialEq)]
 pub(super) enum Until {
-    First { kind: Kind, seat: Seat, turn: u16 },
-    Halt { seat: Seat, turn: u16 },
-    Handling { seat: Seat, turn: u16 },
+    First {
+        kind: Kind,
+        seat: Seat,
+        turn: u16,
+    },
+    Halt {
+        seat: Seat,
+        turn: u16,
+    },
+    Handling {
+        seat: Seat,
+        turn: u16,
+    },
     /// Seen from the first seat unless it names one.
-    GameOver { seat: Seat },
+    GameOver {
+        seat: Seat,
+    },
 }
 
 impl Until {
@@ -70,7 +82,9 @@ impl Until {
 
     pub(super) fn seat(&self) -> Seat {
         match self {
-            Until::First { seat, .. } | Until::Halt { seat, .. } | Until::Handling { seat, .. }
+            Until::First { seat, .. }
+            | Until::Halt { seat, .. }
+            | Until::Handling { seat, .. }
             | Until::GameOver { seat } => *seat,
         }
     }
