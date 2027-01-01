@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from vellum_tools.sprint import report
+from vellum_tools.sprint import plan, report
 
 Json = dict[str, Any]
 START: str = "2027-01-03T22:00:00-08:00"
@@ -133,6 +133,7 @@ def sources(root: Path, **changes: Any) -> report.Sources:
         "tickets": tickets,
         "fleet": fleet,
         "store": Store(),
+        "filed": plan.Filed,
     }
     return report.Sources(**{**given, **changes})
 

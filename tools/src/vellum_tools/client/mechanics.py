@@ -297,12 +297,15 @@ def report(root: Path, days: tuple[calendar.Day, ...]) -> list[str]:
     lines += [f"  {level}: {levels.count(level)} recorded" for level in LEVELS]
     lines.append(f"  no record, so no level yet: {len(missing)}")
     lines.append("By day, the mechanics without a record:")
-    left = list(missing)
-    for day in days:
-        named = [name for name in left if name in {*day.mechanics, *day.themes}]
-        left = [name for name in left if name not in named]
-        if named:
-            lines.append(f"  day {day.number} ({len(named)}): {', '.join(named)}")
+    owned: dict[int, list[str]] = {}
+    left: list[str] = []
+    for name in missing:
+        try:
+            owned.setdefault(calendar.owner(name, days), []).append(name)
+        except LookupError:
+            left.append(name)
+    for number, named in sorted(owned.items()):
+        lines.append(f"  day {number} ({len(named)}): {', '.join(named)}")
     if left:
         lines.append(f"  no day names these ({len(left)}): {', '.join(left)}")
     return lines

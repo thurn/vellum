@@ -8,8 +8,10 @@ Each other subcommand is a module beside it with a `register(commands)`.
 from __future__ import annotations
 
 import argparse
+import sys
 
-from . import calendar, gallery, plan, report, spellings
+from .. import bugs
+from . import calendar, depth, gallery, plan, report, spellings
 
 HEADINGS: tuple[str, ...] = (
     "Day",
@@ -49,8 +51,16 @@ def table(schedule: tuple[calendar.Day, ...], placed: calendar.Placement) -> str
 
 def run_days(args: argparse.Namespace) -> int:
     schedule = calendar.days()
+    try:
+        held = plan.filed()
+    except bugs.TicketError as error:
+        print(f"sprint days: {error}", file=sys.stderr)
+        return 1
     records = calendar.provisional_cards()
-    print(table(schedule, calendar.place(records, schedule)))
+    placed = calendar.placement(
+        records, schedule, depth.read().level, lists=held.lists, held=held.cards
+    )
+    print(table(schedule, placed))
     print(f"\n{len(records)} provisional cards")
     return 0
 

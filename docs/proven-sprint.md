@@ -279,7 +279,8 @@ names. Haste occurs on 1,288 provisional cards and says little about any of
 them, so a card with morph and haste goes with morph. The other cards fill each
 day up to its size. They are chosen to fit the day's themes: cards that destroy
 things go with targeting, and cards that make tokens go with token stacks. A
-card whose day is past or full fills a later day.
+card whose day is past or full fills a later day, and what fits no day is shared
+among all the days that are left.
 
 A day runs from 10:00 PM to 10:00 PM Pacific. Day 1 ends on the evening of
 Monday, January 4. `data/proven-sprint.json` holds the calendar, and
@@ -346,17 +347,17 @@ and the card isn't read again for it.
 
 **A filed day is frozen.** Its card list is the one in its epic, and every tool
 that works on the day reads that list: `just sprint spellings <day>`,
-`just sprint days` and the report. Today they work the calendar out again from
-the cards that still have a line, so a vocabulary ticket could rewrite another
-set of cards than its day reads.
+`just sprint days` and the report. Working the calendar out again from the cards
+that still have a line would let a vocabulary ticket rewrite another set of
+cards than its day reads. A card that a closed day lists and that still has its
+line is placed again on a day without an epic.
 
 **Days are sized by price, not by count.** A day holds about 1,000 cards, and
 its Deep, Standard and Plain batches at their prices come to about $110. A day
 that would cost over $140 gives cards to the cheapest days after it.
 
-**What slips is spread over all days that are left.** Today the calendar puts
-everything that doesn't fit on day 31, which would have 2,406 cards if days 1
-and 2 were lost.
+**What slips is spread over all days that are left**, each in proportion to the
+room it has. If days 1 and 2 are lost, no later day gets more than 1,100 cards.
 
 ### What a day looks like
 

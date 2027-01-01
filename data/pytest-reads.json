@@ -1882,8 +1882,11 @@
       "data/card-store.tsv"
     ],
     "tools/tests/test_sprint_calendar.py": [
+      "data/card-store.tsv",
       "data/catalogs.json",
-      "data/proven-sprint.json"
+      "data/client/mechanics-missing.txt",
+      "data/proven-sprint.json",
+      "engine/cards"
     ],
     "tools/tests/test_sprint_plan.py": [
       "data/catalogs.json",

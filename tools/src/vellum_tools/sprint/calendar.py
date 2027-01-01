@@ -7,10 +7,15 @@ and that the card store gives the card as a keyword, plus the few names of `UNLI
 A card's day is the day that names its rarest mechanic, counted over the provisional cards. It
 keeps that day unless the day is past or full. Every other card fills the days in order: first
 each day takes the cards that match its themes, in the order it lists them, then each day with
-room takes any card. A card that a full day turned away fills only a later day. The last day
-takes what is left. A theme matches a card that has it as a mechanic, or, for a keyword
-action such as "destroy", one whose rules text says the word. The theme `NONE` matches a card
-with no mechanic.
+room takes any card. A card that a full day turned away fills a later day. A theme matches a
+card that has it as a mechanic, or, for a keyword action such as "destroy", one whose rules
+text says the word. The theme `NONE` matches a card with no mechanic.
+
+The cards that fit no day are shared among all the days, each in proportion to the room it
+has. Then a day whose batches would cost over `DAY_LIMIT` gives cards to the cheapest days
+after it.
+
+A day that has an epic is not worked out here: its cards are those that the epic lists.
 """
 
 from __future__ import annotations
@@ -19,7 +24,7 @@ import functools
 import json
 import re
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping, Sequence, Set
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -42,6 +47,10 @@ UNLISTED: dict[str, str] = {
 }
 # A creature type that works as a mechanic: the calendar names it.
 TYPES: tuple[str, ...] = ("licid",)
+# The dollars of one day's card batches above which it gives cards to later days.
+DAY_LIMIT = 140.0
+# A day takes cards that a costly day gives up only up to this many, and a tenth over its size.
+MOST_CARDS = 1100
 
 
 @dataclass(frozen=True)
@@ -84,6 +93,32 @@ def moves(path: Path = SPRINT) -> Mapping[str, str]:
     card wins."""
     listed = cast(list[Json], _settings(path).get("moves", []))
     return {str(move["card"]): str(move["to"]) for move in listed}
+
+
+def prices(path: Path = SPRINT) -> Mapping[str, float]:
+    """The dollars of one unit of each kind of work: a batch, a record or a ticket."""
+    found = cast(dict[str, float], _settings(path)["prices"])
+    return {kind: float(dollars) for kind, dollars in found.items()}
+
+
+def _card_prices(path: Path) -> dict[str, float]:
+    """The dollars of one card at each level: its share of a batch."""
+    dollars = prices(path)
+    return {level: dollars[level] / size for level, size in batch_sizes(path).items()}
+
+
+def owner(mechanic: str, calendar: tuple[Day, ...] | None = None) -> int:
+    """The day that designs `mechanic`: the one whose `mechanics` name it, else the first day
+    from day 3 on whose `themes` name it, else the day of days 1 and 2 whose themes do.
+    """
+    calendar = days() if calendar is None else calendar
+    for day in calendar:
+        if mechanic in day.mechanics:
+            return day.number
+    for day in sorted(calendar, key=lambda day: (day.number < 3, day.number)):
+        if mechanic in day.themes:
+            return day.number
+    raise LookupError(f"no day of the calendar names {mechanic!r}")
 
 
 def days(path: Path = SPRINT) -> tuple[Day, ...]:
@@ -169,8 +204,15 @@ def _matches(theme: str, mechanics: frozenset[str], record: Json) -> bool:
     )
 
 
-def place(records: Mapping[str, Json], calendar: tuple[Day, ...]) -> Placement:
-    """Put each card of `records` on exactly one day of `calendar`, the days still to come."""
+def place(
+    records: Mapping[str, Json],
+    calendar: tuple[Day, ...],
+    level: Callable[[str], str],
+    card_prices: Mapping[str, float],
+) -> Placement:
+    """Put each card of `records` on exactly one day of `calendar`, the days still to come.
+    `level` gives a card's level of depth, and `card_prices` the dollars of a card of each.
+    """
     mechanics: dict[str, frozenset[str]] = {
         name: mechanics_of(record) for name, record in records.items()
     }
@@ -225,22 +267,127 @@ def place(records: Mapping[str, Json], calendar: tuple[Day, ...]) -> Placement:
             fill(day, theme)
     for day in calendar:
         fill(day, None)
-    out[calendar[-1].number] += pool
+    _spread(out, calendar, pool, after)
+    price = {name: card_prices[level(name)] for name in records}
+    _level_costs(out, calendar, price, set(lead))
     return Placement(
         {number: sorted(names) for number, names in out.items()},
         {day.number: carriers[day.number] for day in calendar},
     )
 
 
+def _shares(total: int, weights: list[int]) -> list[int]:
+    """`total` split in proportion to `weights`, the largest remainders rounded up."""
+    whole = sum(weights)
+    out = [total * weight // whole for weight in weights]
+    left = sorted(range(len(weights)), key=lambda i: (-(total * weights[i] % whole), i))
+    for i in left[: total - sum(out)]:
+        out[i] += 1
+    return out
+
+
+def _spread(
+    out: dict[int, list[str]],
+    calendar: tuple[Day, ...],
+    pool: list[str],
+    after: Mapping[str, int],
+) -> None:
+    """Put the cards of `pool`, which fit no day, on all days, each in proportion to the room
+    it has. Where they are more than all the room, the rest goes in proportion to size.
+    """
+    if not pool:
+        return
+    room = [max(day.size - len(out[day.number]), 0) for day in calendar]
+    if len(pool) <= sum(room):
+        shares = _shares(len(pool), room)
+    else:
+        extra = _shares(len(pool) - sum(room), [day.size for day in calendar])
+        shares = [a + b for a, b in zip(room, extra)]
+    # The cards turned away latest take the latest days.
+    left = sorted(pool, key=lambda name: -after[name])
+    for day, share in reversed(list(zip(calendar, shares))):
+        out[day.number] += left[:share]
+        left = left[share:]
+
+
+def _level_costs(
+    out: dict[int, list[str]],
+    calendar: tuple[Day, ...],
+    price: Mapping[str, float],
+    leading: Set[str],
+) -> None:
+    """Move cards of each day that costs over `DAY_LIMIT` to the cheapest days after it that
+    stay within the limit. Cards that no mechanic of a day put there move first, the dearest
+    of them first."""
+    cost = {number: sum(price[n] for n in names) for number, names in out.items()}
+    most = {day.number: min(MOST_CARDS, day.size * 11 // 10) for day in calendar}
+    for index, day in enumerate(calendar):
+        own = day.number
+        later = [d.number for d in calendar[index + 1 :]]
+        for name in sorted(out[own], key=lambda n: (n in leading, -price[n], n)):
+            if cost[own] <= DAY_LIMIT:
+                break
+            takers = [
+                number
+                for number in later
+                if len(out[number]) < most[number]
+                and cost[number] + price[name] <= DAY_LIMIT
+            ]
+            if not takers:
+                continue
+            taker = min(takers, key=lambda number: (cost[number], number))
+            out[own].remove(name)
+            out[taker].append(name)
+            cost[own] -= price[name]
+            cost[taker] += price[name]
+
+
+def placement(
+    records: Mapping[str, Json],
+    calendar: tuple[Day, ...],
+    level: Callable[[str], str],
+    *,
+    lists: Mapping[int, Sequence[str]],
+    held: Set[str] = frozenset(),
+    path: Path = SPRINT,
+) -> Placement:
+    """The cards of each day of `calendar`. A day of `lists`, which has an epic, keeps the
+    cards listed there. The other cards of `records`, but for those that `held` names because
+    an open day lists them, are placed on the other days."""
+    open_days = tuple(day for day in calendar if day.number not in lists)
+    cards: dict[int, list[str]] = {}
+    carriers: dict[int, int] = {}
+    if open_days:
+        others = {name: r for name, r in records.items() if name not in held}
+        found = place(others, open_days, level, _card_prices(path))
+        cards, carriers = found.cards, found.carriers
+    for day in calendar:
+        if day.number in lists:
+            listed = sorted(lists[day.number])
+            cards[day.number] = listed
+            carriers[day.number] = sum(
+                bool(mechanics_of(records[name]) & set(day.mechanics))
+                for name in listed
+                if name in records
+            )
+    return Placement(cards, carriers)
+
+
 def assign(
     from_day: int = 1,
     *,
+    level: Callable[[str], str],
+    lists: Mapping[int, Sequence[str]] | None = None,
+    held: Set[str] = frozenset(),
     cards: Path = card_files.CARDS,
     store: Path = card_store.STORE,
     path: Path = SPRINT,
 ) -> dict[int, list[str]]:
-    """Every provisional card on exactly one day from `from_day` on."""
+    """The cards of each day from `from_day` on, as `placement` gives them."""
     calendar = tuple(day for day in days(path) if day.number >= from_day)
     if not calendar:
         raise ValueError(f"the calendar has no day {from_day} or later")
-    return place(provisional_cards(cards, store), calendar).cards
+    records = provisional_cards(cards, store)
+    return placement(
+        records, calendar, level, lists=lists or {}, held=held, path=path
+    ).cards

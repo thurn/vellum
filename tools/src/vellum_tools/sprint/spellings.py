@@ -14,13 +14,14 @@ from __future__ import annotations
 
 import argparse
 import re
-from collections.abc import Iterable, Iterator
+import sys
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
-from .. import card_files, card_store, render_diff, set_plan
-from . import calendar
+from .. import bugs, card_files, card_store, render_diff, set_plan
+from . import calendar, depth, plan
 
 Json = card_store.Json
 EXAMPLES = 3
@@ -268,15 +269,27 @@ def chosen(
     cards: Path = card_files.CARDS,
     store: Path = card_store.STORE,
     path: Path = calendar.SPRINT,
+    filed: Callable[[], plan.Filed] = plan.filed,
 ) -> list[tuple[str, Json, str]]:
     """The name, record and source of each card asked for: a day's provisional cards, the
     implemented cards with a mechanic, or every implemented card."""
     files = card_files.implemented(cards, store)
     if day is not None:
-        assigned = calendar.assign(cards=cards, store=store, path=path)
-        if day not in assigned:
-            raise SystemExit(f"the calendar has no day {day}")
-        names = assigned[day]
+        held = filed()
+        if day in held.lists:
+            names = [name for name in sorted(held.lists[day]) if name in files]
+        else:
+            assigned = calendar.assign(
+                level=depth.read(cards, store, sprint=path).level,
+                lists=held.lists,
+                held=held.cards,
+                cards=cards,
+                store=store,
+                path=path,
+            )
+            if day not in assigned:
+                raise SystemExit(f"the calendar has no day {day}")
+            names = assigned[day]
     else:
         names = sorted(files)
     with card_store.Store(store) as opened:
@@ -289,7 +302,11 @@ def chosen(
 
 
 def run(args: argparse.Namespace) -> int:
-    cards = chosen(args.day, args.mechanic)
+    try:
+        cards = chosen(args.day, args.mechanic)
+    except bugs.TicketError as error:
+        print(f"sprint spellings: {error}", file=sys.stderr)
+        return 1
     if not cards:
         print("no implemented card was chosen")
         return 1
