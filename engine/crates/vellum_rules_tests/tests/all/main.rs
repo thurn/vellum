@@ -115,6 +115,7 @@ mod casting_grants;
 mod casting_permissions;
 mod champion;
 mod changed_sides;
+mod cheaper_permission;
 mod choices_edges;
 mod choose_cards;
 mod chosen;

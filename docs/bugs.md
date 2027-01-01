@@ -52,6 +52,17 @@ was not found and fixed in the same session. Newest first.
   `a_chain_of_rolls_goes_on_past_the_entries_of_a_small_game` in
   `vellum_rules_tests/tests/all/dice.rs`.
 
+- **The engine could pick the dearer of two permissions to cast a card** (CR
+  601.3). A spell at an opponent's creature cost {8} more after Mavinda,
+  Students' Advocate's ability resolved on its card, though Yawgmoth's Will also
+  let the player cast it from the graveyard for its own cost. The engine took
+  the first permission on the card, and asked for a rule change or a permanent
+  that allows the cast only when there was none. A permission that raises the
+  cost is now used only where nothing else lets the player cast that face for
+  its own costs. Guard: the tests in `cheaper_permission.rs` of
+  `vellum_rules_tests`; no type ranks the sources of a permission, but every
+  caller asks `start::permission`, so what is offered and what is cast agree.
+
 - **Forge Anew never let a player pay the printed equip cost** (CR 118.9). The
   first equip of a turn always cost {0}, though a player may prefer to discard
   or sacrifice for it, or to spend mana that Dynaheir, Invoker Adept is waiting

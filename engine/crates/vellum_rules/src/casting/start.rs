@@ -599,6 +599,8 @@ pub fn allow<L: Layout>(
 
 /// The permission that lets `player` cast the card in `slot`, if one does: an entry of the
 /// Effects store on the card, or the flashback a static ability gives it ([`flashback::granted`]).
+/// None where the player would cast it under something else that lets them, for less than any
+/// permission on the card ([`increase::avoided`]).
 pub(crate) fn permission<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -620,7 +622,7 @@ pub(crate) fn permission<L: Layout>(
     if found.is_some_and(|p| p.terms.limit().is_some()) {
         found = fitting.find(|p| p.terms.limit().is_none()).or(found);
     }
-    match found {
+    let found = match found {
         Some(p)
             if p.terms.is_flashback() && !p.terms.is_free()
                 || matches!(
@@ -631,6 +633,10 @@ pub(crate) fn permission<L: Layout>(
             particular::particular_permission(s, t, player, slot, face)
         }
         None if s.reaches_elsewhere() => flashback::granted(s, t, player, slot, face),
+        found => found,
+    };
+    match found {
+        Some(p) if p.terms.increase > 0 => increase::avoided(s, t, player, slot, face, p),
         found => found,
     }
 }

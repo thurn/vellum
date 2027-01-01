@@ -20,6 +20,7 @@ use super::super::{commander, graveyard, land};
 use super::{copies, library_top};
 
 pub(super) mod added;
+mod by_face;
 mod by_rule;
 mod granted;
 mod printed;
@@ -208,10 +209,12 @@ impl Ways {
                 let zone = s.object(slot).zone();
                 let library_top =
                     permission.is_none() && t.can(Capability::LibraryTop) && zone == Zone::Library;
+                // A rule change may let the player cast one face from a graveyard for less than a
+                // permission that has both cost more.
                 let by_face = s.cast_permissions().any(|p| {
                     p.card.slot == slot
                         && rule_change::may_use(s, t, player, &p)
-                        && p.terms.reads_face()
+                        && (p.terms.reads_face() || p.terms.increase > 0 && zone == Zone::Graveyard)
                 });
                 let (beside, exiled) = if !t.can(Capability::CastsExiled) || zone == Zone::Hand {
                     (false, false)
@@ -223,11 +226,7 @@ impl Ways {
                     (false, false)
                 };
                 let (graveyard, printed_graveyard) =
-                    if t.can_either(Capability::CastsFromGraveyard, Capability::GraveyardCasts) {
-                        graveyard_ways(s, t, player, slot, permission.is_none())
-                    } else {
-                        (false, false)
-                    };
+                    graveyard_ways(s, t, player, slot, permission.is_none());
                 let added = if graveyard || library_top || beside {
                     added::open(s, t, player, slot)
                 } else {
@@ -269,60 +268,6 @@ impl Ways {
                     only: None,
                 }
             }
-        }
-    }
-
-    /// Whether a permission for some kinds of spell alone lets the card be cast face down as
-    /// `down`, which is the spell the player would cast: it has no colors, so none for spells
-    /// of one color or with three allows it (see CR 708.4).
-    pub(super) fn allows_face_down<L: Layout>(
-        self,
-        s: &State<L>,
-        t: &GameTable,
-        player: Seat,
-        slot: L::Slot,
-        down: FaceIx,
-    ) -> bool {
-        !self.by_face || start::permission(s, t, player, slot, down).is_some()
-    }
-
-    /// These ways for casting the card in `slot` as its face `face`.
-    #[inline]
-    pub(super) fn on_face<L: Layout>(
-        self,
-        s: &State<L>,
-        t: &GameTable,
-        player: Seat,
-        slot: L::Slot,
-        face: FaceIx,
-    ) -> Self {
-        if self.by_face {
-            self.permitted_on_face(s, t, player, slot, face)
-        } else {
-            self
-        }
-    }
-
-    /// [`Ways::on_face`] where a permission allows one face and not another.
-    #[cold]
-    #[inline(never)]
-    fn permitted_on_face<L: Layout>(
-        self,
-        s: &State<L>,
-        t: &GameTable,
-        player: Seat,
-        slot: L::Slot,
-        face: FaceIx,
-    ) -> Self {
-        let permission = start::permission(s, t, player, slot, face);
-        let foretold = permission.is_some_and(|p| p.terms.status.is_foretold());
-        Self {
-            plain: (permission.is_some() || self.graveyard) && !foretold,
-            alternative: permission
-                .is_some_and(|p| p.terms.is_flashback() || p.terms.waives_mana_cost()),
-            increase: permission.map_or(0, |p| p.terms.generic()),
-            free: permission.is_some_and(|p| p.terms.waives_mana_cost()),
-            ..self
         }
     }
 
@@ -550,10 +495,25 @@ pub(in crate::casting) fn uses_self_cast_permission(face: &Face, kind: OptionKin
 
 /// Which graveyard permissions this card may use: a permanent's or rule change's permission, a
 /// printed alternative cost, or its own static ability. Printed costs and self-cast abilities
-/// require the caster's graveyard.
+/// require the caster's graveyard. One test in a game with no such permission.
+#[inline]
+fn graveyard_ways<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    needs_permission: bool,
+) -> (bool, bool) {
+    if t.can_either(Capability::CastsFromGraveyard, Capability::GraveyardCasts) {
+        graveyard_ways_of(s, t, player, slot, needs_permission)
+    } else {
+        (false, false)
+    }
+}
+
 #[cold]
 #[inline(never)]
-fn graveyard_ways<L: Layout>(
+fn graveyard_ways_of<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
