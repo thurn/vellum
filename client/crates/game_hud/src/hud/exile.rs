@@ -3,8 +3,9 @@
 //! an empty graveyard has no pile to press, so a button named for exile stands in its place.
 
 use glam::Vec2;
+use kit_base::tokens::type_style;
 use kit_ui::element::{Anchor, Element, holder};
-use kit_ui::widgets::button;
+use kit_ui::widgets::button::{ButtonStyle, ButtonTone, ButtonWidth, button_styled};
 use vellum_messages::Msg;
 use vellum_protocol::protocol::{PlayerView, Side, ZoneName};
 
@@ -64,13 +65,18 @@ pub fn furniture(input: &HudIn<'_>) -> Option<Element> {
         .map(|side| {
             let anchor = side.map_or(layout.shared_piles[1], |side| layout.region(side).piles[1]);
             let name = input.words.format(&pile_title(side, ZoneName::Exile));
-            let mut open = button(&label)
+            let style = ButtonStyle::compact(ButtonTone::Secondary, ButtonWidth::Intrinsic);
+            let mut open = button_styled(&label, style)
                 .name(&name)
                 .width(target)
                 .min_width(target)
                 .min_height(target)
                 .on_press(Message::Open(Viewed::Pile(side, ZoneName::Exile)));
-            // No wider than a pile, so the button covers no pile beside it.
+            // No wider than a pile, so the button covers no pile beside it. A longer
+            // translation of the label breaks onto more lines rather than shrinking below the
+            // smallest size a phone can read, and this type keeps each line, including the
+            // English word at 150% type, inside the button.
+            open.style.text = type_style::MENU_HINT;
             open.style.padding = [0.0; 4];
             open.anchor = Some(Anchor::Point(
                 input.profile.window().size.screen(anchor),
