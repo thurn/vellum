@@ -652,14 +652,42 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
     /// left it, as they are now, which later instructions of the same effect act on
     /// ([CR 400.7j](https://yawgatog.com/resources/magic-rules/#R4007j)): "If an effect
     /// causes an object to move to a public zone, other parts of that effect can find that object."
-    pub(crate) fn left_the_battlefield(&self, permanents: Bitboard<L::Slot>) -> Outcome<L> {
+    pub(crate) fn left_the_battlefield(
+        &self,
+        permanents: Bitboard<L::Slot>,
+        before: u64,
+    ) -> Outcome<L> {
         let s = &*self.game.state;
         // A card still under a merged or melded permanent that stayed has not moved.
-        Outcome::acted_on(
-            s,
-            permanents
-                .filter(|slot| !matches!(s.object(slot).zone(), Zone::Battlefield | Zone::Merged)),
-        )
+        let moved = permanents
+            .filter(|slot| !matches!(s.object(slot).zone(), Zone::Battlefield | Zone::Merged));
+        self.moved_from(Outcome::acted_on(s, moved), permanents, before)
+    }
+
+    /// How many objects `objects` are, each token of a stack counted. Read it before a move
+    /// that [`Run::moved_from`] counts.
+    pub(crate) fn tokens_in(&self, objects: Bitboard<L::Slot>) -> u64 {
+        self.game.state.each_token(objects).count() as u64
+    }
+
+    /// `outcome`, whose objects are those of `found` that an instruction moved, with its number
+    /// counting each token that moved. A stack that leaves the battlefield is one object in its
+    /// new zone, so the count is `before`, what [`Run::tokens_in`] gave for `found` before the
+    /// move, less what stayed (see CR 111.1: each token of a stack is a token of its own).
+    pub(crate) fn moved_from(
+        &self,
+        outcome: Outcome<L>,
+        found: Bitboard<L::Slot>,
+        before: u64,
+    ) -> Outcome<L> {
+        let stayed = self.tokens_in(found & !outcome.objects);
+        let number = i64::try_from(before.saturating_sub(stayed)).ok();
+        Outcome {
+            number: number
+                .and_then(L::Count::try_from_i64)
+                .expect("a layout's slot count fits in its Count"),
+            ..outcome
+        }
     }
 
     /// The outcome of an instruction that moved `objects` to `zone`: those that are there.

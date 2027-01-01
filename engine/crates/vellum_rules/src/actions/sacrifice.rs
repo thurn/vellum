@@ -94,8 +94,9 @@ pub(crate) fn carry_out<L: Layout>(
     run.remember(slots)?;
     let sacrificed = run.sacrificing(slots)?;
     let found = run.with_piles(slots);
+    let before = run.tokens_in(found);
     sacrifice_all_by(run, permanents)?;
-    let outcome = run.left_the_battlefield(found);
+    let outcome = run.left_the_battlefield(found, before);
     if let Some(mut sacrificed) = sacrificed {
         // See CR 701.21a: "To sacrifice a permanent, its controller moves it from
         // the battlefield directly to its owner's graveyard." Count permanents that

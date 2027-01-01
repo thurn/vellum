@@ -815,6 +815,7 @@ pub(crate) fn put_instruction<L: Layout>(
     // "Its owner's hand" of a card in a shared zone is the hand of the player who performs the
     // instruction, who takes it.
     let taker = run.taker();
+    let before = run.tokens_in(found);
     let game = run.game();
     let rest = stack::unstack(game, objects, to)?;
     let (reason, entry) = (Reason::Effect, Entry::default());
@@ -822,8 +823,9 @@ pub(crate) fn put_instruction<L: Layout>(
     event::move_batch_to_by(s, t, sink, taker, rest, to, place, reason, entry)?;
     // See CR 118.12: "If you do" asks whether the player started to do it, "regardless of what
     // events actually occurred", as for a commander that went to the command zone instead.
+    let placed = run.now_in(found, to);
     Ok(Outcome {
         did: true,
-        ..run.now_in(found, to)
+        ..run.moved_from(placed, found, before)
     })
 }

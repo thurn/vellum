@@ -180,11 +180,12 @@ fn exile_each_until_leaves<L: Layout>(
     let found = run.with_piles(permanents.slots());
     let mut left = permanents;
     let exiling = run.permanents_to_exile(permanents.slots())?;
+    let before = run.tokens_in(found);
     while let Some(object) = run.state().next_permanent(&mut left) {
         exile_until_leaves(run.game(), object, until)?;
     }
     run.now_exiled(found)?;
-    let mut outcome = run.left_the_battlefield(found);
+    let mut outcome = run.left_the_battlefield(found, before);
     outcome.exiled_nontokens = run.keep_exiled_permanents(&exiling);
     Ok(outcome)
 }

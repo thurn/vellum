@@ -51,11 +51,13 @@ pub(crate) fn instruction<L: Layout>(
     run.remember(objects)?;
     let found = run.with_piles(objects);
     let taker = run.taker();
+    let before = run.tokens_in(found);
     let game = run.game();
     // No spell is exiled by a replacement here, since each already goes to exile.
     let objects = stack::unstack(game, objects, Zone::Exile)?;
     zones::move_all_by(game, taker, objects, Zone::Exile, Reason::Airbent)?;
     let airbent = run.now_exiled(found)?;
+    let airbent = run.moved_from(airbent, found, before);
     let (duration, terms) = (Duration::Indefinite, CastTerms::AIRBENT);
     start::permit_cards(run, None, airbent.objects, duration, terms, false)?;
     let game = run.game();

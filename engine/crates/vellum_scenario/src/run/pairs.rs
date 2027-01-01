@@ -738,11 +738,6 @@ fn play_in_step(
         };
         let pick = picks[at];
         choices.push(format!("{:?} {:?}: {pick}", dx.player, dx.kind));
-        if let Ok(g) = std::env::var("PAIRS_GREP") {
-            eprintln!("CHOICE {}", choices.last().expect("one"));
-            let f = |v: Vec<String>| v.into_iter().filter(|f| f.contains(&g)).collect::<Vec<_>>();
-            eprintln!("  A {:?}\n  B {:?}", f(sight(&a.0)), f(sight(&b.0)));
-        }
         if dx.kind == DecisionKind::TriggerOrder {
             last = Some(pick.clone());
         }
