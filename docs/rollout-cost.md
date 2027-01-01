@@ -155,6 +155,38 @@ cost of its own, since it still has to be fetched. The program held 32 MB of
 code, and the fastest cores of this Mac hold 192 KB of it at a time. The
 instrument doesn't say how much of the 27% is cache misses.
 
+### What the engine's branches do
+
+[The simulation of branches and caches](#branches-and-caches) was tried in a
+Claude Code container on January 1, 2027. It played 8,592 rollouts, and this is
+what it counted in every 1,000 instructions:
+
+| Event                               | Commander | Dandân | Legacy |
+| ----------------------------------- | --------: | -----: | -----: |
+| Conditional branches                |       136 |    130 |    126 |
+| Mispredicted conditional branches   |       0.7 |    1.6 |    1.0 |
+| Level 1 instruction cache misses    |        21 |     40 |     36 |
+| Level 1 data cache misses           |        55 |     13 |     16 |
+| Level 2 cache misses, code and data |       1.8 |   0.03 |    0.3 |
+
+- **Checks for unused rules are predicted well.** Over 99% of the conditional
+  branches were predicted correctly. Of all the branches that ran, 41% were at
+  places that went the same way every time. That is about 52 in every 1,000
+  instructions, and not all of them are checks for rules. What they cost is the
+  instructions themselves and the cache they fill, not mispredictions.
+- **Mispredictions come from loops over sets of objects, and from mana.** The 15
+  worst lines cause 19% of them. Half of that is in the loops of `bitboard.rs`,
+  and most of the rest is in the mana code.
+- **Commander waits for data.** Data misses and level 2 misses are about 41% of
+  its simulated time, against 13% for Legacy.
+- **The order of functions matters, and no count shows it.** Linking the same
+  program with its functions shuffled made it 4% to 6% slower in three tries out
+  of three. Commander became up to 10% slower, and Dandân didn't change. The
+  instruction count was exactly the same each time. The usual order is therefore
+  better than a random one, and one chosen on purpose might be better still. The
+  profile-guided build that [the engine's architecture](engine-architecture.md)
+  plans, and that nothing uses yet, can do that.
+
 ## What one measurement is
 
 **A rollout as search plays it.** The benchmark calls the same function as the
@@ -212,9 +244,10 @@ version.
 | Callgrind                                   |   0.22 |      0.15 |
 
 Repeated counts of one program on one machine agreed within 0.0002%, and the
-shipped counter kept its speed with all four cores of the container busy.
-Whether two machines give the same count for the same program hasn't been
-tested.
+shipped counter kept its speed with all four cores of the container busy. Two
+containers that each built the same commit counted the same games within 0.001%,
+although their program files weren't identical. Whether one program file gives
+the same count on different processors hasn't been tested.
 
 **Linux decides.** The shared Linux baseline is the one that files tickets. The
 Macs check it: a Mac files a ticket only when its same-play change differs from
@@ -412,10 +445,10 @@ at equal thinking time, which already charges for its speed.
 
 An instruction count is wrong about the kind of code this engine has most of. It
 charges full price for a check that the processor predicts correctly, which
-costs almost nothing. It charges too little for one that the processor gets
-wrong: the branch counts as one instruction, but it wastes a dozen cycles or
-more, in which these rollouts would run about 40 instructions. It doesn't see
-cache misses at all.
+costs little. It charges too little for one that the processor gets wrong: the
+branch counts as one instruction, but it wastes a dozen cycles or more, in which
+these rollouts would run about 40 instructions. It doesn't see cache misses at
+all.
 
 A second measurement therefore simulates the processor's branch predictor and
 its caches while a sample of the rollouts runs. The simulation is part of our
@@ -426,11 +459,24 @@ result every time, which a processor's own counters don't.
 
 | Part                | Model                                                                                                                  |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Conditional branch  | TAGE-SC-L, 64 KB: the predictor that branch prediction research compares new ones with                                 |
-| Indirect branch     | A stack of 32 return addresses, and a 32 KB table of targets chosen by address and recent branches                     |
+| Conditional branch  | TAGE, 30 KB: a table of two-bit counters, and seven tables chosen by the last 5 to 250 branches                        |
 | Level 1 instruction | 32 KB, as in the containers' Xeon. Misses of a 192 KB cache, the size in the fastest cores of jarvis, are also printed |
 | Level 1 data        | 48 KB                                                                                                                  |
 | Level 2, shared     | 2 MB                                                                                                                   |
+
+**The predictor is our own code**, written from
+[the paper that describes TAGE](https://jilp.org/vol8/v8paper1.pdf). The larger
+TAGE-SC-L, which branch prediction research compares new predictors with, was
+tried first. It isn't used, because its reference code states no license, which
+rules it out of a public repository, and because the first version's predictors
+took two thirds of its run time. Ours mispredicts about two thirds more often
+(1.6 in 1,000 instructions against 0.9), but it followed real time at least as
+well. Whoever writes the final version works from the paper alone. The trial's
+version isn't used, because its author had already read the reference code.
+
+**Indirect branches aren't simulated.** The trial's first version did simulate
+them. Only 0.04 in 1,000 instructions were mispredicted, and fitting them to
+real time gave them no weight.
 
 It doesn't simulate how instructions overlap, prefetching, address translation
 or several threads competing for memory.
@@ -461,6 +507,15 @@ one miss wastes. They are fitted once to the real CPU time of several thousand
 rollouts, half of the matchups for fitting and the other half for testing, and
 they then stay fixed as part of the baseline. They are never fitted to changes
 in the engine, because about 20 changes are too few to fit four weights.
+
+Each rollout's real time is the smallest of at least ten runs. The container's
+processor switches between two speeds about 30% apart, and five runs didn't
+always catch the faster one.
+
+In the trial, `a` was 240, `b` was 4.5, `c` was 12 and `d` was 181. A
+misprediction alone doesn't cost 240 instructions, so that weight also covers
+something that happens near mispredictions and isn't simulated. The weights
+predict the time of a whole rollout. They aren't the price of one miss.
 
 The **stall factor** of a set of rollouts is their simulated time divided by
 their instructions. Each format has two: `S` for its typical rollouts and `Sₚ`
@@ -499,6 +554,16 @@ a stall factor counts only when it is larger than twice the layout noise, and
 the daily run files a ticket for one only when it is also above 2%. It files
 none until the simulation is part of the index.
 
+In the trial, shuffling moved simulated time by less than 0.3% in Dandân and
+Legacy, and by up to 2.5% in Commander. Real time moved by 4% to 6%, so the
+simulation misses most of what layout costs. It leaves out address translation
+and the processor's table of branch targets, which may be why.
+
+The level 2 count also depends on the client itself, which shares the address
+space with the program. It moved by 2.7% between two versions of the client,
+with the same program and rollouts. Two programs are therefore always compared
+under the same client.
+
 ### What it prints
 
 The totals say whether the program got slower. These lines say where to look,
@@ -514,16 +579,49 @@ for each format:
 The last line measures the engine's main assumption directly: how many checks a
 rollout makes for rules it never uses.
 
+### What the trial found
+
+The first version failed the test that was set for it beforehand: it was too
+slow and did worse than instructions in Dandân. The second version has our
+simpler predictor and a faster cache simulation, and it passed. These are the
+median errors in predicting a rollout's real CPU time, on matchups that weren't
+used for fitting:
+
+| Rollouts                                     | Instructions alone | First version | Second version |
+| -------------------------------------------- | -----------------: | ------------: | -------------: |
+| All                                          |              10.9% |          5.5% |           3.9% |
+| Commander                                    |              19.7% |          2.3% |           2.5% |
+| Dandân                                       |               9.2% |         10.8% |           7.3% |
+| Legacy                                       |              10.0% |          5.4% |           3.8% |
+| The costliest 1%, by instructions            |              37.5% |          8.5% |           4.2% |
+| All, without errors shared by a whole format |               8.6% |          5.1% |           3.7% |
+| Million instructions a second, on one core   |                  – |            18 |             58 |
+
+- **The last error row is the one that matters most for the index.** The index
+  compares each format with its own past, so an error that every rollout of a
+  format shares cancels out. Without those errors, Commander gains nothing from
+  the simulation (2.6% against 2.5%) and Dandân gains a little (4.3% against
+  2.7%). Legacy still gains a lot, 10.0% against 4.0%, and so does the costliest
+  1%, 42% against 5%.
+- **Counts repeat exactly.** Three runs of the same program gave the same number
+  in every counter.
+- **The second version's pass is weaker evidence than a first pass.** It was
+  tested on the matchups where the first version had failed, and time ran out
+  after 73% of their rollouts. The trial also covered only three of the eight
+  formats, with two test matchups each for Commander and Dandân.
+
 ### When it may change the index
 
 The simulation has to pass three tests in order. Until it has passed them all,
 it is printed beside the index and changes nothing.
 
-1. **The container trial.** On matchups that weren't used for fitting, simulated
-   time must predict a rollout's real CPU time with a median error at least a
-   quarter smaller than instructions alone give, and must not do worse in any
-   format. It must simulate at least 50 million instructions a second on one
-   core, so that the sample takes no more than about six minutes on four cores.
+1. **The index's own rollouts.** The trial's test is repeated with the index's
+   formats, decks and positions, and the weights are fitted again. On matchups
+   that weren't used for fitting, simulated time must predict a rollout's real
+   CPU time with a median error at least a quarter smaller than instructions
+   alone give, and must not do worse in any format. It must simulate at least 50
+   million instructions a second on one core, so that the sample takes no more
+   than about six minutes on four cores.
 2. **A real chip.** On cygnus, the simulated mispredictions and level 1
    instruction misses of one program file are compared with the processor's own
    counters. They must put the formats in the same order and be between half and
@@ -536,9 +634,8 @@ it is printed beside the index and changes nothing.
    them.
 
 If it passes, it joins the index by [linking](#when-a-change-alters-play), so
-the series doesn't jump. If it fails the first test, it isn't built. If it fails
-a later one, `--stalls` stays as a tool for finding bad branches and misses, and
-the index stays a count of instructions.
+the series doesn't jump. If it fails any of them, `--stalls` stays as a tool for
+finding bad branches and misses, and the index stays a count of instructions.
 
 ## Where it runs
 
@@ -640,6 +737,8 @@ isn't better, it stays out of the index.
 - **Processors other than Intel's and AMD's.** Linux decides, and it counts and
   simulates x86-64 code. Macs and phones run ARM code. The Macs' own counts
   catch a change that costs something only there.
+- **The order of functions in the program.** It can change real time by 4% to
+  6%, and neither the count nor the simulation sees it. Only real CPU time does.
 - **Time in the operating system, and threads competing for memory.** Every
   rollout is measured on one thread. The weekly report of real decisions
   includes both.
@@ -663,8 +762,8 @@ weights are scaled up to fill the total. Cube and set draft are linked in later.
      of the processor's own. Someone with administrator rights has to allow that
      first, until the next restart, with
      `sudo sysctl kernel.perf_event_paranoid=2`.
-   - **The simulation trial** is the first test in
-     [When it may change the index](#when-it-may-change-the-index).
+   - **The simulation trial** is done, and
+     [its second version passed](#what-the-trial-found).
 2. **The index.** Add the DynamoRIO client, the sample, the positions of six
    formats and `just rollout-cost`, and record the Linux baseline and one for
    each Mac. Code goes in `engine/crates/vellum_bench/src/rollout_cost/`, and
@@ -672,9 +771,10 @@ weights are scaled up to fill the total. Cube and set draft are linked in later.
    `engine/crates/vellum_bench/rollout-cost.toml`.
 3. **The explosion test.** Add the payment search counter to `Counts` and the
    test to `vellum_bench`, with its two permanent cases.
-4. **The branch and cache simulation**, if its trial passed: the simulator in
-   the DynamoRIO client, its fitted weights, `just rollout-cost --stalls` and
-   the check against a real chip.
+4. **The branch and cache simulation**: a predictor written from the paper, the
+   caches, `just rollout-cost --stalls`, and the first two tests in
+   [When it may change the index](#when-it-may-change-the-index), which fit the
+   weights.
 5. **The comparison with past changes** and with real CPU time, which also
    measures how much longer the test build takes to count and decides which
    build `just rollout-cost` uses by default.
