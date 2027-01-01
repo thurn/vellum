@@ -342,6 +342,10 @@ fn numbers() {
         Memo::PhasedOutWith(link),
         Memo::ShelvedUnder(crate::ids::CardIx::default()),
         Memo::AlsoExertedBy(Seat::P1),
+        Memo::CountersLeaving(
+            StoredKind::new(vellum_card::CounterKind::PlusOne).unwrap(),
+            1,
+        ),
     ];
     for (number, memo) in (29..).zip(memos) {
         assert_eq!(variant(&memo), number, "{memo:?}");
