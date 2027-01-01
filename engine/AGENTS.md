@@ -220,9 +220,11 @@ In `vellum_session`, read and write JSON through `vellum_save::json`, since
   interactive builds), and `just exhaust` tries every sequence of decisions near
   the end positions of the scenarios. Both also play the shared-deck format:
   `just fuzz` deals each keystone family's two decks into one shared library
-  (`decks::shared_deck`) and plays session games of `FORGETFUL_FISH`, and
-  `just exhaust` starts from the rules library's shared scenarios (those whose
-  setup has `shared`). Every agent against `FORGETFUL_FISH` is
+  (`decks::shared_deck`) and plays session games of `FORGETFUL_FISH`. Its
+  `pairs` games play four-seat Commander games with and without token stacks
+  (`vellum_search`'s `pairs` module says how to replay one), and `just exhaust`
+  starts from the rules library's shared scenarios (those whose setup has
+  `shared`). Every agent against `FORGETFUL_FISH` is
   `ignite test every_agent_plays_the_dandan_deck_against_random`, which is
   ignored by default and takes minutes on every core.
   `named_cards_keep_the_invariants` (`vellum_search`'s `batch` tests) plays the

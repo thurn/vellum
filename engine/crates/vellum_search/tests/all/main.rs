@@ -63,6 +63,7 @@ mod omni_aluren;
 mod omni_aluren_positions;
 mod outgrow;
 mod overlay;
+mod pairs;
 mod pawprints;
 mod payment_references;
 mod piles;

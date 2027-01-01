@@ -501,7 +501,10 @@ plays every other card in pairs from then on.
 
 Until that run is done, each batch plays its own cards in pairs
 (`just card pairs`), and a card that differs is not done. Random four-player
-games are played in pairs each night for what one card alone doesn't show.
+games are played in pairs each night for what one card alone doesn't show. Such
+a game ends without a difference where a random pick parts the two games' random
+numbers, and where an order that follows slots does: combat damage that differs
+alone or follows a damage division.
 
 ### The question after each bug
 

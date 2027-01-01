@@ -6,5 +6,6 @@ mod commander;
 mod common;
 mod families;
 mod games;
+mod pairs;
 mod relations;
 mod shrink;

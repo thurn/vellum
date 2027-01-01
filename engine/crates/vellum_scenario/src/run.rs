@@ -30,7 +30,7 @@ pub use layouts::{
     Batching, LayoutComparison, plays_alike_in_both_layouts, plays_alike_with_batches,
 };
 pub use live::Live;
-pub use pairs::{Difference, Pair, paired_games};
+pub use pairs::{Difference, Pair, paired_game, paired_games};
 pub use snapshot::{mana_activation, outcome, outcome_with};
 pub use walk::{
     DecisionVisitor, run, trace, trace_with, visit, visit_in, visit_with_layout, watch,

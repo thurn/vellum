@@ -6,6 +6,8 @@
 //! games are played from there in step, with the same random choices. In one the tokens share a
 //! slot, as in every Large game, and in the other each has its own. The script is not played.
 //!
+//! [`paired_game`] plays a whole game from the deal in the same way, for the random games.
+//!
 //! After each choice the games must agree on who decides and on what, on the options, and on
 //! each permanent, life total and number of cards in a zone. An object is named by what it looks
 //! like, never by its slot.
@@ -19,8 +21,8 @@ use vellum_engine::stacks::TriggerBatch as _;
 use vellum_engine::state::Flag;
 use vellum_engine::zone::Place;
 use vellum_engine::{
-    CardTable, Choice, Decision, DecisionKind, GameTable, Large, LargeSlot, Opt, Seat, SlotId as _,
-    State, Step, Zone, ZoneKey,
+    CardTable, Choice, Decision, DecisionKind, GameTable, Large, LargeSlot, Opt, Outcome, Profile,
+    Seat, SlotId as _, StallReason, State, Step, Zone, ZoneKey,
 };
 
 use super::{Runner, without_engine_checks};
@@ -298,6 +300,25 @@ fn sight(runner: &Runner<Large>) -> Vec<String> {
     facts
 }
 
+/// `facts` without the damage on each permanent. Over a whole game, combat damage that no one
+/// is asked to divide, or that is divided one creature at a time, follows the order of the
+/// slots, which the two games number differently. So a difference in damage alone, or one that
+/// follows a division, ends the games there as a random pick does.
+fn undamaged(facts: &[String]) -> Vec<String> {
+    let mut facts: Vec<String> = facts
+        .iter()
+        .map(|fact| match fact.split_once(", damage ") {
+            Some((before, after)) => {
+                let end = after.find([',', '>']).unwrap_or(after.len());
+                format!("{before}{}", &after[end..])
+            }
+            None => fact.clone(),
+        })
+        .collect();
+    facts.sort_unstable();
+    facts
+}
+
 /// The entries of `list` that `other` lacks, each as often as it is extra.
 fn extra(list: &[String], other: &[String]) -> String {
     let mut unmatched = other.to_vec();
@@ -400,12 +421,86 @@ fn play(
     apart: State<Large>,
     seed: u64,
 ) -> Option<Difference> {
+    let mut rolls = Rolls(seed);
+    let mut made = 0;
+    let mut pick = |kind: DecisionKind, picks: &[&String]| {
+        if made == CHOICES {
+            return None;
+        }
+        made += 1;
+        let mut at = rolls.below(picks.len());
+        // Passing is picked half as often as anything else, so that more happens.
+        if kind == DecisionKind::Priority && picks[at] == "Pass" {
+            at = rolls.below(picks.len());
+        }
+        Some(at)
+    };
+    in_step(t, stacked, apart, Length::Scenario, &mut pick, |_| {})
+}
+
+/// Deals a game of `t` from `seed` twice, once with alike tokens sharing slots and once with a
+/// slot each, and plays the two in step until they end or `choices` run out. Each choice is
+/// taken modulo the options, where passing priority has half the weight of any other option and
+/// is what 0 takes, so that a shrunk list of choices mostly passes. Gives what first told the
+/// games apart.
+///
+/// The games use random numbers alike only while they draw the same ones, so where a random
+/// pick among alike tokens parts their random streams, the game ends there with no difference.
+///
+/// `plant` is run on the game with shared slots after each choice. A test of the search plants a
+/// bug there, and everything else passes a function that does nothing.
+pub fn paired_game(
+    t: &GameTable,
+    seed: u64,
+    choices: &[u16],
+    plant: fn(&mut State<Large>),
+) -> Option<Difference> {
+    let deal = |t: &GameTable| {
+        State::<Large>::deal(t, seed, Profile::EXACT).expect("a table that can be dealt")
+    };
+    let mut choices = choices.iter();
+    let mut pick = |kind: DecisionKind, picks: &[&String]| {
+        let n = usize::from(*choices.next()?);
+        let pass = (kind == DecisionKind::Priority)
+            .then(|| picks.iter().position(|pick| *pick == "Pass"))
+            .flatten();
+        let Some(pass) = pass else {
+            return Some(n % picks.len());
+        };
+        Some(match (n % (2 * picks.len() - 1)).checked_sub(1) {
+            None => pass,
+            Some(other) => other / 2 + usize::from(other / 2 >= pass),
+        })
+    };
+    let apart = deal(&t.without_batches());
+    in_step(t, deal(t), apart, Length::Game, &mut pick, plant)
+}
+
+/// How far the paired games go.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Length {
+    /// A few choices from a scenario's board.
+    Scenario,
+    /// From the deal, over many turns.
+    Game,
+}
+
+/// Which option of `picks` to take, or `None` to end the games there.
+type Pick<'a> = dyn FnMut(DecisionKind, &[&String]) -> Option<usize> + 'a;
+
+fn in_step(
+    t: &GameTable,
+    stacked: State<Large>,
+    apart: State<Large>,
+    length: Length,
+    pick: &mut Pick<'_>,
+    plant: fn(&mut State<Large>),
+) -> Option<Difference> {
     let mut a = Game(Runner::from_position(t.clone(), stacked));
     let mut b = Game(Runner::from_position(t.without_batches(), apart));
-    let mut rolls = Rolls(seed);
     let mut choices = Vec::new();
     let played = catch_unwind(AssertUnwindSafe(|| {
-        play_in_step(&mut a, &mut b, &mut rolls, &mut choices)
+        play_in_step(&mut a, &mut b, length, pick, plant, &mut choices)
     }))
     .unwrap_or_else(|panic| Err(format!("panic: {}", message(&*panic))));
     let what = played.err()?;
@@ -416,42 +511,68 @@ fn play(
     })
 }
 
-/// Plays until the games end or [`CHOICES`] choices are made, and says what first told them
+/// The next decision of each game, once any that only one of them asks is answered and they
+/// have as much waiting to resolve.
+fn both_ask(
+    a: &mut Game,
+    b: &mut Game,
+    last: Option<&str>,
+) -> Result<(Step<Large>, Step<Large>), String> {
+    let mut passed = 0;
+    loop {
+        let x = a
+            .step(last)
+            .map_err(|e| format!("error with a shared slot: {e}"))?;
+        // The layout comparison checks the engine against itself where slots are apart.
+        let y = without_engine_checks(|| b.step(last))
+            .map_err(|e| format!("error with a slot each: {e}"))?;
+        // A choice among permanents that read the same, such as which of three to tap, is
+        // asked only where they are apart. A stack leaves one answer, which is given
+        // silently, so it is given here too.
+        if passed <= CATCH_UP && b.takes_alike(&x, &y) {
+            passed += 1;
+            continue;
+        }
+        // A batch of alike triggers may resolve in one go, where the other game resolves
+        // them one at a time.
+        let (more, step) = match waiting(&a.0).cmp(&waiting(&b.0)) {
+            std::cmp::Ordering::Greater => (&mut *a, &x),
+            std::cmp::Ordering::Less => (&mut *b, &y),
+            std::cmp::Ordering::Equal => return Ok((x, y)),
+        };
+        passed += 1;
+        if passed > CATCH_UP || !more.pass(step) {
+            return Ok((x, y));
+        }
+    }
+}
+
+/// Plays until the games end or `pick` makes no more choices, and says what first told them
 /// apart. Each choice goes on `choices`.
 fn play_in_step(
     a: &mut Game,
     b: &mut Game,
-    rolls: &mut Rolls,
+    length: Length,
+    pick: &mut Pick<'_>,
+    plant: fn(&mut State<Large>),
     choices: &mut Vec<String>,
 ) -> Result<(), String> {
     let mut last = None::<String>;
-    for _ in 0..CHOICES {
-        let (mut x, mut y);
-        let mut passed = 0;
-        loop {
-            x = a
-                .step(last.as_deref())
-                .map_err(|e| format!("error with a shared slot: {e}"))?;
-            // The layout comparison checks the engine against itself where slots are apart.
-            y = without_engine_checks(|| b.step(last.as_deref()))
-                .map_err(|e| format!("error with a slot each: {e}"))?;
-            // A choice among permanents that read the same, such as which of three to tap, is
-            // asked only where they are apart. A stack leaves one answer, which is given
-            // silently, so it is given here too.
-            if passed <= CATCH_UP && b.takes_alike(&x, &y) {
-                passed += 1;
-                continue;
+    let mut answered = None;
+    loop {
+        let (x, y) = both_ask(a, b, last.as_deref())?;
+        if length == Length::Game {
+            // A random pick among alike tokens can draw a different amount in each game, and
+            // nothing after it compares.
+            if a.0.s.rng() != b.0.s.rng() {
+                return Ok(());
             }
-            // A batch of alike triggers may resolve in one go, where the other game resolves
-            // them one at a time.
-            let (more, step) = match waiting(&a.0).cmp(&waiting(&b.0)) {
-                std::cmp::Ordering::Greater => (&mut *a, &x),
-                std::cmp::Ordering::Less => (&mut *b, &y),
-                std::cmp::Ordering::Equal => break,
+            // A slot each can outgrow even the large layout where shared slots do not.
+            let full = |step: &Step<Large>| {
+                matches!(step, Step::Over(Outcome::Stalled(StallReason::Capacity)))
             };
-            passed += 1;
-            if passed > CATCH_UP || !more.pass(step) {
-                break;
+            if full(&x) || full(&y) {
+                return Ok(());
             }
         }
         let (dx, dy) = match (&x, &y) {
@@ -469,6 +590,12 @@ fn play_in_step(
         if waiting(&a.0) == waiting(&b.0) {
             let (seen, other) = (sight(&a.0), sight(&b.0));
             if seen != other {
+                if length == Length::Game
+                    && (answered == Some(DecisionKind::DamageDivision)
+                        || undamaged(&seen) == undamaged(&other))
+                {
+                    return Ok(());
+                }
                 return Err(differ("the boards", &seen, &other));
             }
         }
@@ -486,22 +613,30 @@ fn play_in_step(
         };
         let (sx, sy) = (distinct(&ox), distinct(&oy));
         if sx != sy {
+            if length == Length::Game && dx.kind == DecisionKind::DamageDivision {
+                return Ok(());
+            }
             let kind = format!("the {:?} options of {:?}", dx.kind, dx.player);
             return Err(differ(&kind, &sx, &sy));
         }
         // Options that read the same and are still offered apart are of objects that the engine
         // tells apart, such as two alike tokens of which one is a target. A pick could take one
         // in one game and the other in the other, so none of them is picked.
-        let once = |options: &[String], o: &String| options.iter().filter(|p| *p == o).count() == 1;
-        let picks: Vec<&String> = sx.iter().filter(|o| once(&ox, o) && once(&oy, o)).collect();
+        let count = |options: &[String], o: &String| options.iter().filter(|p| *p == o).count();
+        // Over a whole game a hand often holds two alike cards, such as two basic lands. An
+        // option that names no permanent (`look` writes one between angle brackets) is picked
+        // there if both games offer it equally often.
+        let pickable = |o: &&String| match (count(&ox, o), count(&oy, o)) {
+            (1, 1) => true,
+            (x, y) => length == Length::Game && x == y && !o.contains('<'),
+        };
+        let picks: Vec<&String> = sx.iter().filter(pickable).collect();
         if picks.is_empty() {
             return Ok(());
         }
-        let mut at = rolls.below(picks.len());
-        // Passing is picked half as often as anything else, so that more happens.
-        if dx.kind == DecisionKind::Priority && picks[at] == "Pass" {
-            at = rolls.below(picks.len());
-        }
+        let Some(at) = pick(dx.kind, &picks) else {
+            return Ok(());
+        };
         let pick = picks[at];
         choices.push(format!("{:?} {:?}: {pick}", dx.player, dx.kind));
         if dx.kind == DecisionKind::TriggerOrder {
@@ -517,8 +652,9 @@ fn play_in_step(
         };
         a.0.answer(find(&ox));
         b.0.answer(find(&oy));
+        answered = Some(dx.kind);
+        plant(&mut a.0.s);
     }
-    Ok(())
 }
 
 fn asked(step: &Step<Large>) -> String {

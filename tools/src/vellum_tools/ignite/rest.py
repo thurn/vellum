@@ -108,6 +108,7 @@ FUZZ_TARGETS: dict[str, tuple[tuple[str, str], int]] = {
     "families": (("search_fuzz", "families::"), 24),
     "shrink": (("search_fuzz", "shrink::"), 100),
     "games": (("search_fuzz", "games::"), 200),
+    "pairs": (("search_fuzz", "pairs::"), 200),
     "commander": (("search_fuzz", "commander::"), 16),
     "relations": (("search_fuzz", "relations::"), 200),
 }

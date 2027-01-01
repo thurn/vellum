@@ -249,7 +249,7 @@ fn position(t: &GameTable, s: &State, seed: u64) -> Scenario {
 
 /// The generator's randomness: the same for every run, unless `VELLUM_FUZZ_FIRST_SEED` is set,
 /// when it starts from that seed so that a run plays games no earlier run did.
-fn rng() -> TestRng {
+pub(crate) fn rng() -> TestRng {
     match first_seed() {
         0 => TestRng::deterministic_rng(RngAlgorithm::ChaCha),
         first => {
@@ -262,7 +262,7 @@ fn rng() -> TestRng {
 
 /// How the long searches report: on standard error, which the nightly audit reads as it comes.
 #[allow(clippy::needless_pass_by_value)] // The signature `shrink` takes.
-fn print_line(line: String) {
+pub(crate) fn print_line(line: String) {
     eprintln!("{line}");
 }
 

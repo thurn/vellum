@@ -53,7 +53,7 @@ pub use report::{
 pub use run::{
     Batching, CheckedPositions, DecisionVisitor, Difference, LayoutComparison, Live, Pair, TRACED,
     answer, check_references, checking_positions_once, describe, mana_activation, outcome,
-    outcome_if_deterministic, outcome_with, paired_games, plays_alike_in_both_layouts,
+    outcome_if_deterministic, outcome_with, paired_game, paired_games, plays_alike_in_both_layouts,
     plays_alike_with_batches, run, trace, trace_with, visit, visit_in, visit_with_layout, watch,
     watch_tagged, watch_with, without_engine_checks,
 };
