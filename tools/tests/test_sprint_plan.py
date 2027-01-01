@@ -458,7 +458,7 @@ def test_what_is_open_at_the_end_moves_to_a_standalone_epic() -> None:
     # The first run can only make the epic.
     ops, _ = finish.operations("S", run)
     assert [op["op"] for op in ops] == ["create"]
-    assert ops[0]["fields"]["labels"] == ["proven-bug"]
+    assert cast(Op, ops[0]["fields"])["labels"] == ["proven-bug"]
     standing.append(
         {"id": "L", "type": "epic", "status": "open", "title": finish.TITLE}
     )
