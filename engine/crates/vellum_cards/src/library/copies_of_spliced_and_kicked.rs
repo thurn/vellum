@@ -13,7 +13,7 @@ use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, stack};
 
-use crate::names;
+use crate::{names, props};
 
 const SPIKE: &str = names::LAVA_SPIKE;
 const RAY: &str = names::GLACIAL_RAY;
@@ -76,7 +76,7 @@ const FORKED: &[Scenario] = &[
 /// Swarm Intelligence copies a spell that its caster counters in response to the ability.
 const COUNTERED: &[Scenario] = &[
     Scenario::new("The copy of a countered spell has the text spliced onto it")
-        .interaction(&[SPIKE, EVERMIND, COUNTER])
+        .interaction(&[SPIKE, EVERMIND])
         .battlefield(
             P0,
             &[INTELLIGENCE, MOUNTAIN, ISLAND, ISLAND, ISLAND, ISLAND],
@@ -102,7 +102,7 @@ const COUNTERED: &[Scenario] = &[
             ME.has_cards(Zone::Hand, 2),
         ]),
     Scenario::new("The copy of a countered spell aims the text spliced onto it anew")
-        .interaction(&[SPIKE, RAY, COUNTER])
+        .interaction(&[SPIKE, RAY])
         .battlefield(P0, &[INTELLIGENCE, MOUNTAIN, MOUNTAIN, MOUNTAIN])
         .hand(P0, &[SPIKE, RAY])
         .battlefield(P1, &[ISLAND, ISLAND])
@@ -133,7 +133,7 @@ const REBUTTED: &[Scenario] =
         .at(2, P1, TurnStep::PrecombatMain)
         .battlefield(P0, &[ISLAND, ISLAND])
         .hand(P0, &[REBUTTAL])
-        .graveyard(P0, &[names::LIGHTNING_BOLT, names::LIGHTNING_BOLT])
+        .graveyard(P0, &[props::INSTANT.card, props::SORCERY.card])
         .battlefield(P1, &[MOUNTAIN; 3])
         .hand(P1, &[SPIKE, RAY])
         .actions(&[
@@ -155,7 +155,7 @@ const REBUTTED: &[Scenario] =
 const KICKED: &[Scenario] =
     &[
         Scenario::new("The copy of a countered artifact spell was kicked as often as the spell")
-            .interaction(&[CHALICE, COUNTER])
+            .interaction(&[CHALICE])
             .battlefield(P0, &[DOCTOR, ISLAND, ISLAND, ISLAND, ISLAND])
             .hand(P0, &[CHALICE])
             .battlefield(P1, &[ISLAND, ISLAND])
