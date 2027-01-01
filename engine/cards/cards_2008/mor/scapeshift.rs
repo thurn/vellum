@@ -17,17 +17,12 @@ pub static CARD: CardDef = Printed::Scapeshift
             Prompt::new(Purpose::Sacrifice),
         ),
         sacrifice(those()),
-        // A search for no cards doesn't shuffle, and this one must.
-        if_else(
-            Condition::Did,
-            &Effect::Search {
-                player: Players::You,
-                filter: Filter::Types(Types::LAND),
-                count: Amount::ThatMany,
-                found: Found::OntoBattlefieldTapped,
-            },
-            &shuffle(you()),
-        ),
+        Effect::Search {
+            player: Players::You,
+            filter: Filter::Types(Types::LAND),
+            count: Amount::ThatMany,
+            found: Found::OntoBattlefieldTapped,
+        },
     ]))])
     .card();
 
