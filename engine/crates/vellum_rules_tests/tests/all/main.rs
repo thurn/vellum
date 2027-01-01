@@ -643,6 +643,7 @@ mod splice;
 mod splice_costs;
 mod split_second;
 mod stack_abilities;
+mod stack_copy_targets;
 mod stack_creation;
 mod stack_departures;
 mod stack_sources;
