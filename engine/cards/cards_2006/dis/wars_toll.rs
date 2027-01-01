@@ -58,6 +58,29 @@ pub mod scenarios {
             ME.life(20),
             THEM.tapped(Prop::Vanilla, 0),
         ]),
+        // Under Magnetic Web's rule, the creature after the first attacker is listed by counting
+        // requirements on a copy of the board without that attacker, where Orcish Oriflamme's
+        // bonus has to be worked out again.
+        Scenario::new("War's Toll and Magnetic Web list attackers beside an attack bonus")
+            .interaction(&[Card::MagneticWeb, Card::OrcishOriflamme])
+            .battlefield(P0, &[TOLL, Card::MagneticWeb])
+            .permanents(
+                P1,
+                &[
+                    Permanent::new(Prop::Vanilla).counters(CounterKind::Magnet, 1),
+                    Permanent::new(Prop::Flier).counters(CounterKind::Magnet, 1),
+                    Permanent::new(Card::OrcishOriflamme),
+                ],
+            )
+            .at(2, P1, TurnStep::BeginningOfCombat)
+            .library(P1, &[Card::Island; 3])
+            .actions(&[
+                THEM.attacks_with(Prop::Flier),
+                ME.chooses(DecisionKind::TriggerOrder, Card::MagneticWeb),
+                advance_to(2, TurnStep::PostcombatMain),
+                THEM.tapped(Prop::Flier, 1),
+                THEM.tapped(Prop::Vanilla, 1),
+            ]),
         Scenario::new("War's Toll taps every land of an opponent who taps one for mana")
             .battlefield(P0, &[TOLL])
             .battlefield(P1, &[Card::Forest, Card::Forest, Card::Forest])
