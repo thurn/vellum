@@ -3,7 +3,7 @@
 
 use super::choices::choosable;
 use super::chosen_costs::{discards, takes_several};
-use super::{Checked, Malformed, Scope};
+use super::{Checked, Malformed, Scope, both};
 use crate::cost::{Chosen, CostAction, CostPart, Measure, Removed};
 use crate::effect::PermitStatus;
 use crate::filter::Filter;
@@ -76,6 +76,21 @@ pub(super) const fn echo_cost(cost: &crate::Cost) -> Result<(), Malformed> {
         return Err(Malformed::MayPayCost);
     }
     may_pay_cost(cost)
+}
+
+/// Refuses an amount in the filter of an ability's cost, which nothing evaluates as the cost is
+/// paid.
+pub(super) const fn compares_no_amount(parts: &[CostPart]) -> Result<(), Malformed> {
+    let mut i = 0;
+    while i < parts.len() {
+        if let CostPart::Chosen(_, chosen) = &parts[i]
+            && let Err(malformed) = Scope::no_amount(&chosen.filter)
+        {
+            return Err(malformed);
+        }
+        i += 1;
+    }
+    Ok(())
 }
 
 /// Whether an [`crate::Effect::MayPay`] offers a cost the engine can ask for as it resolves
@@ -582,7 +597,7 @@ impl Scope<'_> {
                 if matches!(zone, Zone::Battlefield) {
                     self.battlefield_filter(filter)
                 } else {
-                    self.filter(filter)
+                    both(Self::no_amount(filter), self.filter(filter))
                 }
             }
             // "Unless they pay {B} or {3}".
@@ -709,7 +724,7 @@ impl Scope<'_> {
                         },
                     ),
                 ] => {
-                    if let Err(malformed) = self.filter(filter) {
+                    if let Err(malformed) = both(Self::no_amount(filter), self.filter(filter)) {
                         return Err(malformed);
                     }
                 }

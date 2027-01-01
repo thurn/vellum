@@ -69,8 +69,38 @@ impl Scope<'_> {
         Ok(())
     }
 
+    /// Refuses a comparison with an amount where `filter`'s reader evaluates none: it would
+    /// compare with X, usually 0.
+    pub(in crate::check) const fn no_amount(filter: &Filter) -> Checked {
+        match filter.reads_amount() {
+            Some(amount) => Err(Malformed::StatValue(StatValue::Amount(amount))),
+            None => Ok(()),
+        }
+    }
+
+    /// Checks the filter of a set of objects that an ability names or reads. A resolution
+    /// evaluates an amount in it, and the layers, which read a static ability's sets, evaluate
+    /// none.
+    pub(in crate::check) const fn named_set(self, filter: &Filter) -> Checked {
+        if matches!(self.ability.kind(), crate::AbilityKind::Static)
+            && let Err(malformed) = Self::no_amount(filter)
+        {
+            return Err(malformed);
+        }
+        Ok(())
+    }
+
     /// Checks a filter whose reader doesn't pass the ability's source, as most don't.
     pub(in crate::check) const fn filter(self, filter: &Filter) -> Checked {
+        if let Err(malformed) = self.named_set(filter) {
+            return Err(malformed);
+        }
+        self.evaluated_filter(filter)
+    }
+
+    /// [`Scope::filter`] where the reader evaluates an amount even for a static ability, as that of
+    /// the creatures that can't block an attacker does.
+    pub(in crate::check) const fn evaluated_filter(self, filter: &Filter) -> Checked {
         if filter.reads_phased_out_with() {
             return Err(Malformed::NotYet(
                 "what this phased out outside a target or the objects an ability names",
@@ -113,6 +143,9 @@ impl Scope<'_> {
             return Err(Malformed::NotYet(
                 "what blocks a creature or is blocked by it where its reader names no creature",
             ));
+        }
+        if let Err(malformed) = Self::no_amount(filter) {
+            return Err(malformed);
         }
         self.sourced_filter(filter)
     }

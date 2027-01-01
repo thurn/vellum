@@ -183,15 +183,16 @@ impl Scope<'_> {
                 None | Some(TargetKind::Player) => Err(Malformed::Target),
                 Some(_) => Ok(()),
             },
-            Objects::All { filter, .. } => self.set_filter(filter),
+            Objects::All { filter, .. } => both(self.named_set(filter), self.set_filter(filter)),
             Objects::InZoneOf {
                 zone,
                 players,
                 filter,
             } => match zone {
-                Zone::Battlefield | Zone::Library | Zone::Hand | Zone::Graveyard => {
-                    both(self.players(players), self.sourced_filter(filter))
-                }
+                Zone::Battlefield | Zone::Library | Zone::Hand | Zone::Graveyard => both(
+                    self.players(players),
+                    both(self.named_set(filter), self.sourced_filter(filter)),
+                ),
                 Zone::Exile
                 | Zone::Stack
                 | Zone::Nowhere
@@ -207,9 +208,10 @@ impl Scope<'_> {
             | Objects::DiscardedBy(players)
             | Objects::MovedForPlayer(players)
             | Objects::GraveyardBottom(players) => self.players(players),
-            Objects::GraveyardTop { players, filter } => {
-                both(self.players(players), self.sourced_filter(filter))
-            }
+            Objects::GraveyardTop { players, filter } => both(
+                self.players(players),
+                both(self.named_set(filter), self.sourced_filter(filter)),
+            ),
             Objects::LibraryTop { players, count } | Objects::LibraryBottom { players, count } => {
                 both(self.players(players), self.amount(count))
             }
@@ -224,9 +226,10 @@ impl Scope<'_> {
                 Ok(()) => self.players(players),
                 refused => refused,
             },
-            Objects::Matching(objects, filter) => {
-                both(self.objects(objects), self.set_filter(filter))
-            }
+            Objects::Matching(objects, filter) => both(
+                self.objects(objects),
+                both(self.named_set(filter), self.set_filter(filter)),
+            ),
         }
     }
 }

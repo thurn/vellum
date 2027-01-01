@@ -337,6 +337,37 @@ const fn allows_base_pt(event: TriggerEvent) -> bool {
     )
 }
 
+/// Refuses an amount in the subject of a trigger other than on casting a spell: only the matcher
+/// of a cast evaluates one.
+const fn evaluated_amounts(trigger: &crate::Trigger, filter: &Filter) -> Checked {
+    match filter.reads_amount() {
+        Some(amount) if !trigger.event.is_cast() => {
+            Err(Malformed::StatValue(crate::StatValue::Amount(amount)))
+        }
+        _ => Ok(()),
+    }
+}
+
+/// Refuses "crewed by this" outside the subject of an attack trigger: only the matcher of declared
+/// attackers passes the source that crewed.
+const fn crewed_by_attackers(trigger: &crate::Trigger, filter: &Filter) -> Checked {
+    if filter.reads_crewed_by()
+        && !matches!(
+            (trigger.event, trigger.subject, trigger.delayed),
+            (
+                TriggerEvent::Attacks,
+                Subject::A(_) | Subject::Another(_),
+                false
+            )
+        )
+    {
+        return Err(Malformed::NotYet(
+            "a Vehicle crewed by this in a trigger other than \"attacks\"",
+        ));
+    }
+    Ok(())
+}
+
 /// Whether a triggered ability's subject asks what a spell or ability targets only where its
 /// matcher passes the source: as the subject of a cast trigger, "whenever you cast a spell that
 /// targets this creature", or as the whole subject of a trigger on activating an ability,
@@ -352,20 +383,11 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
         | Subject::AttackingYouOrYourPlaneswalkers
         | Subject::Carried(_) => return Ok(()),
     };
-    // Only the matcher of declared attackers passes the source that crewed.
-    if filter.reads_crewed_by()
-        && !matches!(
-            (trigger.event, trigger.subject, trigger.delayed),
-            (
-                TriggerEvent::Attacks,
-                Subject::A(_) | Subject::Another(_),
-                false
-            )
-        )
-    {
-        return Err(Malformed::NotYet(
-            "a Vehicle crewed by this in a trigger other than \"attacks\"",
-        ));
+    if let Err(malformed) = evaluated_amounts(trigger, &filter) {
+        return Err(malformed);
+    }
+    if let Err(malformed) = crewed_by_attackers(trigger, &filter) {
+        return Err(malformed);
     }
     if let Err(malformed) = casts_remembered(&filter) {
         return Err(malformed);

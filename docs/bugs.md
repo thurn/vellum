@@ -63,6 +63,16 @@ was not found and fixed in the same session. Newest first.
   with the reference. No check refuses `Modification::lose` in an activated
   ability, since "loses [another ability]" is a proper use of it.
 
+- **A filter could compare with an amount that nothing evaluated.** A card
+  saying "whenever a creature with power greater than the number of cards in
+  your hand enters" would have passed the definition check and triggered for
+  power greater than 0, as would such a set in a static ability or a cost. No
+  card did this. The definition check accepted an amount from every reader of a
+  filter. Guard: it now refuses one in the filters of static abilities (but not
+  those of which creatures can't block, which are evaluated), in cost filters
+  and in the subjects of triggers other than on casting, with tests in
+  `unevaluated_amounts.rs`.
+
 - **Folk Hero never drew a card.** Gut, True Soul Zealot, a Goblin, showed the
   ability that Folk Hero gives a commander ("Whenever you cast a spell that
   shares a creature type with this creature, draw a card"), but casting Goblin

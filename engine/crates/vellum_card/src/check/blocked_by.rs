@@ -37,7 +37,7 @@ impl Scope<'_> {
             BlockedBy::Matching(filter)
             | BlockedBy::OnlyMatching(filter)
             | BlockedBy::OnlyMatchingOrInPile(filter)
-            | BlockedBy::DefendingPlayerControls(filter) => self.filter(filter),
+            | BlockedBy::DefendingPlayerControls(filter) => self.evaluated_filter(filter),
             BlockedBy::AtLeast(_)
             | BlockedBy::AtMost(_)
             | BlockedBy::GreaterPower

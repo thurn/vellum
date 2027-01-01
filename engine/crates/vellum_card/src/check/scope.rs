@@ -33,6 +33,9 @@ impl Scope<'_> {
         ) {
             return Err(error);
         }
+        if let Err(error) = super::costs::compares_no_amount(self.ability.cost().parts()) {
+            return Err(error);
+        }
         if self.ability.is_echo()
             && let Err(error) = super::costs::echo_cost(self.ability.cost())
         {
