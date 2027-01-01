@@ -5,13 +5,13 @@
 //! [CR 601.2g]: https://yawgatog.com/resources/magic-rules/#R6012g
 //! [CR 701.26b]: https://yawgatog.com/resources/magic-rules/#R70126b
 
-use vellum_card::effect::build::{add_counters, gain_life, target, you};
+use vellum_card::effect::build::{add_counters, create_tokens, gain_life, target, you};
 
 use super::cast::{Game, index_of};
 use super::events::resolve_all;
 use crate::facade::card::{
-    Ability, CardDef, Cost, CostPart, Effect, Face, Filter, ManaSet, ObjectAbility, TargetSpec,
-    Trigger, Types,
+    Ability, CardDef, Cost, CostPart, Effect, Face, Filter, Keywords, ManaSet, ObjectAbility,
+    TargetSpec, Trigger, Types,
 };
 use crate::facade::ids::Slot;
 use crate::facade::state::{CounterKind, Zone};
@@ -21,6 +21,7 @@ const GAIN: Effect = gain_life(you(), 1);
 const CREATURE: Filter = Filter::Types(Types::CREATURE);
 const ONE: CostPart = CostPart::untap_n(CREATURE, 1);
 const TWO: CostPart = CostPart::untap_n(CREATURE, 2);
+const FIFTEEN: CostPart = CostPart::untap_n(CREATURE, 15);
 const WHITE: Ability = Ability::tap_for_mana(ManaSet::one(vellum_card::ManaColor::White));
 
 /// "{W}, {T}, Untap a tapped creature you control: You gain 1 life. / {W}{W}, {T}, Untap two tapped
@@ -32,6 +33,11 @@ static FOUNTAIN: CardDef = vellum_card::card(
         Ability::activated(Cost::of(vellum_card::mana("{W}{W}"), &[CostPart::TAP, TWO]))
             .effect(&GAIN),
         Ability::activated(Cost::of_parts(&[ONE])).effect(&GAIN),
+        Ability::activated(Cost::of(
+            vellum_card::mana("{W}"),
+            &[CostPart::TAP, FIFTEEN],
+        ))
+        .effect(&GAIN),
     ])],
 );
 
@@ -107,8 +113,46 @@ static PLAIN: CardDef = vellum_card::card(
     &[Face::EMPTY.types(Types::LAND).abilities(&[WHITE])],
 );
 
+/// A 1/1 with "{T}: Add {G}."
+static ELF: CardDef = vellum_card::card(
+    "Test Elf",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[Ability::tap_for_mana(ManaSet::one(
+            vellum_card::ManaColor::Green,
+        ))],
+        ..Face::EMPTY
+    }],
+);
+
+/// A 1/1 token with haste and "{T}: Add {G}."
+static ELF_TOKEN: CardDef = vellum_card::card(
+    "Test Elf Token",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        keywords: Keywords::HASTE,
+        abilities: &[Ability::tap_for_mana(ManaSet::one(
+            vellum_card::ManaColor::Green,
+        ))],
+        ..Face::EMPTY
+    }],
+);
+
+/// "{0}: Create two Test Elf Tokens."
+static NURSERY: CardDef = vellum_card::card(
+    "Test Nursery",
+    &[Face::EMPTY.types(Types::ARTIFACT).abilities(&[
+        Ability::activated(Cost::of_parts(&[])).effect(&create_tokens(you(), &ELF_TOKEN, 2))
+    ])],
+)
+.creating(&[&ELF_TOKEN]);
+
 static CARDS: CardTable = CardTable::new(&[
-    &FOUNTAIN, &LIVING, &CRACKLER, &STUNNER, &PILGRIM, &BEAR, &PLAIN,
+    &FOUNTAIN, &LIVING, &CRACKLER, &STUNNER, &PILGRIM, &BEAR, &PLAIN, &ELF, &NURSERY,
 ]);
 const DECK: &Decklist = &[
     (4, "Test Fountain"),
@@ -117,6 +161,8 @@ const DECK: &Decklist = &[
     (1, "Test Stunner"),
     (10, "Test Pilgrim"),
     (10, "Test Bear"),
+    (16, "Test Elf"),
+    (1, "Test Nursery"),
     (20, "Test White Land"),
 ];
 
@@ -365,6 +411,59 @@ fn the_source_untapped_for_its_own_cost_is_not_offered() {
     g.s.board().set_tapped(source, true);
     activates(&mut g, source, 0, &[]);
     assert!(!g.s.object(others[0]).is_tapped());
+}
+
+/// A creature whose mana the cost has no use for is tapped all the same, so that it can be
+/// untapped, and its mana stays in the pool.
+#[test]
+fn a_creature_tapped_for_surplus_mana_pays() {
+    let manual = Profile {
+        payment: Payment::Manual,
+        ..Profile::EXACT
+    };
+    for profile in [Profile::EXACT, GREEDY, HUMAN, manual] {
+        for (ability, count) in [(0, 1), (1, 2)] {
+            let mut others = vec![(PLAIN.name, false); count];
+            others.extend(vec![(ELF.name, false); count]);
+            let (mut g, source, others) = with(profile, FOUNTAIN.name, &others);
+            g.current();
+            assert!(offered(&mut g, activate(source, ability)), "{profile:?}");
+            activates(&mut g, source, ability, &[]);
+            for &slot in &others[..count] {
+                assert!(g.s.object(slot).is_tapped(), "{profile:?}");
+            }
+            for &slot in &others[count..] {
+                assert!(!g.s.object(slot).is_tapped(), "{profile:?}");
+            }
+            assert!(g.s.object(source).is_tapped());
+        }
+    }
+}
+
+/// A token of a stack is tapped in a place of its own, and counts all the same.
+#[test]
+fn a_token_of_a_stack_tapped_for_surplus_mana_pays() {
+    for profile in PROFILES {
+        let (mut g, source, others) = with(profile, FOUNTAIN.name, &[(PLAIN.name, false)]);
+        let nursery = g.give(g.me, NURSERY.name, Zone::Battlefield);
+        g.current();
+        activates(&mut g, nursery, 0, &[]);
+        resolve_all(&g.t, &mut g.s, &mut g.x);
+        assert!(offered(&mut g, activate(source, 0)), "{profile:?}");
+        activates(&mut g, source, 0, &[]);
+        assert!(g.s.object(others[0]).is_tapped());
+        assert!(g.s.object(source).is_tapped());
+    }
+}
+
+/// Fifteen creatures to untap and one fewer to tap: the answer is found without trying every
+/// order to tap them in.
+#[test]
+fn too_few_creatures_to_tap_for_surplus_mana_are_not_offered() {
+    let mut others = vec![(ELF.name, false); 14];
+    others.push((PLAIN.name, false));
+    let (mut g, source, _) = with(Profile::EXACT, FOUNTAIN.name, &others);
+    assert!(!offered(&mut g, activate(source, 3)));
 }
 
 /// With {W} floating and a tapped creature, a player who pays {W}{W} by hand must tap

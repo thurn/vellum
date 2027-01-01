@@ -3,18 +3,25 @@
 //!
 //! Implements: none. The payments that the rules declared by the parent module name.
 
-use super::{ActivationPayment, UnitPaid};
+use super::{ActivationPayment, ChosenRemoval, UnitPaid};
 use crate::bitboard::Bitboard;
 use crate::card::{ManaColor, ManaCost};
 use crate::casting::outlets::{self, simulate};
+use crate::casting::parts;
+use crate::casting::steps::top;
 use crate::decision::{OPTIONS, Opt};
+use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
-use crate::mana::{self, Funds};
+use crate::mana::{self, Funds, ManualOption};
 use crate::replacement::event::Sink;
-use crate::state::State;
+use crate::state::{Casting, State};
 use crate::table::{Capability, GameTable};
+use vellum_card::{Chosen, CostAction, Words};
 use vellum_kernel::layout::PaymentCost;
+
+/// A mana ability activated, and the state after it.
+type Floated<L> = (ManualOption<L>, State<L>);
 
 impl<L: Layout> ActivationPayment<L> {
     #[cold]
@@ -46,6 +53,9 @@ impl<L: Layout> ActivationPayment<L> {
             .plans(s, t, &mut Sink::off(), &mut matched, true)?
             .is_empty()
         {
+            return Ok(true);
+        }
+        if self.untaps() && self.untap_float(s, t, cost)?.is_some() {
             return Ok(true);
         }
         if activations == 0 || !t.can(Capability::PricedMana) {
@@ -118,6 +128,110 @@ impl<L: Layout> ActivationPayment<L> {
         }
         self.payable(s, t, cost)
             .unwrap_or_else(|_| mana::assumed_payable())
+    }
+
+    /// The mana ability to activate first so that a cost that untaps permanents can be paid
+    /// with `cost`, where no plan pays it as things are (see [CR 601.2g]: "the player then has a
+    /// chance to activate mana abilities"). It taps one of the permanents the cost untaps for mana
+    /// the cost may not need, which stays in the pool. `None` if no run of such abilities leaves
+    /// a plan that pays; if the untap part is payable already, as tapping more can't help then; or
+    /// if there is no mana to pay, as then no mana ability may be activated.
+    ///
+    /// The run takes the first ability that taps one more of those permanents and keeps the mana
+    /// payable, and never goes back: mana floated stays in the pool, so tapping one permanent
+    /// takes no way to pay from the others. Trying every order instead would not finish for a
+    /// cost that untaps fifteen.
+    ///
+    /// [CR 601.2g]: https://yawgatog.com/resources/magic-rules/#R6012g
+    #[cold]
+    #[inline(never)]
+    fn untap_float(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        cost: PaymentCost<L>,
+    ) -> Result<Option<ManualOption<L>>, Full> {
+        let Some((ChosenRemoval::Untap(chosen, _), words)) = self.removal else {
+            return Ok(None);
+        };
+        if cost.is_zero() || self.other_costs_available(s, t) {
+            return Ok(None);
+        }
+        let mut first = None;
+        let mut floated: Option<State<L>> = None;
+        loop {
+            let now = floated.as_ref().unwrap_or(s);
+            let Some((option, after)) = self.float_step(now, t, cost, (chosen, words))? else {
+                return Ok(None);
+            };
+            let first = *first.get_or_insert(option);
+            if self.other_costs_available(&after, t) {
+                let mut matched = cost;
+                let plans = self.plans(&after, t, &mut Sink::off(), &mut matched, true)?;
+                return Ok((!plans.is_empty()).then_some(first));
+            }
+            floated = Some(after);
+        }
+    }
+
+    /// The next ability of [`Self::untap_float`]'s run, and the state after it.
+    fn float_step(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        cost: PaymentCost<L>,
+        (chosen, words): (&Chosen, Words),
+    ) -> Result<Option<Floated<L>>, Full> {
+        let (player, paying) = (self.player, self.paying(s, t));
+        // The tapped permanents the cost could untap, each token of a stack counted.
+        let tapped = |s: &State<L>| {
+            let (itself, action) = (self.source.slot, CostAction::Untap);
+            let able = parts::candidates_through(s, t, player, itself, action, chosen, words);
+            s.each_token(able).count()
+        };
+        let candidates =
+            mana::manual_candidates(s, t, player, ManaCost::NONE, paying, Bitboard::EMPTY)?;
+        for &option in candidates.iter() {
+            let untapped_by_cost = option.slot().is_some_and(|slot| {
+                !self.exclude.contains(slot)
+                    && s.permanent_at(slot).is_some()
+                    && !s.object(slot).is_tapped()
+                    && s.controller(slot) == player
+                    && chosen.filter.matches(s, t, slot, player, &words)
+            });
+            if !untapped_by_cost {
+                continue;
+            }
+            let after = simulate(s, t, |after, sink| {
+                mana::manual_float(after, t, sink, player, option)
+            })?;
+            // A token of a stack is tapped in a slot of its own, so the count says whether the
+            // untap part came nearer.
+            if tapped(&after) > tapped(s) && self.mana_payable(&after, t, cost)? {
+                return Ok(Some((option, after)));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Whether some plan pays `cost`, whatever it leaves of the other costs.
+    fn mana_payable(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        cost: PaymentCost<L>,
+    ) -> Result<bool, Full> {
+        let (player, exclude, paying) = (self.player, self.exclude, self.paying(s, t));
+        let (spends, matched) = self.matching_cost(s, t, cost)?;
+        for mut way in spends.ways(matched).chain([cost]) {
+            let plans = mana::plans_matching(s, t, player, &mut way, exclude, paying, |way| {
+                mana::plans(s, t, &mut Sink::off(), player, way, exclude, true, paying)
+            })?;
+            if !plans.is_empty() {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     /// Ask for mana abilities until a whole payment is possible from the pool. Choosing
@@ -217,4 +331,28 @@ impl<L: Layout> ActivationPayment<L> {
         }
         Ok(None)
     }
+}
+
+/// Activates the mana abilities [`ActivationPayment::untap_float`] asks for before `cost` is paid
+/// for the ability on top of the stack, for a payment that chooses its sources itself and found no
+/// way to pay. Whether it activated any.
+#[cold]
+#[inline(never)]
+pub(in crate::casting) fn float_for_untaps<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    c: &Casting<L>,
+    cost: PaymentCost<L>,
+) -> Result<bool, Full> {
+    let Some(payment) = ActivationPayment::of_entry(s, t, top(s), cost, c) else {
+        return Ok(false);
+    };
+    let mut floated = false;
+    while let Some(option) = payment.untap_float(s, t, cost)? {
+        mana::manual_float(s, t, sink, c.player, option)?;
+        crate::continuous::layers::refresh(s, t, sink)?;
+        floated = true;
+    }
+    Ok(floated)
 }

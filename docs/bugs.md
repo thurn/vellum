@@ -22,6 +22,15 @@ was not found and fixed in the same session. Newest first.
   permanent with the ability alone. Guard: the card check refuses such a name
   filter on a disturb card, and a scenario on Galedrifter plays the case.
 
+- **An untap cost was not offered when the creature's mana was surplus** (CR
+  601.2g). A player with a Plains and an untapped Llanowar Elves could not
+  activate Halo Fountain's "{W}, {T}, Untap a tapped creature you control",
+  though they may tap the Elves for {G} while activating it. The mana planner
+  never taps a source whose mana the cost does not need. The offer and the
+  payment now tap such a creature first. Guard: a test in `untap_chosen.rs`
+  under each payment profile; no type ties a cost to the mana abilities that can
+  make it payable.
+
 - **Forge Anew never let a player pay the printed equip cost** (CR 118.9). The
   first equip of a turn always cost {0}, though a player may prefer to discard
   or sacrifice for it, or to spend mana that Dynaheir, Invoker Adept is waiting
