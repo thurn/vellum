@@ -550,11 +550,10 @@ def day_tickets(
     )
     if len(ops.ops) == before:
         # The close is filed already: it must wait for what this batch adds.
-        ops.ops += [
-            {"op": "dep_add", "id": close, "on": new}
-            for new in waits
-            if new.startswith("$")
-        ]
+        for new in waits:
+            if new.startswith("$"):
+                op: Json = {"op": "dep_add", "id": close, "on": new}
+                ops.ops.append(op)
     for kind, title, done in (
         ("oracle", "oracle gaps", "The largest causes of oracle gaps are closed."),
         ("coverage", "scenario coverage", "Cards that missed mistakes catch them."),
