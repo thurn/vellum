@@ -16158,13 +16158,13 @@ was not found and fixed in the same session. Newest first.
   is paid for. Guard:
   `mana_for_spells_you_dont_own_does_not_offer_a_card_from_the_shared_graveyard`
   in `vellum_cards`.
+
 - A creature that entered with tribute counters was treated as if its controller
   had put them there, so Sigardian Paladin had trample and lifelink after an
   opponent paid tribute, and Iridescent Hornbeetle counted the counters. The
   counters are now raised as the chosen opponent's. Guard: the tribute scenarios
   of those two cards; no type stops another entering counter that names its
   putter from being raised without one.
-
 - "That many" counters counted a stack of tokens once. With two new Soldiers in
   one token stack, Guinan, Ancient Advisor put a +1/+1 counter on each but drew
   no card, and removing counters from a stack reported one token's counters.
@@ -16280,3 +16280,10 @@ was not found and fixed in the same session. Newest first.
   type or check refuses a `for_each_player` step around an instruction that
   players follow together, since other instructions in such a step are read one
   player at a time on purpose.
+- **A tempting offer counted an opponent whose action did nothing** (CR 608.2d).
+  An opponent could say yes to Tempt with Immortality, return nothing because
+  their creature card could not enter the battlefield, and still give the caster
+  an extra return. `offer_each` counted every acceptance except a barred search;
+  it now counts a player only if their action did something, and every accepted
+  search. Guard: a scenario on Tempt with Immortality. No type or check makes an
+  instruction that counts players read what each one's action did.

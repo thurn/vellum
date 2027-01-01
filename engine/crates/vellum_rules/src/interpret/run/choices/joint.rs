@@ -79,8 +79,10 @@ pub(super) fn instruction<L: Layout>(
 
 /// "Each opponent may [action]. For each opponent who does, [reward]." Everyone answers,
 /// starting with the next player after the controller, before anyone acts. A player who can't
-/// search is not offered a search, since "each opponent who searches" counts searches (see CR
-/// 101.2: a "can't" effect takes precedence).
+/// search is not offered a search (see CR 101.2: "the “can’t” effect takes precedence"), and
+/// every search that is accepted counts, whatever it finds. Any other acceptance counts only
+/// if the action did something: a player whose card can't enter the battlefield did not
+/// return it.
 fn offer_each<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
@@ -101,21 +103,26 @@ fn offer_each<L: Layout>(
         }
     }
     run.registers.unpaid = accepted;
+    let searches = matches!(action, Effect::Search { .. });
+    let mut done = PlayerSet::NOBODY;
     let before = run.registers.outcome;
     let outer = run.registers.that_player;
     for player in run.state().players_in_turn_order_from(first, accepted) {
         run.registers.that_player = Some(player);
         run.registers.outcome = before;
         run.carry_out(action)?;
+        if searches || run.registers.outcome.did {
+            done.insert(player);
+        }
     }
     run.registers.that_player = outer;
-    for _ in 0..accepted.count() {
+    for _ in 0..done.count() {
         run.registers.outcome = before;
         run.carry_out(per_acceptance)?;
     }
     let mut outcome = Outcome::NOTHING;
-    outcome.number = L::Count::from(u8::try_from(accepted.count()).expect("few players"));
-    outcome.did = !accepted.is_empty();
+    outcome.number = L::Count::from(u8::try_from(done.count()).expect("few players"));
+    outcome.did = !done.is_empty();
     Ok(outcome)
 }
 

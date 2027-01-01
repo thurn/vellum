@@ -91,5 +91,23 @@ pub mod scenarios {
                 ME.controls(BEARS, 0),
                 THEM.controls(THEIRS, 0),
             ]),
+        // Worms of the Earth keeps lands from entering, so the opponent's land creature stays
+        // in their graveyard and they earn nothing for saying yes.
+        Scenario::new("an opponent whose creature can't enter earns no return")
+            .interaction(&[Card::WormsOfTheEarth])
+            .battlefield(P0, &SWAMPS)
+            .battlefield(P1, &[Card::WormsOfTheEarth])
+            .hand(P0, &[TEMPT])
+            .graveyard(P0, &[BEARS, PLAIN])
+            .graveyard(P1, &[Card::DryadArbor])
+            .actions(&[
+                ME.casts(TEMPT),
+                Resolve,
+                ME.picks(PLAIN),
+                THEM.yes(),
+                ME.controls(PLAIN, 1),
+                ME.controls(BEARS, 0),
+                THEM.controls(Card::DryadArbor, 0),
+            ]),
     ];
 }
