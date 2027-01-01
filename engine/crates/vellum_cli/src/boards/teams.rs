@@ -75,6 +75,10 @@ const fn pairs(name: &'static str) -> Scenario {
     four(name, PAIRS).life(P0, 26).life(P2, 19)
 }
 
+/// The black seat's Blood Artist triggers at once, for the green seat's Kalonian Hydra, which
+/// is put on the battlefield without its counters. It is aimed at P0.
+const DRAIN: Action = Action::answer(P3, DecisionKind::Target, Pick::Player { player: P0 });
+
 /// Mid-game boards between teams.
 pub(super) const TEAMS: &[Scenario] = &[
     pairs("teams-main"),
@@ -83,6 +87,7 @@ pub(super) const TEAMS: &[Scenario] = &[
     pairs("teams-enemy-turn")
         .at(6, P2, TurnStep::PrecombatMain)
         .actions(&[
+            DRAIN,
             Action::cast(P3, FATAL_PUSH),
             choose(P3, DecisionKind::Target, SNAPCASTER_MAGE),
         ]),
@@ -123,10 +128,12 @@ pub(super) const TEAMS: &[Scenario] = &[
         ),
     // The teammate's Lightning Bolt takes the last of the enemy team's life.
     pairs("teams-won")
-        .life(P2, 3)
+        // Blood Artist gains the enemy team 1 life first.
+        .life(P2, 2)
         .battlefield(P1, &[MOUNTAIN])
         .hand(P1, &[LIGHTNING_BOLT, ISLAND])
         .actions(&[
+            DRAIN,
             Action::cast(P1, LIGHTNING_BOLT),
             Action::answer(P1, DecisionKind::Target, Pick::Player { player: P2 }),
             Action::Resolve,
@@ -137,6 +144,7 @@ pub(super) const TEAMS: &[Scenario] = &[
         .battlefield(P2, &[MOUNTAIN])
         .hand(P2, &[LIGHTNING_BOLT, FOREST])
         .actions(&[
+            DRAIN,
             Action::cast(P2, LIGHTNING_BOLT),
             Action::answer(P2, DecisionKind::Target, Pick::Player { player: P1 }),
             Action::Resolve,
