@@ -274,8 +274,8 @@ fn a_card_shares_a_card_type_with_the_exiled_card() {
     g.pick(cast(bear));
     assert_eq!(g.s.stack().len(), 1, "a creature shares no type");
     g.pass_both();
-    let ponder = g.give(g.me, PONDER.name, In::Hand);
-    g.pick(cast(ponder));
+    let sorcery = g.give(g.me, OPENING.name, In::Hand);
+    g.pick(cast(sorcery));
     assert_eq!(g.s.stack().len(), 2, "the spell and the trigger");
 }
 
