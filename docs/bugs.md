@@ -51,6 +51,17 @@ was not found and fixed in the same session. Newest first.
   Guard: a scenario in `given_madness.rs`. No type separates a cost read of the
   card from one read of the face cast.
 
+- **Counters picked from among creatures left one at a time** (CR 603.2c).
+  "Remove any number of +1/+1 counters from among creatures you control", as
+  Galloping Lizrog says, and the costs that pick counters the same way removed
+  each counter as its own event, so an ability that triggers on "one or more
+  counters" removed would have triggered once for each counter rather than once
+  for each creature. The counters still leave as they are picked, but triggers
+  now match one removal for each permanent once the picks are done
+  (`among::announce`). Guard: two scenarios with creatures that watch their own
+  counters. No type stops a new instruction from removing picked counters one by
+  one with `any::remove_counted`.
+
 - **A permission read the printed card, not the spell it would be** (CR 601.3e).
   With Painter's Servant naming red, All Is Dust could still be cast from the
   top of a library under Mystic Forge as a colorless spell, and other
@@ -16662,7 +16673,6 @@ was not found and fixed in the same session. Newest first.
   `Objects::TriggeredOn`. Guard: `host_step_triggers.rs` of `vellum_cards`
   refuses a card that says "that creature", "that artifact" or "that land" there
   and reads `AttachedTo`.
-
 - **Players who investigated together created their Clues one at a time.** With
   two opponents accepting Will the Wise's offer, or two players tied under No
   Witnesses, an ability that triggers on "one or more" tokens or artifacts
@@ -16674,7 +16684,6 @@ was not found and fixed in the same session. Newest first.
   type or check refuses a `for_each_player` step around an instruction that
   players follow together, since other instructions in such a step are read one
   player at a time on purpose.
-
 - **A tempting offer counted an opponent whose action did nothing** (CR 608.2d).
   An opponent could say yes to Tempt with Immortality, return nothing because
   their creature card could not enter the battlefield, and still give the caster
