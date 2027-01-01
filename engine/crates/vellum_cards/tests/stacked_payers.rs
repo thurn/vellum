@@ -214,3 +214,50 @@ fn squirrels_sacrificed_for_x_are_kept_back_from_the_altar() {
     }
     panic!("the ability did not finish");
 }
+
+/// Only Krark-Clan Ironworks makes the {2} here, so one Clue of the stack pays it, and X counts the
+/// other two and the Ironworks.
+#[test]
+fn clues_tapped_for_x_are_kept_back_from_the_ironworks() {
+    let (t, _) = large_game(
+        &[
+            (1, names::SECLUDED_STARFORGE),
+            (1, names::KRARK_CLAN_IRONWORKS),
+            (1, names::THRABEN_INSPECTOR),
+            (30, names::PLAINS),
+        ],
+        &[(20, names::PLAINS)],
+    );
+    let mut s = first_main(&t);
+    let forge = put_card(
+        &t,
+        &mut s,
+        Seat::P0,
+        names::SECLUDED_STARFORGE,
+        Zone::Battlefield,
+    );
+    for card in [names::KRARK_CLAN_IRONWORKS, names::THRABEN_INSPECTOR] {
+        put_card(&t, &mut s, Seat::P0, card, Zone::Battlefield);
+    }
+    put_token_stack(&t, &mut s, Seat::P0, "Clue Token", 3);
+    let d = decide(&t, &mut s);
+    choose(
+        &t,
+        &mut s,
+        &d,
+        |opt| matches!(opt, Opt::Activate { slot, ability } if slot == forge && ability == ObjectAbility::own(1)),
+    );
+    let x = decide(&t, &mut s);
+    assert_eq!(x.kind, DecisionKind::X);
+    let last = options(&x).last().unwrap();
+    assert_eq!(last, Opt::Number(3));
+    choose(&t, &mut s, &x, |opt| opt == last);
+    for _ in 0..50 {
+        let d = decide(&t, &mut s);
+        if d.kind == DecisionKind::Priority && s.stack().is_empty() {
+            return;
+        }
+        apply(&mut s, &t, &mut Scratch::new(), &mut Replay, Choice(0));
+    }
+    panic!("the ability did not finish");
+}
