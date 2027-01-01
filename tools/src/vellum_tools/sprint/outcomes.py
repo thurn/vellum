@@ -17,10 +17,13 @@ import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import astuple, dataclass, field, fields
 from pathlib import Path
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
-from .. import bugs, card, card_files, card_store, paths, provisional, set_check
+from .. import bugs, card_files, card_store, paths, provisional
 from . import calendar, depth, plan
+
+if TYPE_CHECKING:
+    from .. import card
 
 Json = card_store.Json
 FOLDER: Path = Path("data") / "proven"
@@ -204,6 +207,8 @@ def given_tickets(
     given: Sequence[Sequence[str]], sources: card.Sources
 ) -> dict[str, tuple[str, ...]]:
     """The tickets of each card that `--open <ticket> <card>...` names."""
+    from .. import set_check
+
     out: dict[str, dict[str, None]] = {}
     for values in given:
         ticket, names = values[0], values[1:]
@@ -232,6 +237,9 @@ def record(
         found_level, listed = epic_batch(day, cast(int, batch), sources.tickets)
         level = level or found_level
         names = names or listed
+    # Here and above: `set_check` reaches the client's modules, which import this package.
+    from .. import card, set_check
+
     store = card.Sources(store=sources.store, cards=sources.cards)
     cards = set_check.named(names, store)
     given = given_tickets(opened, store)
