@@ -80,7 +80,7 @@
   "engine/crates/vellum_rules/src/casting/parts/decision.rs::choices": 129,
   "engine/crates/vellum_rules/src/casting/parts/decision.rs::decision": 102,
   "engine/crates/vellum_rules/src/casting/parts/object_picks.rs::pay_with_object": 117,
-  "engine/crates/vellum_rules/src/casting/start.rs::offer_spell": 108,
+  "engine/crates/vellum_rules/src/casting/start.rs::offer_spell": 106,
   "engine/crates/vellum_rules/src/casting/steps/propose.rs::begin_cast": 196,
   "engine/crates/vellum_rules/src/casting/targets/domain.rs::domain_of_kind": 106,
   "engine/crates/vellum_rules/src/casting/x_options.rs::x_options_with": 155,
