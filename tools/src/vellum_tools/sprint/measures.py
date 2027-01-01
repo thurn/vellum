@@ -264,7 +264,8 @@ def cards(
     interface: Callable[[str], str],
 ) -> Json:
     """How far the cards due are. Those are the cards of `due` that had a line at the
-    starting commit, whose files are `start`. `left` are the files that still have one."""
+    starting commit, whose files are `start`. `left` are the files that still have one.
+    """
     out: Json = {
         "due": 0,
         "reached": 0,
@@ -303,15 +304,19 @@ def cards(
                 ("rulings", row.rulings.endswith("missing")),
                 ("oracle", row.oracle in ("partly", "none")),
                 ("pairs", row.pairs in ("differs", "failed")),
-                ("unmeasured", outcomes.UNMEASURED in (
-                    row.scenarios, row.rulings, row.oracle, row.pairs
-                )),
+                (
+                    "unmeasured",
+                    outcomes.UNMEASURED
+                    in (row.scenarios, row.rulings, row.oracle, row.pairs),
+                ),
             )
             if bad
         )
         facts = (row.scenarios, row.rulings, row.oracle, row.pairs)
-        if state != "pending" and row.open and all(
-            good(fact) for good, fact in zip(GOOD, facts)
+        if (
+            state != "pending"
+            and row.open
+            and all(good(fact) for good, fact in zip(GOOD, facts))
         ):
             by_kind["ui or set check"] += 1
     out["open_by_kind"] = dict(sorted(by_kind.items()))
@@ -343,7 +348,9 @@ def finished(
     """The dollars of each finished unit by kind: a batch or a record that landed, or a
     closed ticket of the other kinds. `cost` is each ticket's dollars by its stored ID, and
     `record_levels` the level of each mechanic with a record. A build's dollars are shared
-    among the records it landed, with those of the repairs it filed. A unit with no dollars is left out."""
+    among the records it landed, with those of the repairs it filed. A unit with no dollars is left out.
+    """
+
     def spent(ticket: Json) -> float:
         return sum(cost.get(held, 0.0) for held in stored_ids(str(ticket["id"])))
 
@@ -382,11 +389,15 @@ def records_left(missing: Iterable[str]) -> int:
     the kinds of cycling."""
     return len(
         {
-            "landwalk"
-            if name.endswith("walk")
-            else "typecycling"
-            if name.endswith("cycling") and name != "cycling"
-            else name
+            (
+                "landwalk"
+                if name.endswith("walk")
+                else (
+                    "typecycling"
+                    if name.endswith("cycling") and name != "cycling"
+                    else name
+                )
+            )
             for name in missing
         }
     )

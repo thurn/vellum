@@ -26,11 +26,11 @@ WORDS = "data/client/prompt-words.json"
 HISTORY = "docs/bugs.md"
 RECORDS = "data/client/mechanics"
 MISSING = "data/client/mechanics-missing.txt"
-UNCONFIRMED = rf"^// Provisional \(.*\b({provisional.ORACLE_GAP}|{provisional.NO_ORACLE})\b"
-PROVISIONAL = r"^// Provisional \("
-START: re.Pattern[str] = re.compile(
-    r"starting commit[^0-9a-f]*([0-9a-f]{10,40})", re.I
+UNCONFIRMED = (
+    rf"^// Provisional \(.*\b({provisional.ORACLE_GAP}|{provisional.NO_ORACLE})\b"
 )
+PROVISIONAL = r"^// Provisional \("
+START: re.Pattern[str] = re.compile(r"starting commit[^0-9a-f]*([0-9a-f]{10,40})", re.I)
 # An account's reading older than this is not fresh.
 FRESH = timedelta(hours=2)
 NOT_MEASURED = "not measured"
@@ -72,7 +72,9 @@ def gather(sources: Sources, number: int | None, now: datetime) -> Json:
     # A child without a label of its own is the sprint's through its parent.
     tickets: list[Json] = [] if every is None else measures.sprint_tickets(every)
     held: plan.Filed | None = attempt("filed days", sources.filed)
-    rows: dict[str, outcomes.Row] | None = attempt("files of outcomes", lambda: outcomes.read(sources.repo))
+    rows: dict[str, outcomes.Row] | None = attempt(
+        "files of outcomes", lambda: outcomes.read(sources.repo)
+    )
     names: dict[str, str] | None = attempt("card files", sources.card_paths)
 
     def starting() -> set[str]:
@@ -145,7 +147,12 @@ def gather(sources: Sources, number: int | None, now: datetime) -> Json:
         return {
             "lines": measures.lines_changed(
                 sources.git(
-                    "diff", "--numstat", "--no-renames", base, tip, "--",
+                    "diff",
+                    "--numstat",
+                    "--no-renames",
+                    base,
+                    tip,
+                    "--",
                     *measures.CHANGED,
                 ),
                 sources.git("diff", "-U0", "--no-renames", base, tip, *cards),
@@ -205,9 +212,7 @@ def gather(sources: Sources, number: int | None, now: datetime) -> Json:
                     sources.store.refusals(first_moment, until), tickets
                 ),
             )
-            reverts = measures.reverted(
-                tickets, lambda at: within(at, first_moment)
-            )
+            reverts = measures.reverted(tickets, lambda at: within(at, first_moment))
             # With nothing landed, no refusal or revert shows that none would be.
             found["refused"] = refusals if landed or refusals else None
             found["reverted"] = reverts if landed or reverts else None
@@ -298,14 +303,10 @@ def gather(sources: Sources, number: int | None, now: datetime) -> Json:
             raise Missing("an input above")
         level = sources.levels()
         waiting = [
-            name
-            for name, path in names.items()
-            if path in now_left and path in first
+            name for name, path in names.items() if path in now_left and path in first
         ]
         return measures.units(
-            measures.batches_left(
-                waiting, level, calendar.batch_sizes(sources.sprint)
-            ),
+            measures.batches_left(waiting, level, calendar.batch_sizes(sources.sprint)),
             measures.records_left(lacking),
             tickets,
             set(lacking.values()),
@@ -504,9 +505,7 @@ def _money(report: Json) -> list[str]:
     out: list[str] = []
     for name, week in report["weeks"].items():
         if week["percent"] is None:
-            since = (
-                f": no reading since {_clock(week['read'])}" if week["read"] else ""
-            )
+            since = f": no reading since {_clock(week['read'])}" if week["read"] else ""
             out.append(f"{name} {NOT_MEASURED}{since}")
             continue
         spent = (
@@ -556,9 +555,7 @@ def _today(report: Json) -> list[str]:
     lines: Mapping[str, tuple[int, int]] | None = today["lines"]
     words: Json | None = report["words"]
     reached = (
-        NOT_MEASURED
-        if cards is None
-        else f"{cards['reached']:,} of {cards['due']:,}"
+        NOT_MEASURED if cards is None else f"{cards['reached']:,} of {cards['due']:,}"
     )
     by_kind = (
         NOT_MEASURED
@@ -583,9 +580,11 @@ def _today(report: Json) -> list[str]:
             if count >= 3
         ),
         f"lines: {changed}",
-        f"words per prompt: {NOT_MEASURED}"
-        if words is None
-        else f"words per prompt: {words['mean']} over {words['prompts']} prompts",
+        (
+            f"words per prompt: {NOT_MEASURED}"
+            if words is None
+            else f"words per prompt: {words['mean']} over {words['prompts']} prompts"
+        ),
     ]
 
 

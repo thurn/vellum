@@ -115,9 +115,7 @@ class Store:
         answer = _parsed(out[max(out.find("{"), 0) :], "efficiency sql")
         return cast(list[list[Any]], answer["rows"])
 
-    def costs(
-        self, since: datetime, until: datetime
-    ) -> list[tuple[str, str, float]]:
+    def costs(self, since: datetime, until: datetime) -> list[tuple[str, str, float]]:
         """The dollars of each ticket on each account, from the cloud's requests."""
         rows = self.sql(
             "SELECT ticket, account, SUM(dollars) FROM ignite_cloud_usage "
@@ -202,9 +200,7 @@ class Sources:
     def matching(self, revision: str, pattern: str) -> set[str]:
         """The card files that have a line matching `pattern` at `revision`."""
         try:
-            out = self.git(
-                "grep", "-l", "-E", pattern, revision, "--", "engine/cards"
-            )
+            out = self.git("grep", "-l", "-E", pattern, revision, "--", "engine/cards")
         except Missing as error:
             # `git grep` exits 1 and says nothing when no file matches.
             if str(error).endswith("exit 1"):

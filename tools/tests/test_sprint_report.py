@@ -216,9 +216,7 @@ class Store(sources.Store):
         self.claude_b = claude_b
         self.refused = refused
 
-    def costs(
-        self, since: datetime, until: datetime
-    ) -> list[tuple[str, str, float]]:
+    def costs(self, since: datetime, until: datetime) -> list[tuple[str, str, float]]:
         made_up = tickets("0" * 40)
         dollars = {"Deep": 6.9, "Standard": 4.6, "Plain": 2.5}
         out: list[tuple[str, str, float]] = []
@@ -232,8 +230,7 @@ class Store(sources.Store):
         rest = 1020.0 - 61.0 - sum((cost for _, _, cost in out), 0.0)
         out += [("TSTEW", "claude-b", rest), ("TOTHER", "claude-b", 61)]
         return [
-            (f"by-{ticket[1:].lower()}", account, cost)
-            for ticket, account, cost in out
+            (f"by-{ticket[1:].lower()}", account, cost) for ticket, account, cost in out
         ]
 
     def readings(self) -> dict[str, tuple[float, datetime, datetime]]:
@@ -282,9 +279,9 @@ def gather(
         card_records=lambda names: {
             name: {
                 "faces": [{"type_line": "Creature"}],
-                "keywords": ["Morph"]
-                if SETTLED <= int(name[1:]) < SETTLED + PENDING
-                else [],
+                "keywords": (
+                    ["Morph"] if SETTLED <= int(name[1:]) < SETTLED + PENDING else []
+                ),
             }
             for name in names
         },
