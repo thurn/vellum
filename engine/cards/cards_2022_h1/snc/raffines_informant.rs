@@ -12,3 +12,27 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::RaffinesInformant
     .abilities(&[when_enters(&connives(this()))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const INFORMANT: &str = Card::RaffinesInformant;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Raffine's Informant counts a nonland shuffled into the library")
+                .interaction(&[Card::DarksteelColossus])
+                .battlefield(P0, &[Card::Plains, Card::Plains])
+                .hand(P0, &[INFORMANT, Card::DarksteelColossus])
+                .library(P0, &[Card::Island, Card::Island, Card::Island, Card::Island])
+                .actions(&[
+                    ME.casts(INFORMANT),
+                    Resolve,
+                    Resolve,
+                    ME.picks(Card::DarksteelColossus),
+                    ME.has(Zone::Graveyard, Card::DarksteelColossus, 0),
+                    ME.counters(INFORMANT, CounterKind::PlusOne, 1),
+                ]),
+        ];
+}
