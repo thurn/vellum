@@ -32,7 +32,9 @@ pub mod scenarios {
             Scenario::new("the rest end up on top when a chosen card shuffles itself back")
                 .interaction(&[Card::DarksteelColossus])
                 .battlefield(P0, &[Card::Island; 3])
-                .hand(P0, &[BAMBOOZLE])
+                // The Island gives the caster a land to play, so the game stops before the
+                // opponent draws.
+                .hand(P0, &[BAMBOOZLE, Card::Island])
                 .library(
                     P1,
                     &[
@@ -54,10 +56,8 @@ pub mod scenarios {
                     ME.picks(Card::Mountain),
                     THEM.has(Zone::Graveyard, Card::Plains, 1),
                     THEM.has(Zone::Graveyard, Card::DarksteelColossus, 0),
-                    // The game runs on to their draw step, which takes the top card.
-                    THEM.has(Zone::Hand, Card::Mountain, 1),
-                    THEM.has_cards(Zone::Library, 5),
-                    THEM.library_top(&[Card::Swamp]),
+                    THEM.has_cards(Zone::Library, 6),
+                    THEM.library_top(&[Card::Mountain, Card::Swamp]),
                 ]),
         ];
 }

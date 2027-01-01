@@ -34,7 +34,9 @@ pub mod scenarios {
             Scenario::new("the rest end up on top when the chosen card shuffles itself back")
                 .interaction(&[Card::Progenitus])
                 .battlefield(P0, &[Card::Island; 5])
-                .hand(P0, &[FATE])
+                // The Island gives the caster a land to play, so the game stops before the
+                // opponent draws.
+                .hand(P0, &[FATE, Card::Island])
                 .library(
                     P1,
                     &[
@@ -56,11 +58,8 @@ pub mod scenarios {
                     ME.picks(Card::Mountain),
                     ME.picks(Card::Swamp),
                     THEM.has(Zone::Graveyard, Card::Progenitus, 0),
-                    THEM.has(Zone::Graveyard, Card::Progenitus, 0),
-                    // The game runs on to their draw step, which takes the top card.
-                    THEM.has(Zone::Hand, Card::Forest, 1),
-                    THEM.has_cards(Zone::Library, 7),
-                    THEM.library_top(&[Card::Mountain, Card::Swamp, Card::Plains]),
+                    THEM.has_cards(Zone::Library, 8),
+                    THEM.library_top(&[Card::Forest, Card::Mountain, Card::Swamp, Card::Plains]),
                 ]),
         ];
 }
