@@ -188,33 +188,6 @@ fn a_two_seat_commander_game_skips_the_first_draw_and_has_no_free_mulligan() {
     assert_commanders_in_command_zone(&t, &s);
 }
 
-/// The steps of the first turn in which a player has priority, up to the precombat main phase,
-/// when every player keeps their hand and passes.
-fn first_turn_priority_steps(seats: usize) -> Vec<TurnStep> {
-    let (t, mut s) = commander_game(seats, 5);
-    let mut steps = Vec::new();
-    loop {
-        let d = decide(&t, &mut s);
-        if d.kind == DecisionKind::Priority {
-            steps.push(s.turn().step());
-            if s.turn().step() == TurnStep::PrecombatMain {
-                steps.dedup();
-                return steps;
-            }
-        }
-        apply(&mut s, &t, &mut Scratch::new(), &mut Replay, Choice(0));
-    }
-}
-
-/// CR 103.8a: "In a two-player game, the player who plays first skips the draw step" of their
-/// first turn, so nobody has priority in one. With more players nobody skips it (CR 103.8c).
-#[test]
-fn only_a_two_player_game_has_no_draw_step_in_its_first_turn() {
-    use TurnStep::{Draw, PrecombatMain, Upkeep};
-    assert_eq!(first_turn_priority_steps(2), [Upkeep, PrecombatMain]);
-    assert_eq!(first_turn_priority_steps(3), [Upkeep, Draw, PrecombatMain]);
-}
-
 #[test]
 fn six_seats_are_dealt_in_turn_order_and_each_draws_on_their_first_turn() {
     let (t, mut s) = commander_game(6, 2);

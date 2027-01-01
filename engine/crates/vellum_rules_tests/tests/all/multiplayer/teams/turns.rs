@@ -258,6 +258,31 @@ fn the_team_that_plays_first_skips_its_first_draw_for_both_players() {
     assert_eq!([P0, P1, P2, P3].map(|player| g.hand(player)), [0, 0, 1, 1]);
 }
 
+/// The steps of the first turn in which a player has priority, up to the precombat main phase.
+fn first_turn_priority_steps(seats: usize) -> Vec<TurnStep> {
+    let mut g = deal(Format::CONSTRUCTED, seats, 1, Seat::ALL[seats - 1]);
+    let mut steps = Vec::new();
+    while steps.last() != Some(&TurnStep::PrecombatMain) {
+        let d = g.decide();
+        if g.s.turn().number() == 1 && d.kind == DecisionKind::Priority {
+            steps.push(g.s.turn().step());
+        }
+        g.first();
+    }
+    assert_eq!(g.s.turn().starting_player(), P0);
+    steps.dedup();
+    steps
+}
+
+/// CR 103.8a: "In a two-player game, the player who plays first skips the draw step" of their
+/// first turn, so nobody has priority in one. With more players nobody skips it (CR 103.8c).
+#[test]
+fn only_a_two_player_game_has_no_draw_step_in_its_first_turn() {
+    use TurnStep::{Draw, PrecombatMain, Upkeep};
+    assert_eq!(first_turn_priority_steps(2), [Upkeep, PrecombatMain]);
+    assert_eq!(first_turn_priority_steps(3), [Upkeep, Draw, PrecombatMain]);
+}
+
 /// CR 805.5: "Teams have priority, not individual players." After either teammate acts, each team is
 /// asked from its primary player on, and once all have passed the active team has priority.
 #[test]
