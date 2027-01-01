@@ -265,7 +265,11 @@ class Exporter:
             self.resolved_spell = None
             self.assert_stack = None
             self.passed = None
+        unseen = self.passes.unseen_stacks(who, bool(p.stack))
         missed_passes = self.passes.before(who, self.waiting, bool(p.stack))
+        for _ in range(unseen):
+            self.emit(f"passPriority({self.at(p)}, {who});")
+            self.emit(f"waitStackResolved({self.at(p)}, {who});")
         for _ in missed_passes:
             self.emit(f"passPriority({self.at(p)}, {who});")
         if not p.stack:

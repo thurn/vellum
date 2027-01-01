@@ -333,6 +333,18 @@ def test_a_command_after_the_opponents_spell_passes_priority_first() -> None:
     assert lines.count(passing) == 1
 
 
+def test_a_command_waits_out_each_stack_the_opponent_emptied() -> None:
+    # Player B's ability resolves, then B's spell: A's check must not run between them.
+    passes = xmage_guards.MissedPasses()
+    passes.resolved({"playerA"}, 1)
+    passes.before("playerB", {"playerA"}, False)
+    passes.resolved({"playerA"}, 2)
+    assert passes.unseen_stacks("playerA", True) == 0
+    assert passes.unseen_stacks("playerA", False) == 1
+    passes.before("playerA", {"playerA"}, False)
+    assert passes.unseen_stacks("playerA", False) == 0
+
+
 def test_xmage_cannot_start_the_main_phase_with_a_setup_trigger_pending() -> None:
     name = "Get Lost on a creature gives two Maps; one explores a land into hand"
     entry = next(e for e in json.loads(FIXTURE.read_text()) if e["name"] == name)

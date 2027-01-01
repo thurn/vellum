@@ -173,6 +173,9 @@ def trigger_order_choice(
     if keyword and prefix == "Enlist":
         # XMage's rule for enlist's trigger says only "{this} gets +X/+0 until end of turn".
         return f"vellum-trigger\t{card}\ttext\t{{this}} gets +"
+    if keyword and prefix == "Ravenous":
+        # XMage's rule for ravenous's trigger names the condition, and no cost that was paid.
+        return f"vellum-trigger\t{card}\ttext\tWhen {{this}} enters, if X is 5 or more"
     if keyword:
         return f"vellum-trigger\t{card}\tpaid\tits {prefix.lower()} cost was paid"
     mode = "batched" if batched else "text"

@@ -588,6 +588,11 @@ def test_the_draw_of_ravenous_is_not_taken_for_a_written_trigger() -> None:
         "When this creature enters, target",
         False,
     )
+    # XMage's rule for the draw names its condition, and no cost that was paid.
+    assert (
+        trigger_order_choice("Gadget", "Ravenous", keyword=True, batched=False)
+        == "vellum-trigger\tGadget\ttext\tWhen {this} enters, if X is 5 or more"
+    )
 
 
 def test_enlist_and_a_printed_attack_trigger_are_selected_by_ability_number() -> None:
