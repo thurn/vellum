@@ -186,11 +186,11 @@ const INVESTIGATIONS: &[Scenario] = &[
             Resolve,
             SECOND.yes(),
             THIRD.yes(),
-            // The copying ability goes under the three that P0's own Clues trigger.
-            Action::order_trigger(P0, names::KAMBAL_PROFITEERING_MAYOR, 0),
-            Resolve,
-            Resolve,
-            Resolve,
+            // The three triggers of P0's own Clues go under the copying one. Forge words
+            // the copying ability differently, so the scenario names the other one.
+            Action::order_trigger(P0, names::KAMBAL_PROFITEERING_MAYOR, 1),
+            Action::order_trigger(P0, names::KAMBAL_PROFITEERING_MAYOR, 1),
+            Action::order_trigger(P0, names::KAMBAL_PROFITEERING_MAYOR, 1),
             Resolve,
             SECOND.controls(CLUE, 1),
             THIRD.controls(CLUE, 1),
