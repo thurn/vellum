@@ -26,8 +26,10 @@ WORDS = "data/client/prompt-words.json"
 HISTORY = "docs/bugs.md"
 RECORDS = "data/client/mechanics"
 MISSING = "data/client/mechanics-missing.txt"
+# `git grep -E` on macOS matches nothing with `\b`, so the separators are spelled out.
 UNCONFIRMED = (
-    rf"^// Provisional \(.*\b({provisional.ORACLE_GAP}|{provisional.NO_ORACLE})\b"
+    r"^// Provisional \(([^)]*[ ,])?"
+    rf"({provisional.ORACLE_GAP}|{provisional.NO_ORACLE})[,)]"
 )
 PROVISIONAL = r"^// Provisional \("
 START: re.Pattern[str] = re.compile(r"starting commit[^0-9a-f]*([0-9a-f]{10,40})", re.I)
