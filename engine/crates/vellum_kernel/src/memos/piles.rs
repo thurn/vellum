@@ -149,6 +149,7 @@ impl<L: Layout> State<L> {
                 | Memo::LorePutBy(_)
                 | Memo::TargetedBy(_)
                 | Memo::LoyaltyExtra(_)
+                | Memo::AlsoExertedBy(_)
                 | Memo::Solved
                 | Memo::Sector(_)
                 | Memo::Attraction(_)

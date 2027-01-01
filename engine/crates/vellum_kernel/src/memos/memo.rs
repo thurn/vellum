@@ -684,4 +684,8 @@ pub enum Memo<L: Layout = Small> {
     /// this were chosen for the abilities of the card it names, and no reader of a chosen value
     /// sees them. [Rules](super::memo_docs#shelvedunder).
     ShelvedUnder(L::Card),
+    /// This player exerted the permanent while another player's exertion, which its
+    /// [`ObjectMarks::EXERTED`] names, still waited (see CR 701.43a). One memo for each such player
+    /// ([`State::exert`]), ended in that player's next untap step ([`State::end_exertions`]).
+    AlsoExertedBy(Seat),
 }

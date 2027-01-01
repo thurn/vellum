@@ -263,6 +263,9 @@ pub struct Permanent {
     /// The seat of the player who exerted it, until that player's next untap step.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exerted_by: Option<u8>,
+    /// The seats of the other players who exerted it, likewise.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub also_exerted_by: Vec<u8>,
     /// Who knows a face-down permanent's card.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub known: Vec<u8>,
@@ -484,9 +487,8 @@ impl Checkpoint {
                 s.skip_untaps(slot, if b.skips_untap_after_next { 2 } else { 1 })
                     .map_err(full)?;
             }
-            if let Some(seat) = b.exerted_by {
-                let seat = Seat::try_new(seat).ok_or_else(|| format!("no seat {seat}"))?;
-                s.mark(slot, ObjectMarks::exerted_by(seat)).map_err(full)?;
+            for &by in b.exerted_by.iter().chain(&b.also_exerted_by) {
+                s.exert(slot, seat(by)?).map_err(full)?;
             }
             if b.face.ix().is_face_down() {
                 for p in s.seated().in_seat_order() {
@@ -827,6 +829,7 @@ fn permanent<L: Layout>(
         skips_next_untap: s.marks(slot).contains(ObjectMarks::SKIPS_NEXT_UNTAP),
         skips_untap_after_next: s.skips_untap_after_next(slot),
         exerted_by: s.marks(slot).exerter().map(Seat::get),
+        also_exerted_by: (s.later_exerters(slot).in_seat_order().map(Seat::get)).collect(),
         known: if face.ix().is_face_down() {
             knowers(s, slot)
         } else {

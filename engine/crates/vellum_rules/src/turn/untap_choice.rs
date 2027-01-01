@@ -160,7 +160,7 @@ pub(super) fn untapping<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) ->
             && (rule_change::static_untap_lock(s, t, slot)
                 || rule_change::untap_lock_apart(s, t, slot));
         let skipped = skips.contains(slot)
-            || exerted.contains(slot) && s.marks(slot).exerter().is_some_and(|by| s.is_active(by));
+            || exerted.contains(slot) && s.exerters(slot).any(|by| s.is_active(by));
         if !locked && !skipped && !rule_change::cant_untap(s, t, slot) {
             untapping.insert(slot);
         }

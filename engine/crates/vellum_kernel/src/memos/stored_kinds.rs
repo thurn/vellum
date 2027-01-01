@@ -121,6 +121,7 @@ impl<L: Layout> Memo<L> {
             | Memo::MadeExiledBy(_)
             | Memo::ExilesInsteadFor(_)
             | Memo::SpellTakenFrom(_)
+            | Memo::AlsoExertedBy(_)
             | Memo::ExileOfferedTo(_) => Kinds::CONTROLLED_BY,
             Memo::Convoked(_)
             | Memo::CrewedBy(_)

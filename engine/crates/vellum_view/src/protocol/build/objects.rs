@@ -575,6 +575,7 @@ pub(super) fn skips_next_untap<L: Layout>(
     let marked = |memo: Memo<L>| {
         matches!(memo, Memo::Marks(m)
             if m.intersects(ObjectMarks::SKIPS_NEXT_UNTAP) || m.exerter() == Some(controller))
+            || memo == Memo::AlsoExertedBy(controller)
     };
     obs.memos(slot).iter().any(marked)
 }

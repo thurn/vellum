@@ -160,6 +160,7 @@ impl<L: Layout> Memo<L> {
             | Memo::LorePutBy(_)
             | Memo::TargetedBy(_)
             | Memo::LoyaltyExtra(_)
+            | Memo::AlsoExertedBy(_)
             | Memo::Doors(_)
             | Memo::PutIntoGraveyardThisCombat
             | Memo::BlockedThisTurn
@@ -366,6 +367,7 @@ impl<L: Layout> Memo<L> {
             (Memo::LorePutBy(a), Memo::LorePutBy(b))
             | (Memo::RecentAttacks(a, _), Memo::RecentAttacks(b, _))
             | (Memo::TurnsAttacked(a, _), Memo::TurnsAttacked(b, _))
+            | (Memo::AlsoExertedBy(a), Memo::AlsoExertedBy(b))
             | (Memo::TargetedBy(a), Memo::TargetedBy(b)) => a == b,
             (Memo::ManaSpentFrom(a, _), Memo::ManaSpentFrom(b, _))
             | (Memo::Resolutions(a, _), Memo::Resolutions(b, _))
@@ -557,6 +559,7 @@ impl<L: Layout> Memo<L> {
             Memo::LorePutBy(player) => Memo::LorePutBy(player),
             Memo::TargetedBy(player) => Memo::TargetedBy(player),
             Memo::LoyaltyExtra(player) => Memo::LoyaltyExtra(player),
+            Memo::AlsoExertedBy(player) => Memo::AlsoExertedBy(player),
             Memo::CastRank(first, second) => Memo::CastRank(number(first), number(second)),
             Memo::CastOrdinal(in_turn, by_caster) => {
                 Memo::CastOrdinal(number(in_turn), number(by_caster))
@@ -711,6 +714,7 @@ impl<L: Layout> Memo<L> {
             | Memo::LorePutBy(_)
             | Memo::TargetedBy(_)
             | Memo::LoyaltyExtra(_)
+            | Memo::AlsoExertedBy(_)
             | Memo::Doors(_)
             | Memo::TributePaid
             | Memo::CastThisTurn(..)
