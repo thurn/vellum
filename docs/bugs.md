@@ -1213,9 +1213,9 @@ was not found and fixed in the same session. Newest first.
   fired on the death of the one object it watched stayed in the delayed list
   until end of turn, where it named its source and so told the two Burn Away
   cards apart. It now ends as it fires. Guard: the Burn Away card check,
-  `card-scenarios:cards_2014/ktk/burn_away`, and the test in
-  `cancel_delayed.rs` that sacrifices a watched creature for mana, which
-  expects no delayed ability to be left waiting.
+  `card-scenarios:cards_2014/ktk/burn_away`, and the test in `cancel_delayed.rs`
+  that sacrifices a watched creature for mana, which expects no delayed ability
+  to be left waiting.
 
 - A player who could change a die (Xenosquirrels) was shown the roll that a turn
   makes by itself, the one to visit Attractions, and each answer rolled that die
@@ -16300,6 +16300,7 @@ was not found and fixed in the same session. Newest first.
   `Objects::TriggeredOn`. Guard: `host_step_triggers.rs` of `vellum_cards`
   refuses a card that says "that creature", "that artifact" or "that land" there
   and reads `AttachedTo`.
+
 - **Players who investigated together created their Clues one at a time.** With
   two opponents accepting Will the Wise's offer, or two players tied under No
   Witnesses, an ability that triggers on "one or more" tokens or artifacts
@@ -16311,6 +16312,7 @@ was not found and fixed in the same session. Newest first.
   type or check refuses a `for_each_player` step around an instruction that
   players follow together, since other instructions in such a step are read one
   player at a time on purpose.
+
 - **A tempting offer counted an opponent whose action did nothing** (CR 608.2d).
   An opponent could say yes to Tempt with Immortality, return nothing because
   their creature card could not enter the battlefield, and still give the caster
