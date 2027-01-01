@@ -1,11 +1,13 @@
 """`just sprint plan`: a day of the calendar as card batches, and the tickets that work it.
 
 `plan <day>` prints the day's cards by batch and level of depth. `--batch` writes the operations
-that `ignite ticket batch` files: the day's epic and its tickets. `--start` writes the sprint's
-epic, the shared work, the scheduled steward and days 1 to 3 instead.
+that `ignite ticket batch` files: the day's epic, its tickets and its two tickets of the epic
+for shared work. `--start` writes the sprint's epic, the shared work, the scheduled steward and
+days 1 to 3 instead. `--finish` moves what is open after day 31 out of the sprint (`finish.py`).
 
-A card whose name a day epic already lists stays there, and a day with an epic takes no more
-cards, so no card is in two batches.
+Each ticket carries the time before which no worker gets it. Every command reads what is filed
+and writes only what is missing: a ticket is known by its title. A day with an epic keeps the
+cards that its epic lists, so no card is in two batches.
 """
 
 from __future__ import annotations
@@ -14,20 +16,26 @@ import argparse
 import json
 import re
 import string
+import subprocess
 import sys
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, cast
 
 from .. import bugs, card_files, card_store, paths
-from . import calendar, depth
+from . import calendar, depth, finish, opening
+from .opening import Batch
 
 Json = card_store.Json
 TEMPLATES: Path = Path(__file__).parent / "templates"
 PLAN: Path = paths.REPO / "docs" / "proven-sprint.md"
 EPIC = "Proven Sprint"
+SHARED_TITLE = f"{EPIC}: shared work"
+BATCH_HEADING: re.Pattern[str] = re.compile(
+    r"^## cards-\d+\. Batch \d+, (\w+), \d+ cards$", re.M
+)
 DAY_TITLE: re.Pattern[str] = re.compile(rf"{EPIC}, day (\d+): ")
 # The labels that keep the sprint in the cloud and on its two accounts. Tickets inherit them.
 ROUTING: tuple[str, ...] = (
@@ -45,6 +53,9 @@ KINDS: dict[str, tuple[tuple[str, ...], int]] = {
     "design": (("tier:high", "operator-tier"), 90),
     "vocabulary": (("tier:light",), 60),
     "cards": (("tier:light",), 60),
+    "oracle": (("tier:light",), 60),
+    "coverage": (("tier:light",), 60),
+    "audit": (("tier:light",), 90),
     "close": (("tier:light",), 20),
     "steward": (("tier:light",), 30),
 }
@@ -52,17 +63,60 @@ KINDS: dict[str, tuple[tuple[str, ...], int]] = {
 SHARED: tuple[tuple[str, str], ...] = (
     ("principles", "Principles"),
     ("critic", "How a design is judged"),
+    ("arena", "Arena comes first"),
+    ("verdicts", "A verdict for each interaction"),
     ("reading", "Reading a card"),
     ("bug-questions", "The question after each bug"),
 )
-# The extra run of the steward after the first night.
-MONDAY: timedelta = timedelta(hours=8)
+# The days that have no design of their own: one design of the shared work covers their
+# everyday keywords.
+EVERYDAY_DAYS: tuple[int, ...] = (1, 2)
+EVERYDAY = (
+    "defender",
+    "ascend",
+    "first strike",
+    "double strike",
+    "vigilance",
+    "menace",
+    "deathtouch",
+)
+# The days of the sprint after which depth is audited.
+AUDITS: tuple[int, ...] = (6, 13)
 
 
 @dataclass(frozen=True)
-class Batch:
-    level: str
-    cards: tuple[str, ...]
+class Times:
+    """When each kind of ticket may start, from the start of the sprint. Nothing starts before
+    it, and only the sample and the design of day 3 start before the first morning."""
+
+    start: datetime
+
+    @property
+    def review_of_the_night(self) -> datetime:
+        return self.start + timedelta(hours=8)
+
+    @property
+    def morning(self) -> datetime:
+        return self.start + timedelta(hours=10)
+
+    def day(self, number: int) -> datetime:
+        return self.start + timedelta(days=number - 1)
+
+    def design(self, number: int) -> datetime:
+        return max(self.start, self.day(number - 2))
+
+    def building(self, number: int) -> datetime:
+        """The vocabulary, the builds and the review of a day."""
+        return max(self.morning, self.day(number - 1))
+
+    def working(self, number: int) -> datetime:
+        """The cards of a day, its close, its oracle gaps and its coverage."""
+        return max(self.morning, self.day(number))
+
+    @property
+    def everyday(self) -> datetime:
+        """Thursday at 7:00 AM, when the second account starts its week."""
+        return self.start + timedelta(days=3, hours=9)
 
 
 @dataclass(frozen=True)
@@ -77,6 +131,12 @@ class Filed:
     cards: frozenset[str] = frozenset()
     # The cards that each day's epic lists, of closed days too.
     lists: dict[int, tuple[str, ...]] = field(default_factory=dict)
+    # Each ticket of the sprint by its title.
+    tickets: Mapping[str, str] = field(default_factory=dict)
+    # The design of each day's epic.
+    designs: Mapping[int, str] = field(default_factory=dict)
+    # The days whose epic is closed.
+    closed: frozenset[int] = frozenset()
 
 
 def listed_cards(design: str) -> Iterable[str]:
@@ -89,22 +149,65 @@ def listed_cards(design: str) -> Iterable[str]:
             yield line[2:]
 
 
+def filed_batches(design: str) -> list[Batch]:
+    """The batches that a day epic's design lists."""
+    parts = BATCH_HEADING.split(design)[1:]
+    return [
+        Batch(level, tuple(listed_cards(f"## cards-\n{body}")))
+        for level, body in zip(parts[::2], parts[1::2])
+    ]
+
+
 def filed(run: Callable[..., Any] = bugs.ignite_ticket) -> Filed:
     listed = run("list", "--label", "sprint:proven", "--all")
     epics = [t for t in listed if t["type"] == "epic" and t["title"] == EPIC]
     if not epics:
         return Filed()
+    tickets: dict[str, str] = {t["title"]: t["id"] for t in listed}
     days: set[int] = set()
+    closed: set[int] = set()
     cards: set[str] = set()
     lists: dict[int, tuple[str, ...]] = {}
+    designs: dict[int, str] = {}
     for ticket in run("list", "--parent", epics[0]["id"], "--all"):
-        if found := DAY_TITLE.match(ticket["title"]):
-            days.add(int(found[1]))
-            listed_there = tuple(listed_cards(run("show", ticket["id"])["design"]))
-            lists[int(found[1])] = listed_there
-            if ticket["status"] != "closed":
-                cards.update(listed_there)
-    return Filed(epics[0]["id"], frozenset(days), frozenset(cards), lists)
+        tickets[ticket["title"]] = ticket["id"]
+        found = DAY_TITLE.match(ticket["title"])
+        if found or ticket["title"] == SHARED_TITLE:
+            for child in run("list", "--parent", ticket["id"], "--all"):
+                tickets[child["title"]] = child["id"]
+        if found:
+            number = int(found[1])
+            days.add(number)
+            designs[number] = run("show", ticket["id"])["design"]
+            lists[number] = tuple(listed_cards(designs[number]))
+            if ticket["status"] == "closed":
+                closed.add(number)
+            else:
+                cards.update(lists[number])
+    return Filed(
+        epics[0]["id"],
+        frozenset(days),
+        frozenset(cards),
+        lists,
+        tickets,
+        designs,
+        frozenset(closed),
+    )
+
+
+def staging_commit() -> str:
+    """The commit of `origin/staging`, fetched now."""
+    for command in (("fetch", "origin", "staging"), ("rev-parse", "origin/staging")):
+        done = subprocess.run(
+            ["git", *command],
+            cwd=paths.REPO,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if done.returncode:
+            raise ValueError(f"git {command[0]}: {done.stderr.strip()}")
+    return done.stdout.strip()
 
 
 @dataclass(frozen=True)
@@ -117,6 +220,8 @@ class Sources:
     sprint: Path = calendar.SPRINT
     plan: Path = PLAN
     filed: Callable[[], Filed] = field(default=filed)
+    commit: Callable[[], str] = field(default=staging_commit)
+    tickets: Callable[..., Any] = field(default=bugs.ignite_ticket)
 
     def pool(self) -> depth.Pool:
         return depth.read(
@@ -177,33 +282,34 @@ def batches(
 def schedule(
     numbers: Iterable[int], sources: Sources, held: Filed
 ) -> list[tuple[calendar.Day, list[Batch]]]:
-    """The batches of these days, placed among the days that have no epic yet."""
+    """The batches of these days: those its epic lists for a day that has one, and else the
+    cards placed among the days that have none."""
     wanted = list(numbers)
-    open_days = tuple(
-        d for d in calendar.days(sources.sprint) if d.number not in held.days
-    )
-    by_number = {d.number: d for d in open_days}
-    for number in wanted:
-        if number not in by_number:
-            why = (
-                "has an epic already"
-                if number in held.days
-                else "is not in the calendar"
-            )
-            raise ValueError(f"day {number} {why}")
-    pool = sources.pool()
-    records = {
-        name: record
-        for name, record in pool.provisional().items()
-        if name not in held.cards
-    }
-    placed = calendar.placement(
-        records, open_days, pool.level, lists={}, path=sources.sprint
-    ).cards
-    sizes = calendar.batch_sizes(sources.sprint)
-    return [
-        (by_number[n], batches(by_number[n], placed[n], pool, sizes)) for n in wanted
-    ]
+    every = {d.number: d for d in calendar.days(sources.sprint)}
+    if unknown := [n for n in wanted if n not in every]:
+        raise ValueError(f"day {unknown[0]} is not in the calendar")
+    found = {n: filed_batches(held.designs[n]) for n in wanted if n in held.days}
+    if len(found) < len(wanted):
+        open_days = tuple(d for n, d in every.items() if n not in held.days)
+        pool = sources.pool()
+        records = {
+            name: record
+            for name, record in pool.provisional().items()
+            if name not in held.cards
+        }
+        placed = calendar.placement(
+            records, open_days, pool.level, lists={}, path=sources.sprint
+        ).cards
+        sizes = calendar.batch_sizes(sources.sprint)
+        first: list[Batch] = []
+        if 1 in wanted and 1 not in held.days:
+            first = opening.sample(placed, pool, sizes)
+            placed = opening.trade(placed, first, every[1].mechanics, pool)
+        for n in wanted:
+            if n not in held.days:
+                rest = batches(every[n], placed[n], pool, sizes)
+                found[n] = [*(first if n == 1 else []), *rest]
+    return [(every[n], found[n]) for n in wanted]
 
 
 def listing(day: calendar.Day, found: list[Batch]) -> str:
@@ -241,12 +347,13 @@ def deferred(until: datetime) -> Json:
 
 
 class Ops:
-    """The operations of one batch file."""
+    """The operations of one batch file: the tickets that `held` doesn't have yet."""
 
-    def __init__(self, pin: bool) -> None:
+    def __init__(self, pin: bool, held: Mapping[str, str]) -> None:
         self.ops: list[Json] = []
         self.pin = pin
         self.pinned = 0
+        self.held = held
 
     def create(
         self,
@@ -254,7 +361,10 @@ class Ops:
         parent: str | None = None,
         deps: Iterable[str] = (),
     ) -> str:
-        """Adds a ticket and returns the name later operations use for it."""
+        """Adds a ticket and returns the name later operations use for it. A ticket that is
+        filed already is not added, and its ID is returned."""
+        if (found := self.held.get(str(fields["title"]))) is not None:
+            return found
         if self.pin and fields.get("type") != "epic":
             account = ACCOUNTS[self.pinned % len(ACCOUNTS)]
             fields["labels"] = [
@@ -279,10 +389,10 @@ class Ops:
         parent: str | None,
         deps: Iterable[str] = (),
         sections: Iterable[str] = (),
-        parked: bool = False,
+        until: datetime | None = None,
         extra: Json | None = None,
     ) -> str:
-        """Adds a ticket of this kind. A `parked` one waits until the steward opens it."""
+        """Adds a ticket of this kind, which no worker gets before `until`."""
         labels, estimate = KINDS[kind]
         fields: Json = {
             "title": title,
@@ -296,10 +406,33 @@ class Ops:
                 *(f"design:{key}" for key in sections),
             ],
             "estimate_minutes": estimate,
-            **({"allocation": 0} if parked else {}),
+            **({} if until is None else deferred(until)),
             **(extra or {}),
         }
         return self.create(fields, parent, deps)
+
+
+def common(plan: Path) -> str:
+    """The design of the sprint's epic and of the epic for shared work."""
+    rules = (
+        "## common. Rules for every ticket of the sprint\n\nThe plan is "
+        "`docs/proven-sprint.md`, and the `proven` skill has the steps of each kind."
+    )
+    return "\n\n".join([rules, *shared_design(plan)])
+
+
+def shared_epic(ops: Ops, sources: Sources, parent: str) -> str:
+    return ops.create(
+        {
+            "title": SHARED_TITLE,
+            "type": "epic",
+            "priority": 2,
+            "body": "Guards over classes of bugs, oracle gaps and other work of no one day.",
+            "acceptance": "Its tickets are done.",
+            "design": common(sources.plan),
+        },
+        parent,
+    )
 
 
 def day_tickets(
@@ -307,15 +440,11 @@ def day_tickets(
     day: calendar.Day,
     found: list[Batch],
     parent: str,
+    shared: str,
     plan: Path,
-    begins: datetime | None,
+    times: Times,
 ) -> None:
-    """The day's epic and its tickets. `begins` is the start of the sprint when it is being
-    filed: what runs on the first night is then three batches of day 1, one of each level, and
-    the design of day 3, all deferred to that time; the steward opens the rest.
-    """
-    start = begins is not None
-    at_start = None if begins is None else deferred(begins)
+    """The day's epic and its tickets, and its two tickets of the epic for shared work."""
     n, family = day.number, day.family
     themes = [
         "cards with no mechanic" if theme == calendar.NONE else theme
@@ -340,38 +469,52 @@ def day_tickets(
             "type": "epic",
             "priority": 2,
             "body": f"Day {n} of the Proven Sprint: the family {family}, {count} cards.",
-            "acceptance": "Every card listed lost its provisional line, or has a repair.",
+            "acceptance": "Each card on its lists is reached (read at its level, its line "
+            "gone, and everything that is left has a ticket) or has moved to a named day. A "
+            "filed repair doesn't stand in for reading a card.",
             "design": "\n\n".join(sections),
         },
         parent,
     )
     values: Json = {"day": n, "family": family}
-    design = ops.ticket(
-        "design",
-        f"Day {n}: design {family}",
-        template("design", **values),
-        "Every mechanic of the family has a record and a level, and its builds are filed.",
-        epic,
-        sections=("principles", "critic"),
-        parked=start and n != 3,
-        extra=at_start if n == 3 else None,
-    )
-    vocabulary = ops.ticket(
-        "vocabulary",
-        f"Day {n}: one spelling for each idea of {family}",
-        template("vocabulary", **values),
-        "Each clause of the family has one spelling.",
-        epic,
-        sections=("common",),
-        parked=start,
-    )
-    opened: set[str] = set()
-    cards: list[str] = []
+    waits: list[str] = []
+    if n not in EVERYDAY_DAYS:
+        builds = deferred(times.building(n))["defer_until"]
+        waits.append(
+            ops.ticket(
+                "design",
+                f"Day {n}: design {family}",
+                template(
+                    "design",
+                    what=f"the family {family} for day {n} of the Proven Sprint",
+                    builds=builds,
+                    review=builds,
+                ),
+                "Every mechanic of the family has a record and a level, and its builds "
+                "and review are filed.",
+                epic,
+                sections=("principles", "critic", "arena", "verdicts"),
+                until=times.design(n),
+            )
+        )
+    # The cards of day 1 start at once, so no vocabulary can be ready for them.
+    vocabulary: list[str] = []
+    if n > 1:
+        vocabulary.append(
+            ops.ticket(
+                "vocabulary",
+                f"Day {n}: one spelling for each idea of {family}",
+                template("vocabulary", **values),
+                "Each clause of the family has one spelling.",
+                epic,
+                sections=("common",),
+                until=times.building(n),
+            )
+        )
+    waits += vocabulary
     for number, batch in enumerate(found, 1):
-        first_night = start and n == 1 and batch.level not in opened
-        if first_night:
-            opened.add(batch.level)
-        cards.append(
+        sampled = n == 1 and number <= len(opening.LEVELS)
+        waits.append(
             ops.ticket(
                 "cards",
                 f"Day {n}: cards {number} of {len(found)} ({batch.level})",
@@ -385,57 +528,69 @@ def day_tickets(
                 "Each card is read at its level, its line is gone, and each fault is fixed "
                 "or filed.",
                 epic,
-                # The first night has no vocabulary to wait for.
-                deps=() if first_night else (vocabulary,),
+                deps=vocabulary,
                 sections=(f"cards-{number}", "reading"),
-                parked=start and n == 1 and not first_night,
-                extra=at_start if first_night else None,
+                until=times.start if sampled else times.working(n),
             )
         )
-    ops.ticket(
+    before = len(ops.ops)
+    close = ops.ticket(
         "close",
         f"Day {n}: close",
         template("close", **values),
         "The day's numbers are recorded, and what slipped has moved to a named day.",
         epic,
-        deps=(design, vocabulary, *cards),
+        deps=waits,
         sections=("common",),
+        until=times.working(n),
     )
+    if len(ops.ops) == before:
+        # The close is filed already: it must wait for what this batch adds.
+        ops.ops += [
+            {"op": "dep_add", "id": close, "on": new}
+            for new in waits
+            if new.startswith("$")
+        ]
+    for kind, title, done in (
+        ("oracle", "oracle gaps", "The largest causes of oracle gaps are closed."),
+        ("coverage", "scenario coverage", "Cards that missed mistakes catch them."),
+    ):
+        ops.ticket(
+            kind,
+            f"Day {n}: {title}",
+            template(kind, **values),
+            f"{done} The note names the cause, the cards it freed and the count left.",
+            shared,
+            until=times.working(n),
+        )
 
 
-def sprint_tickets(ops: Ops, sources: Sources) -> str:
-    """The sprint's epic, the shared work and the steward. Returns the epic."""
-    common = (
-        "## common. Rules for every ticket of the sprint\n\nThe plan is "
-        "`docs/proven-sprint.md`, and the `proven` skill has the steps of each kind."
-    )
+def sprint_tickets(ops: Ops, sources: Sources, times: Times) -> tuple[str, str]:
+    """The sprint's epic, the shared work and the steward. Returns the two epics."""
+    body = "Settle every provisional card. The plan is `docs/proven-sprint.md`."
+    if EPIC not in ops.held:
+        body += f"\n\nStarting commit: {sources.commit()}"
     epic = ops.create(
         {
             "title": EPIC,
             "type": "epic",
             "priority": 1,
-            "body": "Settle every provisional card. The plan is `docs/proven-sprint.md`.",
-            "acceptance": "No card file has a `// Provisional` line.",
-            "design": "\n\n".join([common, *shared_design(sources.plan)]),
+            "body": body,
+            "acceptance": "Every card that had a `// Provisional` line at the starting "
+            "commit is accounted for: settled, reached with its open items by kind, or "
+            "withdrawn. Every open item has a ticket. Cards that landed with a line after "
+            "that commit are counted apart.",
+            "design": common(sources.plan),
             "labels": list(ROUTING),
         }
     )
-    ops.create(
-        {
-            "title": f"{EPIC}: shared work",
-            "type": "epic",
-            "priority": 2,
-            "body": "Guards over classes of bugs, oracle gaps and other work of no one day.",
-            "acceptance": "Its tickets are done.",
-            "design": common,
-        },
-        epic,
-    )
+    shared = shared_epic(ops, sources, epic)
     ops.ticket(
         "steward",
         f"{EPIC}: daily steward",
         template("steward", run="This is the daily run."),
-        "The day is measured, the day after next is filed and the notes are rewritten.",
+        "The day is measured, the day three days ahead is filed and the notes are "
+        "rewritten.",
         None,
         extra={
             "type": "meta",
@@ -443,7 +598,6 @@ def sprint_tickets(ops: Ops, sources: Sources) -> str:
             "labels": [*ROUTING, "sprint:steward", "tier:light"],
         },
     )
-    monday = calendar.start(sources.sprint) + MONDAY
     ops.ticket(
         "steward",
         f"{EPIC}: the steward's extra run of Monday morning",
@@ -451,11 +605,39 @@ def sprint_tickets(ops: Ops, sources: Sources) -> str:
             "steward",
             run='This is the extra run: follow "Monday, January 4, 6:00 AM" of steward.md.',
         ),
-        "The first three batches are compared, and the rest of day 1 is open.",
+        "The first batches that finished are compared with the plan.",
         epic,
-        extra=deferred(monday),
+        until=times.review_of_the_night,
     )
-    return epic
+    for days in AUDITS:
+        when = times.start + timedelta(days=days)
+        date = f"{when:%b} {when.day}"
+        ops.ticket(
+            "audit",
+            f"{EPIC}: audit of depth, {date}",
+            template("audit", date=date),
+            "100 cards were read again at Deep, and the note counts the faults found.",
+            shared,
+            until=when,
+        )
+    at = deferred(times.everyday)["defer_until"]
+    ops.ticket(
+        "design",
+        "Days 1 and 2: design the everyday keywords",
+        template(
+            "design",
+            what=f"the everyday keywords of days 1 and 2 of the Proven Sprint "
+            f"({', '.join(EVERYDAY)}), whose builds and review go under this epic",
+            builds=at,
+            review=at,
+        ),
+        "Each of the seven keywords has a record and a level, and their builds and review "
+        "are filed.",
+        shared,
+        sections=("principles", "critic", "arena", "verdicts"),
+        until=times.everyday,
+    )
+    return epic, shared
 
 
 def operations(
@@ -463,12 +645,11 @@ def operations(
 ) -> tuple[list[Json], list[str]]:
     """The batch file's operations, and the listing of each day they file."""
     held = sources.filed()
-    ops = Ops(pin)
+    ops = Ops(pin, held.tickets)
+    times = Times(calendar.start(sources.sprint))
     if start:
-        if held.epic is not None:
-            raise ValueError(f"the sprint's epic is filed already: {held.epic}")
         days = schedule((1, 2, 3), sources, held)
-        parent = sprint_tickets(ops, sources)
+        parent, shared = sprint_tickets(ops, sources, times)
     else:
         if day is None:
             raise ValueError("name a day, or give --start")
@@ -476,34 +657,43 @@ def operations(
             raise ValueError("the sprint's epic is not filed yet: file --start first")
         days = schedule((day,), sources, held)
         parent = held.epic
-    begins = calendar.start(sources.sprint) if start else None
+        shared = shared_epic(ops, sources, parent)
     for found, parts in days:
-        day_tickets(ops, found, parts, parent, sources.plan, begins)
+        if found.number not in held.closed:
+            day_tickets(ops, found, parts, parent, shared, sources.plan, times)
     return ops.ops, [listing(found, parts) for found, parts in days]
 
 
 def run(args: argparse.Namespace, sources: Sources = Sources()) -> int:
     try:
+        if args.finish:
+            if args.batch is None or args.start or args.day is not None:
+                raise ValueError("give --finish only --batch")
+            if (sprint := sources.filed().epic) is None:
+                raise ValueError("the sprint's epic is not filed")
+            ops, told = finish.operations(sprint, sources.tickets)
+            write(args.batch, ops)
+            print(told)
+            return 0
         if args.batch is None:
             if args.start or args.pin_accounts or args.day is None:
                 raise ValueError(
                     "name a day to print, or give --batch to write tickets"
                 )
-            held = sources.filed()
-            # A filed day can't be placed again, so print what would be filed next.
-            ((day, found),) = schedule((args.day,), sources, replace(held, epic=None))
+            ((day, found),) = schedule((args.day,), sources, sources.filed())
             print(listing(day, found))
             return 0
         ops, listings = operations(args.day, args.start, args.pin_accounts, sources)
     except (ValueError, bugs.TicketError) as error:
         print(f"sprint plan: {error}", file=sys.stderr)
         return 1
-    args.batch.write_text(
-        json.dumps({"ops": ops}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
-    )
+    write(args.batch, ops)
     print("\n\n".join(listings))
+    if not ops:
+        print("\nNothing is missing.")
+        return 0
     print(
-        f"\nWrote {len(ops)} tickets to {args.batch}: ignite ticket batch {args.batch}"
+        f"\nWrote {len(ops)} operations to {args.batch}: ignite ticket batch {args.batch}"
     )
     if args.start:
         print(
@@ -511,6 +701,12 @@ def run(args: argparse.Namespace, sources: Sources = Sources()) -> int:
             "this on Sunday at 8:00 PM Pacific."
         )
     return 0
+
+
+def write(batch: Path, ops: list[Json]) -> None:
+    batch.write_text(
+        json.dumps({"ops": ops}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
+    )
 
 
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -528,5 +724,10 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
         "--pin-accounts",
         action="store_true",
         help="name claude-b or claude-c on each ticket, two to one",
+    )
+    parser.add_argument(
+        "--finish",
+        action="store_true",
+        help="move what is open after day 31 to a standalone epic",
     )
     parser.set_defaults(func=run)

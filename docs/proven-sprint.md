@@ -1113,6 +1113,11 @@ second week, and thousands of parked tickets are what this plan replaces.
 - Each command can be run again after a failure: it reads what is filed and
   writes only what is missing. A change of the batch size applies to days that
   are not filed yet.
+- `--finish --batch <file>` writes the standalone epic for what is open after
+  day 31. A batch can't move a ticket into an epic that the same batch creates,
+  so the first run writes the epic, and the run after it moves the open tickets.
+  The closes and the steward stay.
+- Day 1 has no vocabulary ticket, because its cards start at once.
 - A day's design holds its own copy of the shared sections, because a `design:`
   label names a section of a ticket's immediate parent. It holds each batch's
   card list too.
@@ -1274,7 +1279,7 @@ have.
 | Starts                   | What                                                                                                                                                                                                                                                                         | Waits for                                                      | About |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ----: |
 | Sunday, 8:00 PM          | the owner reserves and paces both accounts, and files days 1 to 3                                                                                                                                                                                                            | changes 1 to 8                                                 |       |
-| Sunday, 10:00 PM         | **The sample**, 200 cards: two Deep batches of 25, one Standard of 50 and one Plain of 100. Each Deep batch has five cards with a rare mechanic, five that no oracle confirmed and five with a choice that no other card asks, taken from later days where day 1 has too few | nothing                                                        |   $20 |
+| Sunday, 10:00 PM         | **The sample**, 200 cards: two Deep batches of 25, one Standard of 50 and one Plain of 100. Each Deep batch has five cards with a rare mechanic, five that no oracle confirmed and five that ask a choice, taken from later days where day 1 has too few | nothing                                                        |   $20 |
 | Sunday, 10:00 PM         | **Design** of day 3                                                                                                                                                                                                                                                          | nothing                                                        |   $50 |
 | Monday, 6:00 AM          | the steward's extra run                                                                                                                                                                                                                                                      | nothing                                                        |       |
 | Monday, 8:00 AM          | the other 400 cards of day 1, and the vocabulary of day 2                                                                                                                                                                                                                    | nothing, unless the steward holds them back                    |   $65 |

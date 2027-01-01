@@ -21,7 +21,7 @@ Your ticket has one `sprint:` label. Read that file, and only that one.
 | `sprint:build` | [build.md](build.md) |
 | `sprint:review` | [review.md](review.md) |
 | `sprint:cards` | [cards.md](cards.md) |
-| `sprint:oracle`, `sprint:coverage`, `sprint:audit` | `oracle.md` beside this file |
+| `sprint:oracle`, `sprint:coverage`, `sprint:audit` | [oracle.md](oracle.md) |
 | `sprint:guard` | [guard.md](guard.md) |
 | `sprint:repair` | [repair.md](repair.md) |
 | `sprint:close` | [close.md](close.md) |
