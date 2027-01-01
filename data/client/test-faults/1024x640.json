@@ -1,0 +1,7 @@
+{
+  "tests": {
+    "client:teams-won-p1/opponent/1024x640": {
+      "overlap": 1
+    }
+  }
+}
