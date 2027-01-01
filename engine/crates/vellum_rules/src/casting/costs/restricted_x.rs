@@ -437,7 +437,9 @@ fn others_paying<L: Layout>(
         Spends::AnyColor | Spends::AnyType => u64::MAX,
         Spends::OwnAnyType { symbols, .. } => u64::from(symbols[color.index()]),
         Spends::Colorless => spent(ManaColor::Colorless),
-        Spends::ColorAs { from, to } if from != color && to.0 & (1 << color.index()) != 0 => spent(from),
+        Spends::ColorAs { from, to } if from != color && to.0 & (1 << color.index()) != 0 => {
+            spent(from)
+        }
         Spends::OnlyAs(only) if only != color => spent(only),
         // Which of the mana spent came from snow sources is not kept.
         Spends::AsPrinted | Spends::SnowAnyColor | Spends::ColorAs { .. } | Spends::OnlyAs(_) => 0,

@@ -38,8 +38,8 @@ was not found and fixed in the same session. Newest first.
   three black mana on an X of 3 counted 2 black mana spent on X (CR 609.4b).
   `note_counted` took the {B} symbols from the black mana spent, and the
   automatic payment asked for black by adding {B} symbols, which any mana paid
-  under the permission. The count now takes only the {B} that no other mana spent
-  could pay, and the automatic payment asks for black after applying the
+  under the permission. The count now takes only the {B} that no other mana
+  spent could pay, and the automatic payment asks for black after applying the
   permission. Guard: the permission scenarios in `x_of_two_colors.rs`; no type
   says that a colored symbol in a cost may be paid by another color.
 
