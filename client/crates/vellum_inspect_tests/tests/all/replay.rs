@@ -56,6 +56,36 @@ fn every_script_replays_to_its_view() {
     );
 }
 
+/// A fixture listed in `client_end_presses` has the inspector press a control once its replay
+/// has played every view. A press that sends a command the recording has no answer for panics,
+/// and then the fixture cannot be listed, drawn or filmed from the first seat.
+#[test]
+fn every_end_press_is_answered_by_its_recording() {
+    use app_client::driver::Page;
+    use kit_base::data::profiles::SizeClass;
+    use vellum_inspect::pages::Recorded;
+
+    let text = vellum_test_files::read_to_string("data/client/fixtures.json")
+        .expect("the fixture definitions are readable");
+    let definitions: serde_json::Value = serde_json::from_str(&text).expect("they are JSON");
+    let presses = definitions["client_end_presses"]
+        .as_object()
+        .expect("a map of end presses");
+    let failed: Vec<&String> = presses
+        .keys()
+        .filter(|name| {
+            std::panic::catch_unwind(|| {
+                Page::fixture(name, Side::YOU, SizeClass::Regular).moments();
+            })
+            .is_err()
+        })
+        .collect();
+    assert!(
+        failed.is_empty(),
+        "these end presses fail; each panic above says why: {failed:?}"
+    );
+}
+
 /// The stress board starts many flights together. The runner normally filters out
 /// their visibility faults, so compare the audits before that filter runs.
 #[test]
