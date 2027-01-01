@@ -691,7 +691,7 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
     /// How many objects `objects` are, each token of a stack counted. Read it before a move
     /// that [`Run::moved_from`] counts.
     pub(crate) fn tokens_in(&self, objects: Bitboard<L::Slot>) -> u64 {
-        self.game.state.each_token(objects).count() as u64
+        self.game.state.each_token(objects).count()
     }
 
     /// `outcome`, whose objects are those of `found` that an instruction moved, with its number
