@@ -222,12 +222,18 @@ fn a_regression_has_no_worker_when_no_provider_takes_unpinned_work() {
     // A share for a provider that no reporting machine has a CLI for starts nobody either.
     give_share(&mut conn, &["claude"]);
     let home = page(&conn, "/");
-    assert!(home.contains("No worker can take these regressions"), "{home}");
+    assert!(
+        home.contains("No worker can take these regressions"),
+        "{home}"
+    );
     assert!(!home.contains("No provider takes new work"), "{home}");
 
     give_share(&mut conn, &["codex"]);
     let home = page(&conn, "/");
-    assert!(!home.contains("No worker can take these regressions"), "{home}");
+    assert!(
+        !home.contains("No worker can take these regressions"),
+        "{home}"
+    );
 
     // A provider past its usage limit takes work again when the limit resets, so a person has
     // nothing to do.
@@ -246,7 +252,10 @@ fn a_regression_has_no_worker_when_no_provider_takes_unpinned_work() {
     )
     .unwrap();
     let home = page(&conn, "/");
-    assert!(!home.contains("No worker can take these regressions"), "{home}");
+    assert!(
+        !home.contains("No worker can take these regressions"),
+        "{home}"
+    );
     assert!(!home.contains("No provider takes new work"), "{home}");
 }
 

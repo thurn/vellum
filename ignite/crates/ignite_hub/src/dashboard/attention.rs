@@ -337,7 +337,12 @@ fn regression_items(
             } else {
                 format!("{count} checks")
             };
-            let link = c::link(&ticket_url(root, ticket), &esc(&display_id(ticket)), None, "");
+            let link = c::link(
+                &ticket_url(root, ticket),
+                &esc(&display_id(ticket)),
+                None,
+                "",
+            );
             format!("{link} ({what})")
         })
         .collect();
