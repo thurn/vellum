@@ -331,6 +331,7 @@ fn a_tap_for_each_opponent_names_the_opponent_among_several() {
     use crate::play::Play;
     use vellum_cards::names::{CRAW_WURM, NIHILOOR, ORNITHOPTER, PLAINS, SWAMP};
     use vellum_scenario::prelude::{P0, Scenario};
+    use vellum_session::prompt::ButtonId;
     use vellum_session::protocol::{Candidate, ZoneName};
 
     const SCENE: Scenario = Scenario::new("Nihiloor asks about each opponent")
@@ -352,7 +353,8 @@ fn a_tap_for_each_opponent_names_the_opponent_among_several() {
             assert_eq!(english(&prompt.subtitle), *line);
             assert_eq!(prompt.count, None);
             let creature = play.named(pick, ZoneName::Battlefield, Side::YOU)[0];
-            play.on(creature);
+            assert_eq!(play.on(creature), None);
+            assert_eq!(play.press(ButtonId::Confirm), None);
         }
     }
 }
