@@ -594,10 +594,8 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
             // A state with tokens split off a stack has mana sources of its own.
             let split = !std::ptr::eq(given, s);
             let own = split.then(|| mana::Funds::of(given, t, player));
-            let funds = match &own {
-                Some(Ok(own)) => own,
-                Some(Err(_)) => return mana::assumed_payable(),
-                None => funds,
+            let Ok(funds) = own.as_ref().map_or(Ok(funds), Result::as_ref) else {
+                return mana::assumed_payable();
             };
             let s = given;
             let payment = checks_remaining_costs.then(|| {
