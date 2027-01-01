@@ -165,7 +165,7 @@ fn twins_sacrificed_for_mana_pay_for_a_tokens_ability() {
 }
 
 /// Only Phyrexian Altar makes Chatterfang's {B} here, so one Squirrel of the stack pays it and X is
-/// at most the rest.
+/// at most the other tokens and Chatterfang, a Squirrel itself.
 #[test]
 fn squirrels_sacrificed_for_x_are_kept_back_from_the_altar() {
     let (t, _) = large_game(
@@ -202,7 +202,7 @@ fn squirrels_sacrificed_for_x_are_kept_back_from_the_altar() {
     }
     let mut x = decide(&t, &mut s);
     let last = options(&x).last().unwrap();
-    assert_eq!(last, Opt::Number(99));
+    assert_eq!(last, Opt::Number(100));
     choose(&t, &mut s, &x, |opt| opt == last);
     for _ in 0..600 {
         x = decide(&t, &mut s);
