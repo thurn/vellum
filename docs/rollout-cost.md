@@ -121,6 +121,40 @@ Three things follow:
   at the limit of 500 decisions in a turn, and 98% of those were in matchups
   with Cephalid Breakfast.
 
+### How well instructions follow time
+
+Two measurements on jarvis compare instructions with what the processor did.
+
+**From one rollout to the next, instructions follow time closely.** Over 34,500
+rollouts, each run twice, the correlation between instructions and processor
+cycles was 0.994 on a log scale. That figure flatters the count, because
+rollouts differ so much in length. Nine rollouts in ten ran between 2.6 and 4.5
+instructions a cycle, so two rollouts with the same count can differ in time by
+a factor of 1.7. Of the costliest 1% by instructions, 92% were also in the
+costliest 1% by cycles.
+
+**More than half of the processor's capacity is lost.** Apple's CPU Counters
+instrument splits that capacity into four parts. This is its result for 8,628
+rollouts, recorded twice on January 1, 2027:
+
+| Share of the processor's capacity                         | First run | Second run |
+| --------------------------------------------------------- | --------: | ---------: |
+| Useful work                                               |       45% |        46% |
+| Lost waiting for instructions to arrive                   |       27% |        27% |
+| Lost to slow execution, data cache misses included        |       19% |        19% |
+| Lost to mispredicted branches and other pipeline restarts |        8% |         8% |
+
+About three quarters of the recorded time was rollouts, mostly Legacy. The rest
+was the test program setting up positions. One matchup is left out, because its
+setup took as long as everything else together.
+
+The engine is built on the idea that a check for a rule this game doesn't use
+costs almost nothing, because the processor predicts that the check will fail.
+The 8% supports that. The 27% suggests that the code around those checks has a
+cost of its own, since it still has to be fetched. The program held 32 MB of
+code, and the fastest cores of this Mac hold 192 KB of it at a time. The
+instrument doesn't say how much of the 27% is cache misses.
+
 ## What one measurement is
 
 **A rollout as search plays it.** The benchmark calls the same function as the
@@ -189,11 +223,13 @@ of processor only. Counts from different tools or processors are never compared
 with each other, only with their own baselines. DynamoRIO and Callgrind differ
 by about 6% on the same run.
 
-**Cycles beside instructions.** The same call returns processor cycles, which
-see cache misses that instructions don't. Commander runs 2.9 instructions a
-cycle against Dandân's 3.7, so its real cost is higher than its count suggests.
-Cycle totals moved by 2.9% between the two runs, which is too noisy for the
-index, so they are printed and never judged.
+**Cycles beside instructions.** On the Macs the same call returns processor
+cycles, which see cache misses and mispredicted branches. Commander runs 2.9
+instructions a cycle against Dandân's 3.7, so its real cost is higher than its
+count suggests. Cycle totals moved by 2.9% between the two runs, which is too
+noisy for the index, so they are printed and never judged.
+[The simulation of branches and caches](#branches-and-caches) is the repeatable
+way to see those costs.
 
 ## The sample
 
@@ -372,15 +408,148 @@ old one's value. The index stays continuous and nobody gains or loses credit. A
 slower policy can't hide this way, because a policy is accepted only by a match
 at equal thinking time, which already charges for its speed.
 
+## Branches and caches
+
+An instruction count is wrong about the kind of code this engine has most of. It
+charges full price for a check that the processor predicts correctly, which
+costs almost nothing. It charges too little for one that the processor gets
+wrong: the branch counts as one instruction, but it wastes a dozen cycles or
+more, in which these rollouts would run about 40 instructions. It doesn't see
+cache misses at all.
+
+A second measurement therefore simulates the processor's branch predictor and
+its caches while a sample of the rollouts runs. The simulation is part of our
+DynamoRIO client, so it runs in containers. The same program file gives the same
+result every time, which a processor's own counters don't.
+
+### What is simulated
+
+| Part                | Model                                                                                                                  |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Conditional branch  | TAGE-SC-L, 64 KB: the predictor that branch prediction research compares new ones with                                 |
+| Indirect branch     | A stack of 32 return addresses, and a 32 KB table of targets chosen by address and recent branches                     |
+| Level 1 instruction | 32 KB, as in the containers' Xeon. Misses of a 192 KB cache, the size in the fastest cores of jarvis, are also printed |
+| Level 1 data        | 48 KB                                                                                                                  |
+| Level 2, shared     | 2 MB                                                                                                                   |
+
+It doesn't simulate how instructions overlap, prefetching, address translation
+or several threads competing for memory.
+
+Other tools were considered:
+
+| Tool                                            | Why it isn't used                                                                                                       |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Callgrind with `--branch-sim` and `--cache-sim` | Its manual says that its predictor imitates processors of about 2004, and Callgrind is already the slowest way to count |
+| DynamoRIO's own cache simulator                 | It has the caches, but its documentation describes no branch predictor                                                  |
+| gem5 and ChampSim, which simulate a whole core  | They are expected to be far too slow for a daily run. This wasn't measured                                              |
+| The processor's own counters                    | Containers don't offer them, and they change from run to run. They check the simulation instead                         |
+
+### From misses to time
+
+Each simulated rollout gets a **simulated time**, in instructions:
+
+```text
+simulated time = instructions
+               + a × mispredicted branches
+               + b × level 1 instruction misses
+               + c × level 1 data misses
+               + d × level 2 misses
+```
+
+The weights `a` to `d` say how many instructions could have run in the time that
+one miss wastes. They are fitted once to the real CPU time of several thousand
+rollouts, half of the matchups for fitting and the other half for testing, and
+they then stay fixed as part of the baseline. They are never fitted to changes
+in the engine, because about 20 changes are too few to fit four weights.
+
+The **stall factor** of a set of rollouts is their simulated time divided by
+their instructions. Each format has two: `S` for its typical rollouts and `Sₚ`
+for its tail. If the simulation passes
+[its three tests](#when-it-may-change-the-index), each cost in the index is
+multiplied by its factor, `T × S` and `P × Sₚ`, and compared with the same
+product at the baseline. The count of every rollout stays exact, and the sample
+only corrects it.
+
+### The sample and its run time
+
+- **256 rollouts per format:** the 41 that make up its costliest 1%, and 215
+  spread evenly over the rest. At most the first 100 million instructions of a
+  rollout are simulated. That makes about 65 billion instructions for the eight
+  formats, a fourteenth of the full count.
+- **Always the optimized build.** The test build has different branches and a
+  different layout, so its misses say nothing about the real program.
+- **Always in the same order.** The rollouts are divided into four fixed lists,
+  each played by its own single-threaded process with address randomization off.
+  The predictor and caches stay warm from one rollout to the next, as they do in
+  search. The result is then the same on any number of cores.
+
+`just rollout-cost --stalls` runs it on demand, and the daily run on cygnus
+includes it. Workers don't need it to land a change. The Macs don't run it.
+
+### Code layout is noise
+
+A repeatable result can still mislead. Any change to the program moves other
+code to new addresses, and two functions that didn't compete for a place in the
+cache may then start to. The simulated misses move although nobody made anything
+slower.
+
+To measure this, the same program is linked several times with its functions in
+a shuffled order. The spread of the results is the **layout noise**. A change in
+a stall factor counts only when it is larger than twice the layout noise, and
+the daily run files a ticket for one only when it is also above 2%. It files
+none until the simulation is part of the index.
+
+### What it prints
+
+The totals say whether the program got slower. These lines say where to look,
+for each format:
+
+| Line                                                          | What it suggests when it is high                                                       |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| The 15 source lines with the most mispredicted branches       | Replace the branch with a mask or a table, or handle objects of one kind together      |
+| The 15 functions with the most instruction misses             | Move rare code into a `#[cold]` function, or compile fewer copies of the same function |
+| The 15 functions with the most data misses                    | Make the state smaller, or copy it less often                                          |
+| The share of branches at places that always went the same way | Test one mask that covers many unused rules, in place of one check for each            |
+
+The last line measures the engine's main assumption directly: how many checks a
+rollout makes for rules it never uses.
+
+### When it may change the index
+
+The simulation has to pass three tests in order. Until it has passed them all,
+it is printed beside the index and changes nothing.
+
+1. **The container trial.** On matchups that weren't used for fitting, simulated
+   time must predict a rollout's real CPU time with a median error at least a
+   quarter smaller than instructions alone give, and must not do worse in any
+   format. It must simulate at least 50 million instructions a second on one
+   core, so that the sample takes no more than about six minutes on four cores.
+2. **A real chip.** On cygnus, the simulated mispredictions and level 1
+   instruction misses of one program file are compared with the processor's own
+   counters. They must put the formats in the same order and be between half and
+   twice the real numbers. On a Mac, Apple's instrument must put the formats in
+   the same order too.
+3. **Past changes.** For the changes in
+   [the comparison with past changes](#checking-the-index-against-past-changes)
+   that made the engine faster or slower, simulated time must be nearer than
+   instructions to the real change in CPU time for at least three quarters of
+   them.
+
+If it passes, it joins the index by [linking](#when-a-change-alters-play), so
+the series doesn't jump. If it fails the first test, it isn't built. If it fails
+a later one, `--stalls` stays as a tool for finding bad branches and misses, and
+the index stays a count of instructions.
+
 ## Where it runs
 
-| When                                           | What                                                   | On failure                 |
-| ---------------------------------------------- | ------------------------------------------------------ | -------------------------- |
-| Every landing that touches the engine          | The explosion test                                     | The landing is refused     |
-| Daily, on cygnus and both Macs                 | The index, on the optimized build                      | A ticket                   |
-| On demand, on any machine, `just rollout-cost` | The index for a checkout, and its change from its base | Nothing                    |
-| Weekly                                         | Real champion decisions, in seconds                    | Nothing, it is a report    |
-| On idle cores                                  | A search for new slow cards                            | A ticket for each new case |
+| When                                           | What                                                   | On failure                             |
+| ---------------------------------------------- | ------------------------------------------------------ | -------------------------------------- |
+| Every landing that touches the engine          | The explosion test                                     | The landing is refused                 |
+| Daily, on cygnus and both Macs                 | The index, on the optimized build                      | A ticket                               |
+| Daily, on cygnus                               | The simulation of branches and caches                  | A ticket, once it is part of the index |
+| On demand, on any machine, `just rollout-cost` | The index for a checkout, and its change from its base | Nothing                                |
+| Weekly                                         | Real champion decisions, in seconds                    | Nothing, it is a report                |
+| On idle cores                                  | A search for new slow cards                            | A ticket for each new case             |
 
 **The explosion test** is an ordinary Rust test that needs no release build or
 virtual machine. About 295 commits a day touch the engine, so nothing slower
@@ -441,22 +610,26 @@ index, whose sample must stay representative.
 ## Checking the index against past changes
 
 Before the index replaces the count gate, it is measured before and after about
-20 past changes, on both builds. The first two groups are changes to code that
-rollouts run:
+20 past changes, on both builds. The real CPU time of the same rollouts is
+measured too, on cygnus and on one Mac, with the old and new programs taking
+turns. The first two groups are changes to code that rollouts run:
 
 - eight that made the engine faster,
 - up to eight that made it slower, taken from the tickets the daily count filed,
   and
 - four that changed no engine code a rollout runs.
 
-| Question                        | Passes when                                                                                                                       |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Does the index notice?          | On the optimized build, each change in the first two groups moves the same-play cost of an affected format in the right direction |
-| Does it ignore the rest?        | The last four move the index by less than 0.5%, the rise that files a ticket                                                      |
-| Can workers use the test build? | For every change of 0.5% or more, the test build moves the same way, by between half and twice as much as the optimized build     |
+| Question                         | Passes when                                                                                                                           |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Does the index notice?           | On the optimized build, each change in the first two groups moves the same-play cost of an affected format in the right direction     |
+| Does the index follow real time? | For each change of 1% or more in real CPU time, the same-play cost moves the same way, by between half and twice as much              |
+| Is the simulation better?        | For at least three quarters of the changes in the first two groups, simulated time is nearer to the real change than instructions are |
+| Does it ignore the rest?         | The last four move the index by less than 0.5%, the rise that files a ticket                                                          |
+| Can workers use the test build?  | For every change of 0.5% or more, the test build moves the same way, by between half and twice as much as the optimized build         |
 
-If either of the first two fails, the index is corrected before the count gate
-is removed.
+If the index doesn't notice a change, doesn't follow real time or doesn't ignore
+the rest, it is corrected before the count gate is removed. If the simulation
+isn't better, it stays out of the index.
 
 ## What the index doesn't tell you
 
@@ -464,6 +637,12 @@ is removed.
   improvement. Only matches at equal thinking time settle that.
 - **How formats compare.** Each format is measured against its own past. The
   costs per format are printed beside the index for that question.
+- **Processors other than Intel's and AMD's.** Linux decides, and it counts and
+  simulates x86-64 code. Macs and phones run ARM code. The Macs' own counts
+  catch a change that costs something only there.
+- **Time in the operating system, and threads competing for memory.** Every
+  rollout is measured on one thread. The weekly report of real decisions
+  includes both.
 - **Memory, and speed on phones.** The allocation test and the app's own timing
   cover those.
 
@@ -473,12 +652,19 @@ The index starts with every format except cube and set draft, which need the
 program that builds their decks. The six make up 85% of the weight, and their
 weights are scaled up to fill the total. Cube and set draft are linked in later.
 
-1. **The container trial.** The first half is done: DynamoRIO runs in a Claude
+1. **The container trials.** The first is half done: DynamoRIO runs in a Claude
    Code container, at more than the 1 billion instructions a second it needed.
    What is left is to count one program file on cygnus, in two Claude Code
    containers and in a Codex Cloud container, which runs another Linux
-   distribution. The counts must agree within 0.01%. If they don't, each
+   distribution. The counts must agree within 0.01%. If they don't, the likely
+   reason is a library that picks faster code for newer processors, and each
    container counts its base commit as well as its checkout.
+   - **Against the processor.** On cygnus, DynamoRIO's count must be within 0.5%
+     of the processor's own. Someone with administrator rights has to allow that
+     first, until the next restart, with
+     `sudo sysctl kernel.perf_event_paranoid=2`.
+   - **The simulation trial** is the first test in
+     [When it may change the index](#when-it-may-change-the-index).
 2. **The index.** Add the DynamoRIO client, the sample, the positions of six
    formats and `just rollout-cost`, and record the Linux baseline and one for
    each Mac. Code goes in `engine/crates/vellum_bench/src/rollout_cost/`, and
@@ -486,20 +672,24 @@ weights are scaled up to fill the total. Cube and set draft are linked in later.
    `engine/crates/vellum_bench/rollout-cost.toml`.
 3. **The explosion test.** Add the payment search counter to `Counts` and the
    test to `vellum_bench`, with its two permanent cases.
-4. **The comparison with past changes**, which also measures how much longer the
-   test build takes to count and decides which build `just rollout-cost` uses by
-   default.
-5. **The two limits** inside rollouts, each with its guard, as separate changes:
+4. **The branch and cache simulation**, if its trial passed: the simulator in
+   the DynamoRIO client, its fitted weights, `just rollout-cost --stalls` and
+   the check against a real chip.
+5. **The comparison with past changes** and with real CPU time, which also
+   measures how much longer the test build takes to count and decides which
+   build `just rollout-cost` uses by default.
+6. **The two limits** inside rollouts, each with its guard, as separate changes:
    first the payment limit, then the work limit with its match. These are the
    first real use of the index.
-6. **The daily check.** Move the trend and ticket code from `count_trend.py` to
+7. **The daily check.** Move the trend and ticket code from `count_trend.py` to
    the new check in `ignite/checks/rest.toml`, and delete `count-gate.toml`,
    `lucca_counts`, the Lucca corpus and its two pinned tests. Update the count
    gate's rules in `AGENTS.md`, `engine/AGENTS.md`, `docs/benchmarking.md` and
    `docs/engine-architecture.md`, and the skills that mention it.
-7. **Cube and set draft**, with the program that builds their decks.
-8. **The weekly report and the search for slow cards.**
+8. **Cube and set draft**, with the program that builds their decks.
+9. **The weekly report and the search for slow cards.**
 
-Steps 3, 4 and 7 can proceed at the same time once step 2 has landed. Step 5
-needs the counter from step 3, and step 6 needs step 4. Callgrind and
-`just bench-count` stay, for profiling and small before-and-after comparisons.
+Steps 3, 4 and 8 can proceed at the same time once step 2 has landed. Step 5
+needs step 4, step 6 needs the counter from step 3, and step 7 needs step 5.
+Callgrind and `just bench-count` stay, for profiling and small before-and-after
+comparisons.
