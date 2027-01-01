@@ -9,11 +9,15 @@ use vellum_engine::{
 
 use crate::million_tokens::{choose, large_game, options, put_token_stack, total_by_name};
 
-/// A game in which the player to act has three tokens of `name` in one slot.
-fn three_of(name: &'static str) -> (GameTable, State<Large>, LargeSlot) {
+/// A game in which the player to act has `count` tokens of `name` in one slot.
+fn stack_of(name: &'static str, count: u64) -> (GameTable, State<Large>, LargeSlot) {
     let (t, mut s) = large_game(&[(1, name), (20, names::SWAMP)], &[(20, names::PLAINS)]);
-    let stack = put_token_stack(&t, &mut s, Seat::P0, name, 3);
+    let stack = put_token_stack(&t, &mut s, Seat::P0, name, count);
     (t, s, stack)
+}
+
+fn three_of(name: &'static str) -> (GameTable, State<Large>, LargeSlot) {
+    stack_of(name, 3)
 }
 
 /// Plays the first option of every decision, except that it takes an option `wanted` names, until
@@ -75,7 +79,9 @@ fn a_token_that_taps_itself_sacrifices_a_twin() {
 
 #[test]
 fn a_token_told_to_sacrifice_another_creature_takes_a_twin() {
-    let (t, mut s, _) = three_of(names::DEMONIC_TASKMASTER);
+    // With two there is nothing to choose: one trigger takes the twin, and the twin's trigger,
+    // its source gone, takes the other. With three, how many survive is the player's choice.
+    let (t, mut s, _) = stack_of(names::DEMONIC_TASKMASTER, 2);
     // Past the upkeep of its controller's next turn.
     let next_turn = s.turn().number() + 2;
     play(
@@ -88,7 +94,7 @@ fn a_token_told_to_sacrifice_another_creature_takes_a_twin() {
                 && s.stack().is_empty()
         },
     );
-    assert_eq!(total_by_name(&t, &s, names::DEMONIC_TASKMASTER), 1);
+    assert_eq!(total_by_name(&t, &s, names::DEMONIC_TASKMASTER), 0);
 }
 
 #[test]
