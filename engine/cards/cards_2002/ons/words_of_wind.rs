@@ -13,19 +13,51 @@ pub static CARD: CardDef = Printed::WordsOfWind
     .abilities(&[
         Ability::activated(Cost::mana(mana("{1}"))).effect(&replace_next_draw(
             you(),
-            &for_each_player(
-                each_player(),
-                &sequence(&[
-                    choose(
-                        that_player(),
-                        permanents_controlled_by(&that_player(), Filter::Any),
-                        Prompt::new(Purpose::Choose)
-                            .most(1)
-                            .places(Place::Hand, Place::None),
-                    ),
-                    return_to_hand(those()),
-                ]),
-            ),
+            &sequence(&[
+                Effect::Choice(ChoiceEffect::EachChoosesOwn {
+                    players: each_player(),
+                    among: Filter::Any,
+                }),
+                return_to_hand(those()),
+            ]),
         )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("all chosen permanents return at once")
+        .interaction(&[Card::ControlMagic, Card::Divination])
+        .battlefield(
+            P0,
+            &[
+                Card::WordsOfWind,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+            ],
+        )
+        .battlefield(P1, &[Card::GrizzlyBears])
+        .hand(P0, &[Card::ControlMagic, Card::Divination])
+        .library(P0, &[Card::Island, Card::Island])
+        .actions(&[
+            ME.casts(Card::ControlMagic),
+            Resolve,
+            ME.activates(Card::WordsOfWind, 0),
+            Resolve,
+            ME.casts(Card::Divination),
+            Resolve,
+            ME.picks(Card::ControlMagic),
+            ME.has(Zone::Hand, Card::ControlMagic, 1),
+            ME.has(Zone::Hand, Card::Island, 1),
+            THEM.has(Zone::Battlefield, Card::GrizzlyBears, 1),
+            THEM.has(Zone::Hand, Card::GrizzlyBears, 0),
+        ])];
+}

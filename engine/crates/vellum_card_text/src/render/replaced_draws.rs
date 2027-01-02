@@ -245,6 +245,11 @@ impl Ctx {
             Players::ThatPlayer => "they".to_owned(),
             player => self.player(player),
         };
+        if let Some(sentence) = self.own_permanent(instead) {
+            return vec![format!(
+                "the next time {who} would draw a card this turn, {sentence} instead"
+            )];
+        }
         // The player is the subject of what happens instead, and "they" from then on.
         let mut clauses: Vec<String> = (self.effect(instead).iter())
             .map(|clause| {

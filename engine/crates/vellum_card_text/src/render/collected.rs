@@ -80,7 +80,7 @@ impl Ctx {
 
     /// "Each friend creates a token that's a copy of a creature they control", "each foe returns a
     /// creature they control to its owner's hand": each chooses one, and then all are acted on.
-    fn own_permanent(&mut self, effect: &Effect) -> Option<String> {
+    pub(super) fn own_permanent(&mut self, effect: &Effect) -> Option<String> {
         let &Effect::Sequence(
             &[
                 Effect::Choice(ChoiceEffect::EachChoosesOwn { players, among }),
