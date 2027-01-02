@@ -159,6 +159,7 @@ impl<'a> Inputs<'a> {
 struct RevealedControl {
     pile_slot: Option<Rect>,
     shown: Option<u64>,
+    seats: usize,
 }
 
 /// The float's prepared keys for the desktop pill and phone pile button.
@@ -182,6 +183,7 @@ pub enum Playback<'a> {
         profile: Profile<'a>,
         tuning: Revealed,
         visible: bool,
+        font_scale: f32,
     },
 }
 
@@ -202,8 +204,9 @@ impl StateUpdate<Viewer> for Playback<'_> {
                 profile,
                 tuning,
                 visible,
+                font_scale,
             } => {
-                state.write_pill(layer, profile, tuning, visible);
+                state.write_pill(layer, profile, tuning, visible, font_scale);
             }
         }
         (false, ())
@@ -236,7 +239,8 @@ impl State {
             .any(|step| matches!(step.act, Act::Showcase { .. }));
         if reveals {
             layer.prepare(floats::REVEALED, PILL, || revealed::revealed(words));
-            self.control.get_or_insert_with(RevealedControl::default);
+            let control = self.control.get_or_insert_with(RevealedControl::default);
+            control.seats = view.players.seats.len();
             self.prepare_pile(layer, profile);
         }
     }
@@ -265,7 +269,14 @@ impl State {
     }
 
     /// Shows the prepared control while a revealed face is visible and the viewer is closed.
-    fn write_pill(&mut self, layer: &mut Layer, profile: Profile, tuning: Revealed, visible: bool) {
+    fn write_pill(
+        &mut self,
+        layer: &mut Layer,
+        profile: Profile,
+        tuning: Revealed,
+        visible: bool,
+        font_scale: f32,
+    ) {
         let Some(control) = &mut self.control else {
             return;
         };
@@ -279,7 +290,20 @@ impl State {
         if shown.is_some() {
             let point = pile.map_or_else(
                 || revealed::pill_corner(profile, tuning, layer.float_rect(floats::FRAME_RATES)),
-                |area| Vec2::new(area.x, area.y),
+                |area| {
+                    let mut y = area.y;
+                    if control.seats > 2
+                        && let Some(badges) = profile.badges(control.seats)
+                    {
+                        for (_, badge) in badges.iter().skip(1) {
+                            if kit_scene::hit::intersection(*badge, area).is_some() {
+                                let bottom = badge.y + badge.height * font_scale.max(1.0);
+                                y = y.max(bottom + kit_base::tokens::space::S);
+                            }
+                        }
+                    }
+                    Vec2::new(area.x, y)
+                },
             );
             let look = FloatLook {
                 point,

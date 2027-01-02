@@ -132,6 +132,25 @@ pub(super) fn fit(
             let behind = -library.y.signum() * camera.data.card.height * nominal;
             pile.base = camera.on_table(library) + Vec2::Y * behind;
         }
+        // On a desktop grid of three or more players, the leftmost top opponent's Attraction
+        // deck or junkyard can stand under the top-left log toggle. Move it toward their library
+        // into the third pile's column so it clears the button and the step stops beneath it.
+        if let Some(side) = side
+            && matches!(zone, ZoneName::AttractionDeck | ZoneName::Junkyard)
+            && layout.bands.is_none()
+            && layout.regions.len() > 2
+        {
+            let at = camera.to_screen(pile.base.extend(0.0));
+            let card_w = camera.data.card.width
+                * nominal
+                * camera.points_per_millimetre(pile.base.extend(0.0));
+            let card_h = camera.data.card.height
+                * nominal
+                * camera.points_per_millimetre(pile.base.extend(0.0));
+            if at.x - card_w / 2.0 < 62.0 && at.y - card_h / 2.0 < 62.0 {
+                pile.base.x = camera.on_table(layout.region(side).piles[2]).x;
+            }
+        }
         return pile;
     };
 

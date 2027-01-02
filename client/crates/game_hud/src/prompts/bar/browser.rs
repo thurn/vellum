@@ -69,8 +69,9 @@ fn clear_of_marked(prompt: &PromptView, input: &HudIn<'_>, area: Rect) -> f32 {
 pub(super) fn place(prompt: &PromptView, input: &HudIn<'_>) -> Option<Rect> {
     let mut slot = input.profile.slot(SlotName::PromptBrowser)?.rect;
     // A phone held sideways has no room under the opponent's hand, so the toggle stands left
-    // of its cards, between them and the life total.
-    if let Some(banded) = input.profile.data().table.banded
+    // of its cards, between them and the life total. The phone pager draws no opponent hand.
+    if input.pager.is_none()
+        && let Some(banded) = input.profile.data().table.banded
         && let Some(room) = banded.opponent_hand.toggle
     {
         let window = input.window;
@@ -117,13 +118,25 @@ pub(super) fn place(prompt: &PromptView, input: &HudIn<'_>) -> Option<Rect> {
         y = y.max(foot + space::S);
     }
     // The phone pager stands a shown opponent's commander beside the badges, where it reaches
-    // lower than they do, so the toggle moves below the cards it would cover.
+    // lower than they do, so the toggle moves below the cards it would cover. Once below the
+    // menu button, it slides to the window's right edge so it stays clear of the card tray.
     if input.pager.is_some()
         && let Some(scene) = input.placement_scene
     {
         for card in scene.group(Group::TheirFans) {
             if kit_scene::hit::intersection(card, Rect { y, height, ..slot }).is_some() {
                 y = card.bottom() + space::S;
+            }
+        }
+        if let Some(menu) = input.profile.slot(SlotName::Menu)
+            && y >= menu.rect.bottom() + space::S
+        {
+            slot.x = slot.x.max(menu.rect.right() - slot.width);
+            // The phone's Phase button sits directly under Menu; drop below it too so the
+            // toggle clears both the corner buttons and the card tray.
+            let phase_bottom = menu.rect.bottom() + space::S + menu.rect.height;
+            if slot.right() > menu.rect.x && y < phase_bottom + space::S {
+                y = phase_bottom + space::S;
             }
         }
     }

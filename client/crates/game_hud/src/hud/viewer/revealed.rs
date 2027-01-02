@@ -91,7 +91,20 @@ pub fn pill_corner(profile: Profile, tuning: Revealed, monitor: Option<Rect>) ->
         .slot(SlotName::LogToggle)
         .map_or(0.0, |slot| slot.rect.y + size::ICON_BUTTON + space::S);
     let monitor_bottom = monitor.map_or(0.0, |r| r.bottom() + space::S);
-    Vec2::new(corner.x, corner.y.max(log_bottom).max(monitor_bottom))
+    // On a desktop grid of three or more players, the leftmost opponent's step stops sit under
+    // the top-left corner where the pill appears.
+    let steps_bottom =
+        crate::hud::steps::bounds(vellum_protocol::protocol::Side::OPPONENT, profile)
+            .filter(|stops| corner.x < stops.right() && stops.x < corner.x + 240.0)
+            .map_or(0.0, |stops| stops.bottom() + space::S);
+    Vec2::new(
+        corner.x,
+        corner
+            .y
+            .max(log_bottom)
+            .max(monitor_bottom)
+            .max(steps_bottom),
+    )
 }
 
 /// The side of the cross's glyph, in whole points: the size the icon atlas holds the cross at,

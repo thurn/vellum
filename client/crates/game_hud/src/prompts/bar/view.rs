@@ -158,7 +158,12 @@ fn action_dock(
         // it does not wrap to a height that covers the permanents above the dock.
         let long = super::question::is_long_question(title_length, input.font_scale);
         if fitted_dock || long {
-            question_title(asks, long, input)
+            let mut title = question_title(asks, long, input);
+            if controls.is_some() {
+                title.style.width = None;
+                title.style.margin[3] = 0.0;
+            }
+            title
         } else {
             text(asks)
                 .style(type_style::TITLE)

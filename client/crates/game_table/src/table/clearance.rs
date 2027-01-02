@@ -255,8 +255,18 @@ fn clear_of_life(
     if row == RowName::Lands {
         let [a, b] = table_x(life.x - half_width - layout.life_clearance);
         let end = area.right.min(a.min(b));
-        fits = end >= area.left + camera.data.card.height;
-        area.right = end.max(area.left + camera.data.card.height);
+        let least = if banded {
+            camera.data.card.width * card_scale
+        } else {
+            camera.data.card.height
+        };
+        fits = end >= area.left + least;
+        if banded && !fits {
+            area.left = (end - least).min(area.left);
+            area.right = end;
+        } else {
+            area.right = end.max(area.left + least);
+        }
     } else {
         let [a, b] = table_x(life.x + half_width + layout.life_clearance);
         let start = area.left.max(a.max(b));

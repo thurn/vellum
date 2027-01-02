@@ -68,6 +68,24 @@ fn opponent_badge(input: &HudIn<'_>, side: Side, mut area: Rect, along: usize) -
         let library = input.profile.library(side)?;
         area.x = (library.centre().x - area.width / 2.0).max(input.window.safe_area.left);
         area.y = library.bottom() + space::S + (along - fits) as f32 * (area.height + space::S);
+        // On a phone held sideways, the opponent's hand starts just below their library.
+        // Push the stacked badge below the hand band so it clears hand cards even before
+        // their frame pose enters `placement_scene`.
+        if input
+            .profile
+            .data()
+            .table
+            .banded
+            .is_some_and(|banded| banded.opponent_hand.toggle.is_some())
+        {
+            area.y = area.y.max(library.bottom() + library.height + space::S);
+        } else if let Some(scene) = input.placement_scene {
+            for card in scene.group(crate::hud::placement_scene::Group::TheirFans) {
+                if kit_scene::hit::intersection(card, area).is_some() {
+                    area.y = card.bottom() + space::S;
+                }
+            }
+        }
     }
     Some(area)
 }

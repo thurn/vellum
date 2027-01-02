@@ -122,12 +122,9 @@ pub(super) fn show(
     let left_half = inspected.x < half_width;
     let inward = if left_half { 0.0 } else { 1.0 };
     let mut tip = if let PermissionTip::TransformsInto(face) = permission {
+        let inspector = profile.data().table.inspector?;
         let name = object.and_then(|object| object.other_face.as_deref());
-        let face_width = profile
-            .data()
-            .table
-            .inspector
-            .map_or(0.0, |data| data.readable_face);
+        let face_width = inspector.readable_face;
         super::other::panel(
             super::other::back(name.unwrap_or_default(), face),
             (face_width + 2.0 * space::S, space::S, face_width),

@@ -499,6 +499,7 @@ impl Client {
             profile: self.show.table().profile(),
             tuning: self.show.table().data().revealed,
             visible: visible && holds,
+            font_scale: self.settings.font_scale.factor(),
         });
     }
 
