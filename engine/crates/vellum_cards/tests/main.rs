@@ -61,6 +61,7 @@ mod stacked_counts;
 mod stacked_payers;
 mod stacked_recipients;
 mod stacked_sagas;
+mod stacked_triggers;
 mod starting_life;
 mod taps_beside_mana;
 mod target_order;

@@ -140,6 +140,14 @@ pub(super) fn try_resolve<L: Layout>(
     {
         return Ok(BatchOutcome::PeelOne);
     }
+    // see CR 603.4: a batched trigger whose intervening "if" condition can be invalidated by
+    // resolving one copy must check the condition again for each copy.
+    if let Some(cond) = ability.condition()
+        && !ability.condition_settled_at_trigger()
+        && !condition_is_invariant(s, t, &entry, cond, effect)
+    {
+        return Ok(BatchOutcome::PeelOne);
+    }
 
     // 1. Per-member self-mutating triggers (e.g., Prowess on stacked Monk tokens).
     if !may_ask

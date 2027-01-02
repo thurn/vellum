@@ -17103,3 +17103,23 @@ was not found and fixed in the same session. Newest first.
   `for_each_object_repeats_for_each_token_of_a_destroyed_stack` in
   `stack_departures.rs`, plus paired games (`just card pairs`) and the removal
   of the eight agreeing cards from `data/token-stack-differences.txt`.
+- **A batched triggered ability skipped its intervening "if" check on later
+  copies** (CR 603.4). With three Spirit Mirror, Demonic Rising or Ophiomancer
+  tokens in one stack, all three resolved as one batch and created three tokens
+  instead of stopping after the first made the intervening "if" false.
+  `try_resolve` in `stack/batch/mod.rs` checked `condition_fails` once before
+  calling `resolve_linear`, without checking whether the body could invalidate
+  `ability.condition()`. It now returns `BatchOutcome::PeelOne` when
+  `ability.condition()` is not settled at trigger time and
+  `condition_is_invariant` is false. Guard: `stacked_triggers.rs`, paired games
+  (`just card pairs`), and removing those cards from
+  `data/token-stack-differences.txt`.
+
+- **Visiting a stack of identical Attractions counted only one visit** (CR
+  701.52a). With three Storybook Ride tokens in one slot, visiting them
+  incremented `Count::AttractionsVisited` by 1 instead of 3, so each visit
+  exiled fewer cards than when the tokens occupied separate slots. `visit` in
+  `zones/attractions.rs` now adds `s.multiplicity(object.slot)` via
+  `State::count_by` when `s.note_visited` records a new visit for the stack.
+  Guard: paired games (`just card pairs`) and removing Storybook Ride from
+  `data/token-stack-differences.txt`.
