@@ -96,6 +96,14 @@ static BLUE_RED: CardDef = vellum_card::definition::card(
         ..SPELL
     }],
 );
+/// {3}
+static THREE: CardDef = vellum_card::definition::card(
+    "Test Three",
+    &[Face {
+        cost: cost("{3}"),
+        ..SPELL
+    }],
+);
 /// {G}, "As an additional cost to cast this spell, pay 3 life."
 static BARGAIN: CardDef = vellum_card::definition::card(
     "Test Bargain",
@@ -118,6 +126,7 @@ fn game(payment: Payment) -> Game {
         &PRISM,
         &THREE_COLORS,
         &BLUE_RED,
+        &THREE,
         &BARGAIN,
     ]);
     let deck = &[
@@ -131,6 +140,7 @@ fn game(payment: Payment) -> Game {
         (4, PRISM.name),
         (4, THREE_COLORS.name),
         (4, BLUE_RED.name),
+        (4, THREE.name),
         (4, BARGAIN.name),
     ];
     Game::with(
@@ -321,6 +331,29 @@ fn a_payment_spends_life_last() {
     }
     assert_eq!(g.s.object(spell).zone(), Zone::Stack);
     assert_eq!(g.s.player(g.me).life(), life - 1);
+}
+
+/// Where lands pay for only part of a cost and an unlimited life-only mana ability pays the rest,
+/// each plan taps the lands first instead of activating the life ability for the whole cost.
+#[test]
+fn lands_pay_before_unlimited_life_ability() {
+    for payment in [Payment::KeepMostPayable, Payment::Greedy] {
+        let mut g = game(payment);
+        permanents(&mut g, OGRE.name, 1);
+        let lands = permanents(&mut g, LAND.name, 2);
+        let spell = g.give(g.me, THREE.name, Zone::Hand);
+        g.s.board().set_life(g.me, 9);
+        g.pick(cast(spell));
+        while g.current().prompt.purpose == Purpose::Mana {
+            g.choose(crate::facade::Choice(0));
+        }
+        assert_eq!(g.s.object(spell).zone(), Zone::Stack, "{payment:?}");
+        assert!(
+            lands.iter().all(|&land| g.s.object(land).is_tapped()),
+            "{payment:?}"
+        );
+        assert_eq!(g.s.player(g.me).life(), 6, "{payment:?}");
+    }
 }
 
 /// A human's payment weighs every plan by what it leaves for the rest of the turn. Two unlimited

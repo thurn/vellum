@@ -100,6 +100,13 @@ pub(super) fn push_repeated<L: Layout>(
         .map(RichActivation::total_mana)
         .max()
         .unwrap_or(0);
+    // However much life there is, a plan chooses how often to activate an unlimited ability whose
+    // cost is life alone: activating all of it up front would leave lands untapped.
+    let bound = unlimited
+        && !activations.is_empty()
+        && activations
+            .iter()
+            .all(|a| a.price.is_zero() && a.toll.life != 0 && a.toll.energy == 0);
     extras.push(Extra {
         members: Bitboard::single(slot),
         count,
@@ -110,7 +117,7 @@ pub(super) fn push_repeated<L: Layout>(
         activations,
         repeats: true,
         unlimited,
-        bound: false,
+        bound,
         ordered: false,
     });
     Ok(())
