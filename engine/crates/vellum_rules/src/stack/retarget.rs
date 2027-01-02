@@ -343,7 +343,7 @@ fn choose_new_targets<L: Layout>(
             continue;
         }
         let target = game.state.stack()[place].targets.as_slice()[at.index()];
-        let kept = keep.then(|| option_of(target));
+        let kept = keep.then(|| option_of(game.state, target));
         let before = game.state.stack_places();
         let new = choose_target(
             game,
@@ -395,7 +395,7 @@ fn change_one_to<L: Layout>(
             .is_some_and(|set| set.objects.contains(slot));
         if can {
             may_change.push(at)?;
-            current_insert(&mut current, target);
+            current_insert(game.state, &mut current, target);
         }
     }
     let at = match may_change.len() {
@@ -413,7 +413,7 @@ fn change_one_to<L: Layout>(
             *may_change
                 .as_slice()
                 .iter()
-                .find(|at| option_of(targets[at.index()]) == picked)
+                .find(|at| option_of(game.state, targets[at.index()]) == picked)
                 .expect("the target picked")
         }
     };
@@ -432,11 +432,12 @@ fn change_one_to<L: Layout>(
 
 /// Whether `targets` has at least one entry and every entry names the same target.
 fn all_same_target<L: Layout>(targets: &[Target<L>]) -> bool {
-    let Some(first) = targets.first() else {
+    let key = |t: Target<L>| (t.as_object(), t.as_player(), t.as_ability());
+    let Some(&first) = targets.first() else {
         return false;
     };
-    let first = option_of(*first);
-    targets[1..].iter().all(|t| option_of(*t) == first)
+    let first = key(first);
+    targets[1..].iter().all(|&t| key(t) == first)
 }
 
 /// "Change the target of [spell] to [object]" ([CR 115.7a]): every target changes to `to`, or
@@ -483,8 +484,8 @@ fn change_all_to<L: Layout>(
 }
 
 /// Adds `target` to `set`, as the option that names it.
-fn current_insert<L: Layout>(set: &mut TargetSet<L>, target: Target<L>) {
-    let option = option_of(target);
+fn current_insert<L: Layout>(s: &State<L>, set: &mut TargetSet<L>, target: Target<L>) {
+    let option = option_of(s, target);
     if let Opt::Object(slot) = option {
         set.objects.insert(slot);
     } else if let Opt::Player(player) = option {

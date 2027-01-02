@@ -173,10 +173,14 @@ pub(in crate::stack) fn part_one_token<L: Layout>(
         && ability.names_triggered_on()
     {
         let tokens = s.multiplicity(stack.slot);
-        let copies = (batch.count() / tokens).max(1);
-        s.part_stack_entry(top_place(s), copies)?;
         let one = split_off(s, t, sink, stack)?;
-        s.name_token_at(top_place(s), None, Some(one));
+        // The split gave the token its share of each batch with at least `tokens` copies, the top
+        // of the stack first. Any smaller top entry still belongs to the stack and takes this one.
+        if top(s).is_some_and(|(_, object, _)| object != Some(one)) {
+            let copies = (batch.count() / tokens).max(1);
+            s.part_stack_entry(top_place(s), copies)?;
+            s.name_token_at(top_place(s), None, Some(one));
+        }
         name_in_others(s, t, stack, one, tokens)?;
     }
     Ok(())
@@ -223,12 +227,25 @@ fn name_in_others<L: Layout>(
             continue;
         }
         seen.push((of, info));
-        // One token's triggers may stand in several entries.
-        let copies: u64 = (0..=place)
-            .filter(|&below| about(s, below) == Some((of, info)))
-            .map(|below| s.stack()[below].batch.count())
-            .sum();
-        let mut share = (copies / tokens).max(1);
+        // One token's triggers may stand in several entries, and `split_off` may already have
+        // given `one` its share from any entry with at least `tokens` copies.
+        let mut for_one = info;
+        for_one.object = Some(one);
+        let count_for = |wanted| -> u64 {
+            (0..top_place(s))
+                .filter(|&below| {
+                    matches!(
+                        s.stack()[below].item,
+                        StackItem::Triggered { of: o, info: i } if o == of && i == wanted
+                    )
+                })
+                .map(|below| s.stack()[below].batch.count())
+                .sum()
+        };
+        let remaining = count_for(info);
+        let already = count_for(for_one);
+        let desired = ((remaining + already) / tokens).max(1);
+        let mut share = desired.saturating_sub(already);
         for below in (0..=place).rev() {
             if share > 0 && about(s, below) == Some((of, info)) {
                 let take = s.stack()[below].batch.count().min(share);

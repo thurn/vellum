@@ -6,6 +6,33 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **`part_one_token` double-shared per-token triggers after `State::share_triggers`
+  had already shared them** (CR 603.2c). After `State::share_triggers` began
+  sharing triggers with `info.object == Some(from)` and `count >= tokens`,
+  `part_one_token` in `vellum_rules/src/stack/batch/members.rs` still parted the
+  top entry before calling `split_off` and then ran `name_in_others` without
+  accounting for copies `split_off` had already assigned to the split token. With
+  two permanents triggering once per damaged token of a three-token stack, the
+  first token received two copies of the second permanent's trigger and the last
+  token received none (`[7, 5, 3]` instead of `[5, 5, 5]`). `part_one_token` now
+  calls `split_off` first, parts the top entry only if `split_off` did not
+  already assign it to the split token, and `name_in_others` subtracts copies
+  already assigned to the split token. Guard:
+  `two_such_abilities_are_about_the_same_token_each_time` in
+  `engine/crates/vellum_rules_tests/tests/all/batched_triggers/exact_to_each.rs`.
+
+- **Retargeting a copy or spell with a stale object target reused its freed slot
+  as the kept option** (CR 707.10c, CR 115.7d). `option_of` in
+  `vellum_rules/src/objects/copy.rs` converted `Target::Object(r)` to
+  `Opt::Object(r.slot)` without checking `State::is_current(r)`. When an epic
+  copy of `Undying Flames` chose new targets after its original token target had
+  died and been freed, a new object allocated into the same slot (such as the
+  spell copy in `Zone::Nowhere` or a legal creature) either appeared as a
+  spurious target option or collided with and hid the legal new target.
+  `option_of` now takes `&State<L>` and returns `Opt::Done` for non-current
+  object references, matching departed stack abilities, and `all_same_target`
+  compares target identities directly. Guard: `card-scenarios:cards_2005/sok/undying_flames`.
+
 - **A token or copy with defined power or toughness above 127 was clamped to
   127** (CR 111.3, CR 707.2). `Addition::defined` biased its value by a fixed
   127 into `card: C` and clamped to `-127..=127`, `Copiable::excepted_pt` and
