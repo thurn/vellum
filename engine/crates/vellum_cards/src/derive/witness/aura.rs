@@ -42,7 +42,10 @@ pub(in crate::derive) fn requires_aura(filter: Filter) -> bool {
 pub(in crate::derive) fn requires_aura_on(filter: Filter, seat: Seat) -> bool {
     match filter {
         Filter::SubtypeWord(word) => word.read(&Words::NONE) == Subtype::Aura,
-        Filter::All(parts) => parts.iter().copied().any(|part| requires_aura_on(part, seat)),
+        Filter::All(parts) => parts
+            .iter()
+            .copied()
+            .any(|part| requires_aura_on(part, seat)),
         Filter::AnyOf(parts) => {
             let mut possible = parts
                 .iter()
