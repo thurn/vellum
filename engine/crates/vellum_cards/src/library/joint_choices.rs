@@ -194,11 +194,8 @@ const MEDDLING: &[Scenario] = &[
         ]),
 ];
 
-const OFFERINGS: &[Scenario] =
-    &[
-        Scenario::new(
-            "Intellectual Offering lets a different opponent untap than the one who drew",
-        )
+const OFFERINGS: &[Scenario] = &[
+    Scenario::new("Intellectual Offering lets a different opponent untap than the one who drew")
         .seats(3)
         .battlefield(P0, &[names::ISLAND; 5])
         .permanents(P1, &[Permanent::new(THOPTER).tapped()])
@@ -218,7 +215,26 @@ const OFFERINGS: &[Scenario] =
             THEM.tapped(THOPTER, 1),
             THIRD.tapped(THOPTER, 0),
         ]),
-    ];
+    Scenario::new("Intellectual Offering alternates draws in a shared deck")
+        .battlefield(P0, &[names::ISLAND; 5])
+        .hand(P0, &[OFFERING])
+        .shared_library(&[
+            FOREST,
+            names::SWAMP,
+            FOREST,
+            names::SWAMP,
+            FOREST,
+            names::SWAMP,
+        ])
+        .actions(&[
+            ME.casts(OFFERING),
+            Resolve,
+            ME.has(Zone::Hand, FOREST, 3),
+            ME.has(Zone::Hand, names::SWAMP, 0),
+            THEM.has(Zone::Hand, names::SWAMP, 3),
+            THEM.has(Zone::Hand, FOREST, 0),
+        ]),
+];
 
 const SEARCHING: &[Scenario] =
     &[
