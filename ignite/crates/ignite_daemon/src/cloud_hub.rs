@@ -456,8 +456,9 @@ impl CloudHub {
             };
             let bytes = crate::hubclient::listing_parts::unpack_zstd(bytes, path)
                 .map_err(|e| ureq::Error::Io(std::io::Error::other(e.to_string())))?;
-            let text = String::from_utf8(bytes)
-                .map_err(|e| ureq::Error::Io(std::io::Error::new(std::io::ErrorKind::InvalidData, e)))?;
+            let text = String::from_utf8(bytes).map_err(|e| {
+                ureq::Error::Io(std::io::Error::new(std::io::ErrorKind::InvalidData, e))
+            })?;
             Ok(Sent::Answered { status, text })
         });
         answered.unwrap_or_else(|error| Sent::Lost(format!("{url}: {error}")))

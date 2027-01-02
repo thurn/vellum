@@ -534,7 +534,10 @@ pub(crate) fn read_stats(
     // January 2, 2027 reading 1,633,823 `script` checks (372 MB) over Tailscale took multivac
     // 958 to 1,045 s and 188,005 `oracle` checks (42 MB) took 127 s, stalling sweeps until the
     // next train cut. Older hubs ignore `zstd=1` and return plain JSON.
-    let mut path = format!("/checks/stats?family={}&limit={limit}&zstd=1", encoded(family));
+    let mut path = format!(
+        "/checks/stats?family={}&limit={limit}&zstd=1",
+        encoded(family)
+    );
     for area in areas {
         path.push_str("&area=");
         path.push_str(&encoded(area));
