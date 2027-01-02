@@ -38,8 +38,16 @@ pub(super) fn stats(
                 .map_err(|e| store_failure(&e))
         });
     }
+    let zstd = param("zstd") == Some("1");
+    let pack = |response| {
+        if zstd {
+            super::listings::compressed(response)
+        } else {
+            response
+        }
+    };
     if param("not_on") == Some("1") {
-        return not_on(conn, family, param("after").unwrap_or(""));
+        return not_on(conn, family, param("after").unwrap_or("")).map(pack);
     }
     if param("stage_history") == Some("1") {
         let signals = ignite_store::hub::check_run_days::stage_history(conn, family, now)
@@ -77,7 +85,7 @@ pub(super) fn stats(
         }
         .map_err(|e| store_failure(&e))?;
         fill(&mut reply.checks)?;
-        return Ok(Response::json(200, &serde_json::json!(reply)));
+        return Ok(pack(Response::json(200, &serde_json::json!(reply))));
     };
     let requested = requested
         .parse()
@@ -97,6 +105,7 @@ pub(super) fn stats(
         fill(&mut page.reply.checks)?;
         Ok(page)
     })
+    .map(pack)
 }
 
 /// The checks of `family` that are not switched on, in the reply a hub without this parameter

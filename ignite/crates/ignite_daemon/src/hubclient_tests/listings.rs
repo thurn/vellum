@@ -501,3 +501,70 @@ fn cloud_gate_history_batches_cost_rows_and_follows_changed_cursors() {
             .all(|request| request.authorization.as_deref() == Some("Bearer igcw_00ff"))
     );
 }
+
+#[test]
+fn check_history_asks_for_zstd_and_decodes_compressed_and_plain_pages() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    use crate::checks::sources::{CheckHistory as _, HubHistory};
+    use crate::cloud_hub::CloudHistory;
+
+    let compress = Arc::new(AtomicBool::new(true));
+    let compress_flag = Arc::clone(&compress);
+    let server = Arc::new(tiny_http::Server::http("127.0.0.1:0").unwrap());
+    let port = server.server_addr().to_ip().unwrap().port();
+    let thread_server = Arc::clone(&server);
+    let thread = std::thread::spawn(move || {
+        for request in thread_server.incoming_requests() {
+            assert_eq!(request.method().as_str(), "GET");
+            assert!(
+                request.url().contains("&zstd=1"),
+                "expected zstd=1 in {}",
+                request.url()
+            );
+            let body = serde_json::json!({
+                "family": "unit",
+                "family_rate": 0.0,
+                "checks": [{
+                    "check": "unit:a",
+                    "family": "unit",
+                    "state": "on",
+                    "areas": [],
+                    "median_cost": 1.0,
+                    "unit": "billions"
+                }],
+                "next_after": null
+            })
+            .to_string()
+            .into_bytes();
+            let payload = if compress_flag.load(Ordering::SeqCst) {
+                zstd::encode_all(body.as_slice(), 1).unwrap()
+            } else {
+                body
+            };
+            let _ = request.respond(tiny_http::Response::from_data(payload).with_status_code(200));
+        }
+    });
+
+    let direct = HubHistory {
+        base: format!("http://127.0.0.1:{port}"),
+        token: "t".into(),
+    };
+    let packed = direct.stats_in_day("unit", &[], 20820, None).unwrap();
+    assert_eq!(packed.checks.len(), 1);
+
+    let cloud = CloudHistory(Arc::new(crate::cloud::tests::cloud_hub(port)));
+    let cloud_packed = cloud.stats_in("unit", &[]).unwrap();
+    assert_eq!(cloud_packed.checks.len(), 1);
+
+    // Older hubs ignore `zstd=1` and answer in plain JSON.
+    compress.store(false, Ordering::SeqCst);
+    assert_eq!(
+        direct.stats_in_day("unit", &[], 20820, None).unwrap(),
+        packed
+    );
+    assert_eq!(cloud.stats_in("unit", &[]).unwrap(), cloud_packed);
+
+    server.unblock();
+    thread.join().unwrap();
+}

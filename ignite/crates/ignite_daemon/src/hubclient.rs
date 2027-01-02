@@ -44,7 +44,7 @@ mod cloud;
 mod delegate;
 mod dispatch;
 mod failure_log;
-mod listing_parts;
+pub(crate) mod listing_parts;
 mod response;
 pub(crate) mod retry;
 mod ticket_query;

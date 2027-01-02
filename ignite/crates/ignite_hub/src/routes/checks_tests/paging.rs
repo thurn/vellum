@@ -232,3 +232,35 @@ fn a_gate_without_area_counts_batches_two_cost_pages_under_the_same_byte_limit()
     assert_eq!(by_area.reply.checks.len(), CHECK_STATS_PAGE_SIZE);
     assert!(by_area.next_after.is_some());
 }
+
+#[test]
+fn stats_pages_compress_with_zstd_when_asked() {
+    let hub = TestHub::start("stats-zstd");
+    hub.conn
+        .lock()
+        .unwrap()
+        .execute(
+            "INSERT INTO checks (name, family, kind, check_group)
+             VALUES ('unit:a', 'unit', 'regression', 'g'),
+                    ('unit:b', 'unit', 'regression', 'g')",
+            [],
+        )
+        .unwrap();
+    let conn = hub.conn.lock().unwrap();
+    let now = Timestamp::EPOCH;
+    let plain_query = vec![
+        ("family".to_owned(), "unit".to_owned()),
+        ("limit".to_owned(), "10".to_owned()),
+    ];
+    let plain = crate::routes::check_page::stats(&conn, &plain_query, now).unwrap();
+    assert_eq!(plain.status, 200);
+    assert_eq!(plain.content_type, "application/json");
+
+    let mut zstd_query = plain_query;
+    zstd_query.push(("zstd".to_owned(), "1".to_owned()));
+    let packed = crate::routes::check_page::stats(&conn, &zstd_query, now).unwrap();
+    assert_eq!(packed.status, 200);
+    assert_eq!(packed.content_type, "application/zstd");
+    let decoded = zstd::decode_all(packed.body.as_slice()).unwrap();
+    assert_eq!(decoded, plain.body);
+}

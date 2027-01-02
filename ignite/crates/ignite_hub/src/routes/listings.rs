@@ -81,7 +81,7 @@ pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Optio
 const REPLY_LEVEL: i32 = 1;
 
 /// `reply` as one zstd frame, or as it is if it cannot be compressed.
-fn compressed(mut reply: Response) -> Response {
+pub(super) fn compressed(mut reply: Response) -> Response {
     if let Ok(frame) = zstd::encode_all(reply.body.as_slice(), REPLY_LEVEL) {
         reply.body = frame;
         reply.content_type = "application/zstd";

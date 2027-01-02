@@ -125,6 +125,15 @@ fn split(text: &str, size: usize) -> Vec<&str> {
 /// The first bytes of every zstd frame. JSON never begins with them.
 const ZSTD_MAGIC: [u8; 4] = [0x28, 0xb5, 0x2f, 0xfd];
 
+/// Decompresses `bytes` if they begin with a zstd frame, or returns them as they are.
+pub(crate) fn unpack_zstd(bytes: Vec<u8>, label: &str) -> Result<Vec<u8>> {
+    if bytes.starts_with(&ZSTD_MAGIC) {
+        zstd::decode_all(bytes.as_slice()).map_err(|e| Error::Unreachable(format!("{label}: {e}")))
+    } else {
+        Ok(bytes)
+    }
+}
+
 impl HubClient {
     /// The listings the hub holds for `keys`, with a listing stored in parts still a head.
     ///
@@ -143,11 +152,7 @@ impl HubClient {
         // make all of the requested listings appear missing during tip verification.
         let path = "/listings/lookup";
         let answer = self.post_raw(path, &request, Some(MAX_BODY_BYTES))?;
-        let mut body = self.ok(path, answer)?.body;
-        if body.starts_with(&ZSTD_MAGIC) {
-            body = zstd::decode_all(body.as_slice())
-                .map_err(|e| Error::Unreachable(format!("{path}: {e}")))?;
-        }
+        let body = unpack_zstd(self.ok(path, answer)?.body, path)?;
         let reply: ListingReply = decode(path, &body)?;
         Ok(reply.listings)
     }

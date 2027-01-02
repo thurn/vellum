@@ -530,7 +530,11 @@ pub(crate) fn read_stats(
     } else {
         CHECK_STATS_PAGE_SIZE
     };
-    let mut path = format!("/checks/stats?family={}&limit={limit}", encoded(family));
+    // Ask for zstd-compressed pages. Uncompressed `/checks/stats` pages are ~1.96 MB each; on
+    // January 2, 2027 reading 1,633,823 `script` checks (372 MB) over Tailscale took multivac
+    // 958 to 1,045 s and 188,005 `oracle` checks (42 MB) took 127 s, stalling sweeps until the
+    // next train cut. Older hubs ignore `zstd=1` and return plain JSON.
+    let mut path = format!("/checks/stats?family={}&limit={limit}&zstd=1", encoded(family));
     for area in areas {
         path.push_str("&area=");
         path.push_str(&encoded(area));
@@ -620,6 +624,7 @@ impl HubHistory {
             .limit(MAX_BODY_BYTES)
             .read_to_vec()
             .map_err(|e| Error::Unreachable(e.to_string()))?;
+        let bytes = crate::hubclient::listing_parts::unpack_zstd(bytes, url)?;
         serde_json::from_slice(&bytes).map_err(|e| Error::Invalid(e.to_string()))
     }
 }

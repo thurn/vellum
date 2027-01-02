@@ -6305,5 +6305,10 @@
     "label": "`Bitboard::sorted`, `OnePerStack::sorted`, `Resolution::described_by`, `choices::option`, `catalog_among`, `decision_among`, `Spends::on_payment` and `Scene::total` now delegate to non-generic inner functions taking `dyn` closures or concrete queues, `coverage::without_recording` is marked `#[inline]`, and `replacement::event::move_ordered` takes `shared: bool` at runtime instead of as a const generic. In the test-profile `libvellum_engine_large.rlib`, text symbols fell from 27,459 to 25,496 (-7.1%), closure instantiations from 10,234 (2,738 KB) to 9,112 (2,399 KB), and the archive from 31.0 MB to 29.45 MB.",
     "metric": "slow-crate core-hours a week for vellum_engine_large",
     "expect": "down"
+  },
+  {
+    "label": "The hub compresses `GET /checks/stats` pages with zstd level 1 when the reader asks for `zstd=1`, and both `HubHistory` and `CloudHistory` ask for it and unpack zstd frames. A 1.96 MB page of `script` compresses ~28x, cutting a 372 MB sweep history read on multivac from 958-1,045 s (which stalled deferred sweeps until the next train cut) to ~1 minute.",
+    "metric": "ignite.landing-minutes",
+    "expect": "down"
   }
 ]
