@@ -18,7 +18,7 @@ use crate::facade::{
     CardTable, Choice, DecisionKind, Decklist, GameTable, Opt, PlayerSet, Profile, Replay, Step,
     TurnStep, apply, combat, next,
 };
-use vellum_card::{Governed, When};
+use vellum_card::{Cost, Duration, Effect, Governed, When};
 use vellum_kernel::format::Format;
 
 const fn rule(what: Governed) -> RuleChange {
@@ -59,6 +59,13 @@ static BLOCK_COST: RuleChange = RuleChange {
     ..rule(Governed::BlockCost(ManaCost::generic(1)))
 };
 static ATTACK_COST: RuleChange = rule(Governed::AttackCost(ManaCost::generic(1)));
+static CHOOSE_BLOCKS: RuleChange = RuleChange {
+    players: Players::EachOpponent,
+    what: Governed::ChooseBlocks(Players::You),
+    when: When::AsUsual,
+};
+static CHANGE_BLOCKS: Effect =
+    vellum_card::effect::build::change_rule(&CHOOSE_BLOCKS, Duration::EndOfTurn);
 
 static ENCHANT: TargetSpec = TargetSpec::creature();
 
@@ -163,6 +170,12 @@ static ISLE: CardDef = vellum_card::card(
         .types(Types::LAND)
         .abilities(&[Ability::tap_for_mana(BLUE)])],
 );
+static OVERSEER: CardDef = vellum_card::card(
+    "Overseer",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::activated(Cost::NONE).effect(&CHANGE_BLOCKS)])],
+);
 
 static CARDS: CardTable = CardTable::new(&[
     &PLAIN,
@@ -178,6 +191,7 @@ static CARDS: CardTable = CardTable::new(&[
     &LEVY,
     &TOLL,
     &ISLE,
+    &OVERSEER,
     &PUMA,
     &MENACING_PUMA,
 ]);
@@ -197,6 +211,7 @@ const DECK: &Decklist = &[
     (7, "Levy"),
     (1, "Toll"),
     (9, "Isle"),
+    (1, "Overseer"),
 ];
 
 fn game(seed: u64) -> Game {
@@ -281,6 +296,230 @@ fn two_creatures_with_a_cost_block_menace_only_if_both_are_paid_for() {
             assert_eq!(asked.contains(&Opt::Block(host)), isles == 4, "{asked:?}");
         }
     }
+}
+
+/// Passes priority until the next decision is not a priority prompt, then returns it.
+fn pass_until_non_priority(g: &mut Game) -> crate::facade::Decision {
+    loop {
+        let d = g.decide();
+        if d.kind != DecisionKind::Priority {
+            return d;
+        }
+        let pass = (0..d.len() as u16)
+            .find(|&i| d.candidates.option(Choice(i)) == Some(Opt::Pass))
+            .expect("Pass offered at priority");
+        apply(&mut g.s, &g.t, &mut g.x, &mut Replay, Choice(pass));
+    }
+}
+
+/// Has the attacker activate `overseer`, declare `attackers`, and propose `blockers` for the
+/// defender under `Governed::ChooseBlocks`, stopping at the resulting agreement question.
+fn propose_chosen_blocks(g: &mut Game, overseer: Slot, attackers: &[Slot], blockers: &[Slot]) {
+    g.pick(
+        DecisionKind::Priority,
+        Opt::Activate {
+            slot: overseer,
+            ability: vellum_card::ObjectAbility::own(0),
+        },
+    );
+    // Resolve the activation and move through priority into Declare Attackers.
+    let mut d = pass_until_non_priority(g);
+    for &attacker in attackers {
+        assert_eq!(d.kind, DecisionKind::Attacker, "{d:?}");
+        let i = (0..d.len() as u16)
+            .find(|&i| d.candidates.option(Choice(i)) == Some(Opt::attack(attacker)))
+            .unwrap_or_else(|| panic!("{attacker:?} not offered: {d:?}"));
+        apply(&mut g.s, &g.t, &mut g.x, &mut Replay, Choice(i));
+        d = pass_until_non_priority(g);
+    }
+    for &blocker in blockers {
+        assert_eq!(d.kind, DecisionKind::Blocker, "{d:?}");
+        let i = (0..d.len() as u16)
+            .find(|&i| d.candidates.option(Choice(i)) == Some(Opt::Block(blocker)))
+            .unwrap_or_else(|| panic!("{blocker:?} not offered: {d:?}"));
+        apply(&mut g.s, &g.t, &mut g.x, &mut Replay, Choice(i));
+        d = g.decide();
+    }
+    if d.kind == DecisionKind::Blocker
+        && let Some(done) =
+            (0..d.len() as u16).find(|&i| d.candidates.option(Choice(i)) == Some(Opt::Done))
+    {
+        apply(&mut g.s, &g.t, &mut g.x, &mut Replay, Choice(done));
+    }
+}
+
+/// When another player chooses blocks and proposes only a creature with a cost of its own,
+/// refusing that cost still lets the chooser declare a free creature.
+#[test]
+fn refusing_a_creatures_block_cost_keeps_free_blocks() {
+    let mut g = game(4);
+    let (me, them) = (g.attacker, g.defender());
+    let overseer = g.put(me, "Overseer");
+    let attacker = g.put(me, "Plain");
+    let host = g.put(them, "Plain");
+    let free = g.put(them, "Plain");
+    levy(&mut g, me, host);
+    let isles = [g.put(them, "Isle"), g.put(them, "Isle")];
+
+    propose_chosen_blocks(&mut g, overseer, &[attacker], &[host]);
+    assert!(matches!(g.s.pending(), Pending::AgreeToBlock { .. }));
+    g.pick(DecisionKind::YesNo, Opt::No);
+
+    assert!(matches!(
+        g.s.pending(),
+        Pending::DeclareBlockers { blocker: None, .. }
+    ));
+    verify_all_paths(&g.s, &g.t);
+    let asked = options(&combat::block_decision(&g.s, &g.t, None).unwrap());
+    assert!(asked.contains(&Opt::Done), "{asked:?}");
+    assert!(asked.contains(&Opt::Block(free)), "{asked:?}");
+    assert!(!asked.contains(&Opt::Block(host)), "{asked:?}");
+
+    g.pick(DecisionKind::Blocker, Opt::Block(free));
+    stop_at(&mut g, TurnStep::DeclareBlockers);
+    assert!(g.s.object(free).blocks(attacker));
+    assert!(!g.s.object(host).is_blocking());
+    assert!(isles.iter().all(|&isle| !g.s.object(isle).is_tapped()));
+}
+
+/// After the defender refuses to pay for a creature with a cost of its own, a free creature that
+/// must block is still required to block.
+#[test]
+fn refusing_a_creatures_block_cost_still_requires_a_free_blocker() {
+    // Attacker must be blocked: chooser declares only the taxed creature; after refusal, the free
+    // creature must block it.
+    let mut g = game(5);
+    let (me, them) = (g.attacker, g.defender());
+    let overseer = g.put(me, "Overseer");
+    let prey = g.put(me, "Prey");
+    let host = g.put(them, "Plain");
+    let free = g.put(them, "Plain");
+    levy(&mut g, me, host);
+    g.put(them, "Isle");
+    g.put(them, "Isle");
+
+    propose_chosen_blocks(&mut g, overseer, &[prey], &[host]);
+    assert!(matches!(g.s.pending(), Pending::AgreeToBlock { .. }));
+    g.pick(DecisionKind::YesNo, Opt::No);
+
+    assert!(matches!(
+        g.s.pending(),
+        Pending::DeclareBlockers { blocker: None, .. }
+    ));
+    verify_all_paths(&g.s, &g.t);
+    let asked = options(&combat::block_decision(&g.s, &g.t, None).unwrap());
+    assert_eq!(asked, vec![Opt::Block(free)], "{asked:?}");
+
+    stop_at(&mut g, TurnStep::DeclareBlockers);
+    assert!(g.s.object(free).blocks(prey));
+    assert!(!g.s.object(host).is_blocking());
+
+    // Free creature must block if able: choosing the taxed creature auto-declares the eager free
+    // creature alongside it; after refusal, the free creature must still block.
+    let mut g = game(6);
+    let (me, them) = (g.attacker, g.defender());
+    let overseer = g.put(me, "Overseer");
+    let attacker = g.put(me, "Plain");
+    let host = g.put(them, "Plain");
+    let eager = g.put(them, "Eager");
+    levy(&mut g, me, host);
+    g.put(them, "Isle");
+    g.put(them, "Isle");
+
+    propose_chosen_blocks(&mut g, overseer, &[attacker], &[host]);
+    assert!(g.s.object(host).blocks(attacker) && g.s.object(eager).blocks(attacker));
+    assert!(matches!(g.s.pending(), Pending::AgreeToBlock { .. }));
+    g.pick(DecisionKind::YesNo, Opt::No);
+
+    verify_all_paths(&g.s, &g.t);
+    let asked = options(&combat::block_decision(&g.s, &g.t, None).unwrap());
+    assert_eq!(asked, vec![Opt::Block(eager)], "{asked:?}");
+
+    stop_at(&mut g, TurnStep::DeclareBlockers);
+    assert!(g.s.object(eager).blocks(attacker));
+    assert!(!g.s.object(host).is_blocking());
+}
+
+/// When both a taxed creature and a free creature are proposed together and refused, the taxed
+/// creature is no longer offered and the free creature can still block.
+#[test]
+fn refusing_paid_and_free_blocks_together_keeps_the_free_block() {
+    let mut g = game(7);
+    let (me, them) = (g.attacker, g.defender());
+    let overseer = g.put(me, "Overseer");
+    let attacker = g.put(me, "Plain");
+    let host = g.put(them, "Plain");
+    let free = g.put(them, "Plain");
+    levy(&mut g, me, host);
+    let isles = [g.put(them, "Isle"), g.put(them, "Isle")];
+
+    propose_chosen_blocks(&mut g, overseer, &[attacker], &[host, free]);
+    assert!(matches!(g.s.pending(), Pending::AgreeToBlock { .. }));
+    g.pick(DecisionKind::YesNo, Opt::No);
+
+    assert!(!g.s.object(host).is_blocking() && !g.s.object(free).is_blocking());
+    verify_all_paths(&g.s, &g.t);
+    let asked = options(&combat::block_decision(&g.s, &g.t, None).unwrap());
+    assert!(asked.contains(&Opt::Done), "{asked:?}");
+    assert!(asked.contains(&Opt::Block(free)), "{asked:?}");
+    assert!(!asked.contains(&Opt::Block(host)), "{asked:?}");
+
+    g.pick(DecisionKind::Blocker, Opt::Block(free));
+    stop_at(&mut g, TurnStep::DeclareBlockers);
+    assert!(g.s.object(free).blocks(attacker));
+    assert!(!g.s.object(host).is_blocking());
+    assert!(isles.iter().all(|&isle| !g.s.object(isle).is_tapped()));
+}
+
+/// When both a per-creature cost and a global block cost apply, repeated refusals strictly lower
+/// the allowed cost until the declaration ends with no blocks.
+#[test]
+fn refusing_blocks_under_creature_and_global_costs_terminates() {
+    let mut g = game(8);
+    let (me, them) = (g.attacker, g.defender());
+    let overseer = g.put(me, "Overseer");
+    let usher = g.put(me, "Usher");
+    let host = g.put(them, "Plain");
+    let free = g.put(them, "Plain");
+    levy(&mut g, me, host);
+    let isles: Vec<Slot> = (0..4).map(|_| g.put(them, "Isle")).collect();
+
+    // Both declared: {2} (Levy) + {1} + {1} (Usher) = {4}.
+    propose_chosen_blocks(&mut g, overseer, &[usher], &[host, free]);
+    assert!(matches!(g.s.pending(), Pending::AgreeToBlock { .. }));
+    g.pick(DecisionKind::YesNo, Opt::No);
+
+    verify_all_paths(&g.s, &g.t);
+    let asked = options(&combat::block_decision(&g.s, &g.t, None).unwrap());
+    assert!(asked.contains(&Opt::Block(host)), "{asked:?}");
+    assert!(asked.contains(&Opt::Block(free)), "{asked:?}");
+
+    // Host alone: {2} + {1} = {3}; adding `free` would cost {4} > 3, so Done is automatic.
+    g.pick(DecisionKind::Blocker, Opt::Block(host));
+    let d = g.expect(DecisionKind::YesNo);
+    assert!(matches!(g.s.pending(), Pending::AgreeToBlock { .. }));
+    let no = (0..d.len() as u16)
+        .find(|&i| d.candidates.option(Choice(i)) == Some(Opt::No))
+        .expect("No offered");
+    apply(&mut g.s, &g.t, &mut g.x, &mut Replay, Choice(no));
+
+    verify_all_paths(&g.s, &g.t);
+    let asked = options(&combat::block_decision(&g.s, &g.t, None).unwrap());
+    assert!(!asked.contains(&Opt::Block(host)), "{asked:?}");
+    assert!(asked.contains(&Opt::Block(free)), "{asked:?}");
+
+    // Free creature alone: {1}.
+    g.pick(DecisionKind::Blocker, Opt::Block(free));
+    let d = g.expect(DecisionKind::YesNo);
+    assert!(matches!(g.s.pending(), Pending::AgreeToBlock { .. }));
+    let no = (0..d.len() as u16)
+        .find(|&i| d.candidates.option(Choice(i)) == Some(Opt::No))
+        .expect("No offered");
+    apply(&mut g.s, &g.t, &mut g.x, &mut Replay, Choice(no));
+
+    assert!(!matches!(g.s.pending(), Pending::DeclareBlockers { .. }));
+    assert!(!g.s.object(host).is_blocking() && !g.s.object(free).is_blocking());
+    assert!(isles.iter().all(|&isle| !g.s.object(isle).is_tapped()));
 }
 
 fn next_rng(rng: &mut u64) -> u64 {
