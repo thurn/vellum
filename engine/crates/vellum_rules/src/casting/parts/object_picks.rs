@@ -143,7 +143,9 @@ pub(super) fn pay_with_object<L: Layout>(
             if chosen.zone == Zone::Graveyard && s.object(slot).zone() == Zone::Graveyard {
                 remember_cost_pick(s.graveyard(c.player), &mut paying, slot);
             } else {
-                paying.chosen.insert(slot);
+                // Peel one token off a shared stack so the rest remain available to pay the cost.
+                let one = crate::zones::tokens::stack::split_one(s, sink, slot)?;
+                paying.chosen.insert(one);
             }
             paying.left -= 1;
             if paying.left == 0 && materials {
@@ -247,7 +249,9 @@ fn pay_at_least<L: Layout>(
         if what.1.zone == Zone::Graveyard && !materials::is_materials(part) {
             remember_cost_pick(s.graveyard(c.player), &mut paying, slot);
         } else {
-            paying.chosen.insert(slot);
+            // Peel one token off a shared stack so the rest remain available to pay the cost.
+            let one = crate::zones::tokens::stack::split_one(s, sink, slot)?;
+            paying.chosen.insert(one);
         }
         paying.left = paying.left.saturating_sub(1);
         c.step = CastStep::Objects(paying);
@@ -284,7 +288,9 @@ fn pay_up_to<L: Layout>(
     let (action, chosen) = part_being_paid(s, t, top(s), &c);
     let mut paying = step(&c);
     if let Some(slot) = picked {
-        paying.chosen.insert(slot);
+        // Peel one token off a shared stack so the rest remain available to pay the cost.
+        let one = crate::zones::tokens::stack::split_one(s, sink, slot)?;
+        paying.chosen.insert(one);
         paying.left = paying.left.saturating_sub(1);
         c.step = CastStep::Objects(paying);
         if paying.left > 0 && !choices(s, t, top(s), &c)?.is_empty() {

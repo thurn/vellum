@@ -23,6 +23,31 @@ was not found and fixed in the same session. Newest first.
   Separator's Zombie keeps power and toughness above 127" in
   `engine/crates/vellum_cards/src/library/excepted_copies.rs`.
 
+- **Activating a loyalty or artifact ability left layer results dirty before
+  paying its cost** (CR 602.2, CR 611.3a). In `casting::steps::begin_activate`,
+  `rule_change::count_loyalty` and `ability_cost::artifact_ability_begun` call
+  `State::count_by`, which calls `tally_changed` and sets `derived_dirty` when a
+  static ability in the game reads a tally in layers. Because `begin_activate`
+  did not call `continuous::layers::refresh` afterward, `change_loyalty` read
+  `State::controller` on a dirty state and panicked in debug builds ("derived
+  read while dirty") on `Quintorius, History Chaser` and `Ugin, the Ineffable`.
+  `begin_activate` now refreshes layers after `count_loyalty` and after
+  `artifact_ability_begun`. Guard: the paired-game fuzz replays for seeds
+  `2421601447` and `396496437`.
+
+- **Picking a stacked token to pay a multi-object cost hid the remaining tokens
+  in its stack** (CR 601.2h). `casting::parts::object_picks` (`pay_with_object`,
+  `pay_at_least`, and `pay_up_to`) inserted the chosen slot directly into the
+  `PayingObjects::chosen` bitboard without peeling a single token off the stack
+  with `zones::tokens::stack::split_one`. Picking one token from a stack
+  excluded the whole stack from `able & !picked`, which could leave a
+  `ChooseObject` prompt with no candidates. All three paths now peel one token
+  off with `split_one` before inserting into `paying.chosen`. Guard:
+  `prosperous_partnership_taps_three_stacked_tokens` in
+  `engine/crates/vellum_cards/tests/others_in_stack.rs` and the paired-game fuzz
+  replays for seeds `978398969`, `51852289`, `2812347161`, `247677269`,
+  `2605738041`, and `3891709985`.
+
 - **Mana abilities removing counters from stacked tokens only counted one
   token's counters** (CR 111.1, CR 118.3). In `mana::rich::terms`, `counters`
   used `counter_repeats` without multiplying by `s.multiplicity(slot)`, so a
@@ -639,7 +664,6 @@ was not found and fixed in the same session. Newest first.
   ordinary ability's colors. Guard: a test in `waterbend.rs` with a printed and
   a granted ability, paying as a spell is cast and as one resolves. No type or
   check makes a list of mana options cover every ability of a source.
-
 - **A spell was offered that only its own reveal could pay for.** Casting
   Arahbo, Roar of the World with Sacellum Godspeaker counted Arahbo among the
   creature cards to reveal for mana, but it has left the hand by then (CR
@@ -17077,7 +17101,6 @@ was not found and fixed in the same session. Newest first.
   it now counts a player only if their action did something, and every accepted
   search. Guard: a scenario on Tempt with Immortality. No type or check makes an
   instruction that counts players read what each one's action did.
-
 - **A player with two permissions to play a card from their graveyard was never
   asked which one they used** (CR 601.3). With Lurrus of the Dream-Den and Serra
   Paragon, a spell always used Lurrus's permission and so could not gain Serra
@@ -17087,7 +17110,6 @@ was not found and fixed in the same session. Newest first.
   where the open permissions differ. Guard: scenarios in `graveyard_plays.rs`
   and the tests in `graveyard_types.rs`. No check can tell a fixed order from a
   choice the rules leave to the player.
-
 - **An activated ability forgot how often it had resolved once its source left**
   (CR 113.7a). With Bronze Cudgels' "+X/+0, where X is the number of times this
   ability has resolved this turn" activated three times, destroying the Cudgels
@@ -17098,7 +17120,6 @@ was not found and fixed in the same session. Newest first.
   `StackEntry::resolutions_mut`. Guard: two scenarios on Bronze Cudgels, and the
   card table refuses an activated ability that asks for the count and also uses
   that X (`keeps_resolutions`).
-
 - **Breathless Knight counted a creature that another player cast from a
   graveyard** (CR 601.2). Its controller got the +1/+1 counter for "you cast it
   from a graveyard" after taking the spell with Aethersnatch, or the creature
@@ -17111,7 +17132,6 @@ was not found and fixed in the same session. Newest first.
   file, and the card's text now renders as its Oracle text with no entry in
   `data/card-text-allowlist.json`. No check can tell which player an entry in
   that list leaves out.
-
 - **A copy of Vecna had none of the triggered abilities of the exiled cards**
   (CR 707.2). The token that The Book of Vile Darkness creates reads those
   abilities from the cards linked to it, and a Clone or a token copy had no
@@ -17122,7 +17142,6 @@ was not found and fixed in the same session. Newest first.
   tests in `vecna.rs` copy the token as a card enters, as a token and as a
   creature becomes a copy of a copy. Every way to make a copy passes an
   `Inherited`, so a new one can't leave the link out.
-
 - **A player with two permissions to cast one spell each turn from the top of
   their library was never asked which one a cast used** (CR 601.3, CR 607.2a).
   With two Cemetery Illuminators that had exiled cards of different types, the
@@ -17134,7 +17153,6 @@ was not found and fixed in the same session. Newest first.
   tests in `shared_card_types.rs` and `once_each_turn_plays.rs`, and scenarios
   on The Fourth Doctor. No check can tell a fixed order from a choice the rules
   leave to the player.
-
 - **Coin flips that nobody wins were told as won or lost** (CR 705.2). Rakdos,
   the Showstopper flips a coin for each creature, and the log and the banner
   said "You lost the flip" for tails without naming the creature. Instructions
@@ -17142,7 +17160,6 @@ was not found and fixed in the same session. Newest first.
   lost. They now note `Event::CoinFace`, which says heads or tails and the
   permanent the coin was for. Guard: no trigger matches the new event, and
   `each_coin_of_rakdos_names_its_creature` reads what both players are shown.
-
 - **Whirlwind Denial did not say which ability a payment saved** (CR 118.12a).
   Two triggers of one creature were asked about with the same card named, and an
   ability whose source was in a hidden zone with no card at all. A question
@@ -17152,7 +17169,6 @@ was not found and fixed in the same session. Newest first.
   `whirlwind_denial_says_which_ability_of_a_creature_it_asks_about` and the
   card's scenario, whose spec moments stop at each question. No type makes a new
   question about an ability name its place.
-
 - **Rewinding a game lost a waiting control of a player** (CR 724.1b). After a
   rewind to a turn's beginning, or a rebuild where a replay stopped, a player
   under Mindslaver decided for themselves in the turn that should have been
@@ -17162,7 +17178,6 @@ was not found and fixed in the same session. Newest first.
   and `an_old_save_with_a_waiting_mindslaver_still_loads`. Nothing makes a new
   `Payload` that outlasts a turn name its loss: `Effects::lingering` lets an
   effect on a player be unsaid.
-
 - **A state trigger of stacked tokens triggered once instead of once for each
   token** (CR 603.8). With three Barbarian Outcast, Covetous Dragon, Last Laugh
   or Tethered Griffin tokens in one stack, meeting the state condition
@@ -17173,7 +17188,6 @@ was not found and fixed in the same session. Newest first.
   for battlefield sources, so `State::share_triggers` and `part_one_token` give
   each token its own resolution. Guard: paired games (`just card pairs`) and the
   removal of those cards from `data/token-stack-differences.txt`.
-
 - **A modal triggered ability that remembers chosen modes recorded them on the
   shared stack** (CR 700.2b, CR 603.3c). With three alike tokens of Demonic
   Pact, Gala Greeters, Monument to Endurance, Parapet Thrasher, Kimoyo Beads or
@@ -17187,7 +17201,6 @@ was not found and fixed in the same session. Newest first.
   `modal.choose.unchosen` trigger on the stack. Guard: paired games
   (`just card pairs`) and the removal of those cards from
   `data/token-stack-differences.txt`.
-
 - **A total-power "other" cost counted a stacked token toward its own saddle
   cost** (CR 702.171a). With three 1/1 Brightfield Glider tokens (Saddle 3) or
   two 2/2 Seraphic Steed tokens (Saddle 4) in one stack, the engine offered to
@@ -17200,7 +17213,6 @@ was not found and fixed in the same session. Newest first.
   `stacked_mounts_do_not_count_themselves_toward_saddle_with_crew_rules` in
   `saddle.rs`, paired games (`just card pairs`), and removing both cards from
   `data/token-stack-differences.txt`.
-
 - **Tokens whose self-only static ability granted an anthem stacked into one
   slot** (CR 711.2a, CR 722.2a). Levelers and Spacecraft such as Coralhelm
   Commander, Kabira Vindicator, Lumen-Class Frigate, and Class-4 Tactical Cube
@@ -17223,7 +17235,6 @@ was not found and fixed in the same session. Newest first.
   permanent. It now reads `State::counters_of`. Guard:
   `each_creature_counts_its_own_counters_in_a_stack` in `counter_each.rs`, and
   Clamavus's paired games.
-
 - **Token stacks that left the battlefield together were counted as one object**
   (CR 111.1, CR 608.2h). Hellfire, Reign of Terror, Mogg Infestation, Join the
   Collective and Seeds of Innocence counted fewer deaths or destructions when
@@ -17242,7 +17253,6 @@ was not found and fixed in the same session. Newest first.
   `for_each_object_repeats_for_each_token_of_a_destroyed_stack` in
   `stack_departures.rs`, plus paired games (`just card pairs`) and the removal
   of the eight agreeing cards from `data/token-stack-differences.txt`.
-
 - **A batched triggered ability skipped its intervening "if" check on later
   copies** (CR 603.4). With three Spirit Mirror, Demonic Rising or Ophiomancer
   tokens in one stack, all three resolved as one batch and created three tokens
@@ -17263,7 +17273,6 @@ was not found and fixed in the same session. Newest first.
   `State::count_by` when `s.note_visited` records a new visit for the stack.
   Guard: paired games (`just card pairs`) and removing Storybook Ride from
   `data/token-stack-differences.txt`.
-
 - **`DistributeMovedCounters` stopped asking about remaining tokens in a stack
   when the player gave 0 counters to earlier ones** (CR 608.2d). With Forgotten
   Ancient holding one +1/+1 counter and three Grizzly Bears tokens sharing one

@@ -26,7 +26,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use vellum_engine::card::{AbilityKind, CostPart, FaceIx, Supertypes, Types};
 use vellum_engine::event::Sink;
 use vellum_engine::stacks::TriggerBatch as _;
-use vellum_engine::state::{Flag, Pending};
+use vellum_engine::state::{CastStep, Flag, Pending};
 use vellum_engine::zone::Place;
 use vellum_engine::{
     CardTable, Choice, Decision, DecisionKind, GameTable, Large, LargeSlot, Opt, Outcome, Profile,
@@ -500,7 +500,16 @@ fn both_ask(
         // games are asking the exact same ChooseObject decision.
         let ahead = match (a.0.s.pending(), b.0.s.pending()) {
             (Pending::Casting(ca), Pending::Casting(cb)) => {
-                ca.spec.index() > cb.spec.index() || ca.step != cb.step
+                // Compare `CastStep::Objects` without `chosen`: peeled tokens take different slot
+                // numbers in the two games, which made `b.takes_alike` silently advance `b`.
+                ca.spec.index() > cb.spec.index()
+                    || match (ca.step, cb.step) {
+                        (CastStep::Objects(pa), CastStep::Objects(pb)) => {
+                            (pa.part, pa.graveyard_from, pa.left)
+                                != (pb.part, pb.graveyard_from, pb.left)
+                        }
+                        (sa, sb) => sa != sb,
+                    }
             }
             _ => match (&x, &y) {
                 (Step::Decide(dx), Step::Decide(dy))

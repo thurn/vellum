@@ -77,6 +77,7 @@ pub(crate) fn begin_activate<L: Layout>(
         }
         s.track(t, Tracker::LoyaltyActivated, permanent);
         rule_change::count_loyalty(s, t, slot, player)?;
+        crate::continuous::layers::refresh(s, t, sink)?;
     }
     if t.can(Capability::ReadsActivated) && !a.is_special_action() && s.permanent_at(slot).is_some()
     {
@@ -98,6 +99,7 @@ pub(crate) fn begin_activate<L: Layout>(
     if !a.is_special_action() {
         crate::continuous::ability_cost::artifact_ability_begun(s, t, player, slot)?;
     }
+    crate::continuous::layers::refresh(s, t, sink)?;
     let words = s.ability_words(t, slot, ability);
     let captured = s.capture_ability_words(words)?;
     s.put_on_stack_with_words(

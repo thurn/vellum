@@ -182,3 +182,47 @@ fn forgotten_ancient_asks_about_each_token_when_given_zero() {
         assert_eq!(asked, 3, "stacked={stacked}");
     }
 }
+
+/// Activating Prosperous Partnership's "Tap three untapped creatures you control" with four
+/// identical Grizzly Bears tokens in one slot peels each picked token off the stack so the player
+/// can pay all three and create a Treasure token.
+#[test]
+fn prosperous_partnership_taps_three_stacked_tokens() {
+    let (t, _) = large_game(
+        &[
+            (1, "Prosperous Partnership"),
+            (1, names::GRIZZLY_BEARS),
+            (10, names::PLAINS),
+        ],
+        &[(20, names::PLAINS)],
+    );
+    let mut s = first_main(&t);
+    let partnership = put_card(
+        &t,
+        &mut s,
+        Seat::P0,
+        "Prosperous Partnership",
+        Zone::Battlefield,
+    );
+    put_token_stack(&t, &mut s, Seat::P0, names::GRIZZLY_BEARS, 4);
+    let d = decide(&t, &mut s);
+    choose(
+        &t,
+        &mut s,
+        &d,
+        |opt| matches!(opt, Opt::Activate { slot, .. } if slot == partnership),
+    );
+    // The engine asks to choose the three tokens and creates a Treasure once paid.
+    loop {
+        let d = decide(&t, &mut s);
+        if d.kind == DecisionKind::Priority && s.stack().is_empty() {
+            break;
+        }
+        if d.kind == DecisionKind::ChooseObject {
+            apply(&mut s, &t, &mut Scratch::new(), &mut Replay, Choice(0));
+        } else {
+            pass(&t, &mut s);
+        }
+    }
+    assert_eq!(total_by_name(&t, &s, "Treasure Token"), 1);
+}
