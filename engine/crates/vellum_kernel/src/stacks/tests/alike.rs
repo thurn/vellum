@@ -271,3 +271,104 @@ fn a_token_that_an_effect_names_joins_no_stack() {
     merge(&mut s);
     assert_eq!(s.battlefield().len(), 2);
 }
+
+#[test]
+fn splitting_a_stack_twice_renumbers_and_orders_grant_rows_by_position() {
+    use crate::object::{AbilityMask, GrantRow, GrantSource};
+    use vellum_card::{GrantIx, Words};
+
+    let (t, mut s, stack) = three();
+    let card = LargeCardIx::FIRST;
+    let other = make_battlefield_stack(&t, &mut s, Seat::P0, 1, Copiable::of_card(card));
+
+    let stack_perm = s.permanent(s.object_ref(stack)).unwrap();
+    let other_perm = s.permanent(s.object_ref(other)).unwrap();
+    // Layer effect 0 on the stack (not a grant), effect 1 granting to the stack,
+    // and effect 2 granting to another permanent after it.
+    s.start_effect(
+        card,
+        Continuous::Layer(stack_perm, LayerChange::AddKeywords(Keywords::HASTE)),
+        Duration::EndOfTurn,
+    )
+    .unwrap();
+    s.start_effect(
+        card,
+        Continuous::Layer(
+            stack_perm,
+            LayerChange::Grant(GrantIx::new(0), Words::default()),
+        ),
+        Duration::EndOfTurn,
+    )
+    .unwrap();
+    s.start_effect(
+        card,
+        Continuous::Layer(
+            other_perm,
+            LayerChange::Grant(GrantIx::new(0), Words::default()),
+        ),
+        Duration::EndOfTurn,
+    )
+    .unwrap();
+
+    // Seed the grant table as a layer refresh would.
+    let stack_pos = s.battlefield_position(stack).unwrap();
+    let other_pos = s.battlefield_position(other).unwrap();
+    let mut r = s.rederive().unwrap();
+    r.clear_grants();
+    let k_stack = r
+        .add_grant(GrantRow {
+            card,
+            grant: GrantIx::new(0),
+            source: GrantSource::Effect(1),
+        })
+        .unwrap();
+    let k_other = r
+        .add_grant(GrantRow {
+            card,
+            grant: GrantIx::new(0),
+            source: GrantSource::Effect(2),
+        })
+        .unwrap();
+    r.results()[stack_pos].granted = r.results()[stack_pos].granted.with_row(k_stack).unwrap();
+    r.results()[other_pos].granted = r.results()[other_pos].granted.with_row(k_other).unwrap();
+    r.resume();
+
+    // Split 3 -> 2 + 1 (first), then 2 -> 1 + 1 (second).
+    let [stack_ref, first] = split(&mut s, stack);
+    let [_, second] = split(&mut s, stack_ref.slot);
+
+    // `Effects::split` inserts the second copy right after `stack`, so layer effects are:
+    //   0: Haste(stack), 1: Haste(second), 2: Haste(first),
+    //   3: Grant(stack), 4: Grant(second), 5: Grant(first),
+    //   6: Grant(other).
+    // `Apply::key` breaks same-timestamp ties by battlefield position (`stack`, `first`, `second`).
+    assert_eq!(
+        s.grant_rows(),
+        &[
+            GrantRow {
+                card,
+                grant: GrantIx::new(0),
+                source: GrantSource::Effect(3),
+            },
+            GrantRow {
+                card,
+                grant: GrantIx::new(0),
+                source: GrantSource::Effect(5),
+            },
+            GrantRow {
+                card,
+                grant: GrantIx::new(0),
+                source: GrantSource::Effect(4),
+            },
+            GrantRow {
+                card,
+                grant: GrantIx::new(0),
+                source: GrantSource::Effect(6),
+            },
+        ],
+    );
+    assert_eq!(s.derived(stack_ref.slot).granted.bits(), 1 << 0);
+    assert_eq!(s.derived(first.slot).granted.bits(), 1 << 1);
+    assert_eq!(s.derived(second.slot).granted.bits(), 1 << 2);
+    assert_eq!(s.derived(other).granted.bits(), 1 << 3);
+}

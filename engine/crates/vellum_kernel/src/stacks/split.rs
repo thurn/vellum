@@ -101,7 +101,8 @@ impl<L: Layout> State<L> {
         self.split_base_power(old_bf_idx);
 
         let (from, to) = (self.object_ref(slot), self.object_ref(new_slot));
-        self.copy_split(from, to)?;
+        let layer_shifts = self.copy_split(from, to)?;
+        self.update_grants_after_split(from, to, old_bf_idx, new_bf_idx, &layer_shifts)?;
         debug_assert!(
             self.is_split_alike(from, to),
             "the tokens split off a stack differ from the rest: {:?} and {:?}",
@@ -132,7 +133,11 @@ impl<L: Layout> State<L> {
     ///
     /// The pattern names every field of the state, so a new field doesn't compile until it says
     /// here what a split does with it.
-    fn copy_split(&mut self, from: ObjectRef<L>, to: ObjectRef<L>) -> Result<(), Full> {
+    fn copy_split(
+        &mut self,
+        from: ObjectRef<L>,
+        to: ObjectRef<L>,
+    ) -> Result<Vec<crate::effects::LayerShift>, Full> {
         let State {
             // Written by `split_token_stack`, one entry for each slot on the battlefield.
             objects: _,
@@ -164,13 +169,14 @@ impl<L: Layout> State<L> {
             // Objects that have left. What they remember of the stack is a memo.
             last_known: _,
             departed_spells: _,
-            // Found with the layer results, which a split changes for no object. A permanent that
-            // lends an ability or reaches past the battlefield is no stack.
+            // Found with the layer results; `grants` is updated for the split right after
+            // `copy_split` ([`State::update_grants_after_split`]). A permanent that lends an
+            // ability or reaches past the battlefield is no stack.
             listening: _,
             replacing: _,
             static_rules: _,
             elsewhere: _,
-            grants: _,
+            grants,
             layer_inputs: _,
             states_due: _,
             flags: _,
@@ -206,14 +212,181 @@ impl<L: Layout> State<L> {
             }
         }
         trackers.clone_slot(from.slot, to.slot);
-        let affected = effects.split(from, to)?;
+        let track_layers = !grants.rows.is_empty();
+        let (affected, layer_shifts) = effects.split(from, to, track_layers)?;
         let remembers = memos.split(from, to)?;
         let counted = counters.clone_slot(from.slot, to.slot)?;
         if affected || remembers || counted {
             keyed.insert(to.slot);
         }
         self.carry_split(from.slot, to.slot)?;
-        self.split_fired_together(from, to)
+        self.split_fired_together(from, to)?;
+        Ok(layer_shifts)
+    }
+
+    /// Renumbers and duplicates rows of the table of grants after `from` splits into `from`
+    /// and `to` so that `self.grants` and every permanent's `Derived::granted` match a fresh
+    /// recompute of the layers:
+    /// - `GrantSource::Effect(old)` shifts to match the entries `Effects::split` inserted,
+    ///   and a duplicated entry on `from` gets its own row right after `from`'s for `to`.
+    /// - `GrantSource::Permanent(from.slot)` gets a row for `to` placed after any other
+    ///   permanent with the same timestamp that sits later on the battlefield.
+    fn update_grants_after_split(
+        &mut self,
+        from: ObjectRef<L>,
+        to: ObjectRef<L>,
+        old_bf_idx: usize,
+        new_bf_idx: usize,
+        layer_shifts: &[crate::effects::LayerShift],
+    ) -> Result<(), Full> {
+        use crate::object::{AbilityMask, GrantRow, GrantSource};
+
+        if self.grants.rows.is_empty() {
+            return Ok(());
+        }
+
+        // First collect any rows to duplicate and renumber `GrantSource::Effect` indices.
+        let mut to_insert: Vec<(usize, GrantRow<L>, bool)> = Vec::new();
+        for (k, row) in self.grants.rows.as_mut_slice().iter_mut().enumerate() {
+            match row.source {
+                GrantSource::Effect(old_ix) => {
+                    let old: usize = old_ix.into();
+                    if let Ok(pos) = layer_shifts.binary_search_by_key(&old, |s| s.old) {
+                        let shift = &layer_shifts[pos];
+                        let shifted = L::Index::try_from(shift.new).map_err(|_| Full::here())?;
+                        row.source = GrantSource::Effect(shifted);
+                        if shift.duplicated {
+                            let next =
+                                L::Index::try_from(shift.new + 1).map_err(|_| Full::here())?;
+                            to_insert.push((
+                                k,
+                                GrantRow {
+                                    source: GrantSource::Effect(next),
+                                    ..*row
+                                },
+                                true,
+                            ));
+                        }
+                    }
+                }
+                GrantSource::Permanent(slot) if slot == from.slot => {
+                    let other_has =
+                        self.derived.iter().enumerate().any(|(i, d)| {
+                            i != old_bf_idx && i != new_bf_idx && d.granted.has_row(k)
+                        });
+                    to_insert.push((
+                        k,
+                        GrantRow {
+                            source: GrantSource::Permanent(to.slot),
+                            ..*row
+                        },
+                        !other_has,
+                    ));
+                }
+                GrantSource::Permanent(_) | GrantSource::Counter | GrantSource::Sticker(_) => {}
+            }
+        }
+
+        if to_insert.is_empty() {
+            return Ok(());
+        }
+
+        let from_ts = self.object(from.slot).timestamp();
+        let insert_bit = |mask: L::AbilityMask, at: usize| -> L::AbilityMask {
+            let bits = mask.bits();
+            let low_mask = (1u128 << at) - 1;
+            let low = bits & low_mask;
+            let high = (bits & !low_mask) << 1;
+            L::AbilityMask::from_bits(low | high)
+        };
+
+        // Insert from highest source index to lowest so earlier indices remain valid.
+        for (src_k, new_row, self_only) in to_insert.into_iter().rev() {
+            if self.grants.rows.len() >= L::AbilityMask::WIDTH {
+                return Err(Full::here());
+            }
+            let mut insert_at = src_k + 1;
+            match new_row.source {
+                GrantSource::Permanent(_) => {
+                    while let Some(&row) = self.grants.rows.as_slice().get(insert_at) {
+                        if let GrantSource::Permanent(p) = row.source
+                            && self.object(p).timestamp() == from_ts
+                            && self
+                                .battlefield_position(p)
+                                .is_some_and(|pos| pos > old_bf_idx)
+                        {
+                            insert_at += 1;
+                        } else {
+                            break;
+                        }
+                    }
+                }
+                GrantSource::Effect(_) => {
+                    // `Apply::key` breaks ties between same-layer, same-timestamp effects by
+                    // battlefield position, so `to` (at the end of `battlefield`) sits after
+                    // any other split copy with the same timestamp and a higher position.
+                    let from_ts_eff = match self.grants.rows.as_slice()[src_k].source {
+                        GrantSource::Effect(ix) => self
+                            .layer_effects()
+                            .nth(ix.into())
+                            .map(|(e, _, _)| e.timestamp),
+                        GrantSource::Permanent(_)
+                        | GrantSource::Counter
+                        | GrantSource::Sticker(_) => None,
+                    };
+                    if let Some(ts) = from_ts_eff {
+                        while let Some(&row) = self.grants.rows.as_slice().get(insert_at) {
+                            if let GrantSource::Effect(other_ix) = row.source
+                                && let Some((e, crate::effects::Permanents::One(obj), _)) =
+                                    self.layer_effects().nth(other_ix.into())
+                                && e.timestamp == ts
+                                && self
+                                    .battlefield_position(obj.slot)
+                                    .is_some_and(|pos| pos > old_bf_idx)
+                            {
+                                insert_at += 1;
+                            } else {
+                                break;
+                            }
+                        }
+                    }
+                }
+                GrantSource::Counter | GrantSource::Sticker(_) => {}
+            }
+            self.grants.rows.insert(insert_at, new_row)?;
+            if !self.grants.spans.is_empty() && src_k < self.grants.spans.len() {
+                let span = self.grants.spans.as_slice()[src_k];
+                self.grants.spans.insert(insert_at, span)?;
+            }
+            let had_mana = self.grants.mana.has_row(src_k);
+            self.grants.mana = insert_bit(self.grants.mana, insert_at);
+            if had_mana {
+                self.grants.mana = self
+                    .grants
+                    .mana
+                    .with_row(insert_at)
+                    .ok_or_else(Full::here)?;
+            }
+            for i in 0..self.battlefield.len() {
+                let d = &mut self.derived[i];
+                let had = d.granted.has_row(src_k);
+                let mut shifted = insert_bit(d.granted, insert_at);
+                if had {
+                    if self_only {
+                        if i == new_bf_idx {
+                            shifted = shifted
+                                .without_row(src_k)
+                                .with_row(insert_at)
+                                .ok_or_else(Full::here)?;
+                        }
+                    } else {
+                        shifted = shifted.with_row(insert_at).ok_or_else(Full::here)?;
+                    }
+                }
+                d.granted = shifted;
+            }
+        }
+        Ok(())
     }
 
     /// Whether the tokens `to`, which have just left the stack `from`, are alike with those that
@@ -225,9 +398,18 @@ impl<L: Layout> State<L> {
                 .filter(|row| row.object() == Some(object))
                 .count()
         };
+        let alike_object = {
+            let (mut a, mut b) = (self.signature(from.slot), self.signature(to.slot));
+            if let (Some((da, _)), Some((db, _))) = (&mut a.1, &mut b.1) {
+                // Compare granted masks by ignoring row indices (each token now has its own row
+                // for effects and static abilities that belong to it alone).
+                da.granted = Default::default();
+                db.granted = Default::default();
+            }
+            a == b
+        };
         // Two objects that each have a secret choice are never told to be alike.
-        (self.who_chose_secretly(from.slot).is_some()
-            || self.signature(from.slot) == self.signature(to.slot))
+        (self.who_chose_secretly(from.slot).is_some() || alike_object)
             && self.memos.name_alike(from, to)
             && self.effects.name_alike(from, to)
             && carried(from) == carried(to)

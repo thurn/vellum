@@ -167,34 +167,65 @@ impl<L: Layout> ContinuousEffect<L> {
     }
 }
 
+/// A `LAYER` entry whose index changed or that was duplicated by [`Effects::split`].
+pub(crate) struct LayerShift {
+    pub(crate) old: usize,
+    pub(crate) new: usize,
+    pub(crate) duplicated: bool,
+}
+
 impl<L: Layout> Effects<L> {
     /// Has each entry that affects or names the token stack `from` affect or name `to` too, tokens
     /// that have just left it: each token of a stack that dealt damage dealt it, and an effect on
     /// the stack is on each token. No player's count of sources changes, since each token was
-    /// counted as the stack dealt the damage. Says whether `to` is now affected.
+    /// counted as the stack dealt the damage. Says whether `to` is now affected, and when
+    /// `track_layers` is true, records every `LAYER` entry (`State::layer_effects`) whose index
+    /// changed or that was duplicated.
     ///
     /// A new entry stands right after the one it repeats, so that the effects on the two began in
     /// one order ([`super::EffectsOn`]).
-    pub(crate) fn split(&mut self, from: ObjectRef<L>, to: ObjectRef<L>) -> Result<bool, Full> {
+    pub(crate) fn split(
+        &mut self,
+        from: ObjectRef<L>,
+        to: ObjectRef<L>,
+        track_layers: bool,
+    ) -> Result<(bool, Vec<LayerShift>), Full> {
         let mut affected = self.sets.clone_slot(from.slot, to.slot);
         let mut next = 0;
+        let mut old_layer = 0usize;
+        let mut new_layer = 0usize;
+        let mut layer_shifts = Vec::new();
         while let Some(&entry) = self.entries.as_slice().get(next) {
+            let is_layer = entry.layer_change().is_some();
             next += 1;
             let naming = (entry.payload.of_split(from, to))
                 .map(|payload| ContinuousEffect { payload, ..entry });
             if let Some(naming) = naming {
+                debug_assert!(naming.layer_change().is_none());
                 self.entries.insert(next, naming)?;
                 next += 1;
             }
-            if entry.is_on(from.slot) {
+            let duplicated = entry.is_on(from.slot);
+            if duplicated {
                 for entry in [Some(entry), naming].into_iter().flatten() {
                     self.entries.insert(next, entry.moved_to(to))?;
                     next += 1;
                 }
                 affected = true;
             }
+            if is_layer {
+                if track_layers && (old_layer != new_layer || duplicated) {
+                    layer_shifts.push(LayerShift {
+                        old: old_layer,
+                        new: new_layer,
+                        duplicated,
+                    });
+                }
+                old_layer += 1;
+                new_layer += 1 + usize::from(duplicated);
+            }
         }
-        Ok(affected)
+        Ok((affected, layer_shifts))
     }
 
     /// Whether every entry that names each token of the stack `from` has one that says the same of

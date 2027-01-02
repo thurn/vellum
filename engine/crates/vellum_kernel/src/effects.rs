@@ -71,6 +71,7 @@ mod rules_text;
 mod sets;
 mod spell_names;
 mod split;
+pub(crate) use split::LayerShift;
 mod state;
 mod stickers;
 mod store;
