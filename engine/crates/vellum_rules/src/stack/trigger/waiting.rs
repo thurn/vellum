@@ -328,9 +328,10 @@ pub fn put_on_stack<L: Layout>(
     crate::casting::target_trigger(s, t, sink)
 }
 
-/// Takes the source of the waiting trigger at `index` off its stack before its targets are chosen,
-/// where it targets "another" of it: the twins left in the stack are then targets, for each token's
-/// ability. Returns the stack and the token that left it.
+/// Takes the source of the waiting trigger at `index` off its stack before its modes or targets are
+/// chosen, where it targets "another" of it or remembers which modes it has chosen: the twins left
+/// in the stack are then targets for each token's ability, and each token remembers its own chosen
+/// modes. Returns the stack and the token that left it.
 fn part_targeting_source<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -341,7 +342,11 @@ fn part_targeting_source<L: Layout>(
     if let Some(source) = of.source
         && s.permanent(source).is_some()
         && s.multiplicity(source.slot) > 1
-        && ability(t, &of).targets().iter().any(|spec| spec.other)
+        && {
+            let a = ability(t, &of);
+            a.targets().iter().any(|spec| spec.other)
+                || a.modes().is_some_and(|modal| modal.choose.unchosen)
+        }
     {
         let one = s.split_token_stack(sink, source.slot, 1)?;
         return Ok(Some([source, s.object_ref(one)]));

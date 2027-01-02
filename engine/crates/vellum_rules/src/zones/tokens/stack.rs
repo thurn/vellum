@@ -118,12 +118,15 @@ pub fn can_stack<L: Layout>(t: &GameTable, what: &Copiable<L>) -> bool {
         return false;
     }
     let notes = t.can(Capability::NotesForSource);
+    let remembers_modes = t.can(Capability::RemembersModes);
     let blocks_stack = |a: &vellum_card::Ability| {
         !holds_for_a_stack(a)
             // Each token exiles a card of its own, or is sacrificed alone.
             || a.is_champion()
             // Each token has the cards that it exiled, and they return as that one leaves.
             || a.exiles_linked()
+            // Each token remembers the modes chosen for its own abilities.
+            || (remembers_modes && a.modes().is_some_and(|modal| modal.choose.unchosen))
             // Each token has its own notes.
             || (notes && (a.notes_creature_type()
                     || a.notes_type_of_another()
