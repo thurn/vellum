@@ -16999,7 +16999,6 @@ was not found and fixed in the same session. Newest first.
   for battlefield sources, so `State::share_triggers` and `part_one_token` give
   each token its own resolution. Guard: paired games (`just card pairs`) and the
   removal of those cards from `data/token-stack-differences.txt`.
-
 - **A modal triggered ability that remembers chosen modes recorded them on the
   shared stack** (CR 700.2b, CR 603.3c). With three alike tokens of Demonic
   Pact, Gala Greeters, Monument to Endurance, Parapet Thrasher, Kimoyo Beads or
