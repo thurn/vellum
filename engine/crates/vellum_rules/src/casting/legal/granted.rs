@@ -27,7 +27,7 @@ use super::free::free_by_permission;
 use super::refusal::{checked, refused_apart};
 use super::ways::free_by_rule;
 use super::{Situation, Ways, cast_condition_holds, copies, given_conspire, keep_furthest};
-use vellum_card::{Comparison, KeyedGrant, Stat, StatValue, When};
+use vellum_card::{Comparison, Condition, KeyedGrant, Stat, StatValue, When};
 use vellum_kernel::memos::AbilityKey;
 
 /// The costs of mana, with a keyword or without, that the rule changes in force give `face` as the
@@ -86,7 +86,19 @@ fn numbers<L: Layout, const TARGETS: bool>(
                     true
                 }
         });
-        let holds = |condition| crate::interpret::holds_for(s, t, slot, now.player, condition);
+        let holds = |condition: &Condition| {
+            // CR 702.76a asks for this spell's creature types, which are those of the face being
+            // cast (CR 601.2a), not the card's front face.
+            if matches!(condition, Condition::DealtCombatDamageWithTypeOfThis) {
+                let types = spelled.map_or_else(
+                    || t.subtypes().of(face.subtypes.read(&s.words_of(slot))),
+                    |spelled| spelled.subtypes,
+                );
+                crate::interpret::dealt_damage_with_types(s, t, now.player, types)
+            } else {
+                crate::interpret::holds_for(s, t, slot, now.player, condition)
+            }
+        };
         (given
             && grant.condition().is_none_or(holds)
             && (!grant.is_blitz() || face.has_mana_cost)

@@ -65,6 +65,7 @@ pub use run::Run;
 pub(crate) use run::no_primitive;
 pub(crate) use scene::DieGroup;
 pub(crate) use scene::Scene;
+pub(crate) use scene::dealt_damage_with_types;
 pub(crate) use scene::distinct;
 pub(crate) use scene::returned_mana_value;
 pub(crate) use scene::static_players_against;

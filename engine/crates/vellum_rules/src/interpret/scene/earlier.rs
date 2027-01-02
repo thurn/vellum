@@ -7,10 +7,37 @@
 use vellum_card::{Amount, Objects, Players, Subtype, Types};
 use vellum_kernel::Number as _;
 use vellum_kernel::filter::creature_types;
+use vellum_kernel::subtypes::GameSubtypes;
 
 use super::Scene;
+use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::ObjectRef;
+use crate::state::{ObjectRef, State};
+use crate::table::GameTable;
+
+/// Whether `you` dealt combat damage to a player this turn with a source that had, as it dealt
+/// the damage, a creature type in `types`
+/// ([`vellum_card::Condition::DealtCombatDamageWithTypeOfThis`], see CR 702.76a). Noted as the
+/// damage was dealt (`State::note_damager_kinds`). A spell or card that is every creature type
+/// shares one with any source that had a creature type at all ([`Subtype::any_creature_type`]).
+#[cold]
+#[inline(never)]
+pub(crate) fn dealt_damage_with_types<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    you: Seat,
+    types: GameSubtypes,
+) -> bool {
+    let numbers = t.subtypes();
+    let dealt = |kind| s.dealt_combat_damage_with_kind(t, kind, you);
+    let every = types.every_creature_type();
+    every && dealt(Subtype::any_creature_type())
+        || (every || types.unnamed_creature_type())
+            && s.dealt_combat_damage_with_unnamed_type(t, you)
+        || (types.iter(numbers))
+            .filter(|subtype| subtype.card_type().intersects(Types::CREATURE))
+            .any(|subtype| dealt(subtype.filter()))
+}
 
 impl<L: Layout> Scene<'_, L> {
     /// Whether you dealt combat damage to a player this turn with a source that had, as it dealt
@@ -21,17 +48,13 @@ impl<L: Layout> Scene<'_, L> {
     #[cold]
     #[inline(never)]
     pub(super) fn dealt_damage_with_own_type(&self) -> bool {
-        let (numbers, you) = (self.t.subtypes(), self.you());
-        let dealt = |kind| (self.s).dealt_combat_damage_with_kind(self.t, kind, you);
         self.objects(Objects::This).any(|slot| {
-            let types = creature_types(self.s, self.t, slot);
-            let every = types.every_creature_type();
-            every && dealt(Subtype::any_creature_type())
-                || (every || types.unnamed_creature_type())
-                    && self.s.dealt_combat_damage_with_unnamed_type(self.t, you)
-                || (types.iter(numbers))
-                    .filter(|subtype| subtype.card_type().intersects(Types::CREATURE))
-                    .any(|subtype| dealt(subtype.filter()))
+            dealt_damage_with_types(
+                self.s,
+                self.t,
+                self.you(),
+                creature_types(self.s, self.t, slot),
+            )
         })
     }
 

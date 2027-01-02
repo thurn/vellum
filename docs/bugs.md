@@ -17881,6 +17881,7 @@ was not found and fixed in the same session. Newest first.
   the payer to arrange them from top to bottom whenever two or more
   non-interchangeable cards arrive in their library. Guard: the bottom-order
   scenario in `engine/cards/cards_2002/jud/battlefield_scrounger.rs`.
+
 - **Copying a source card to cast during resolution offered nothing after the
   card left its zone** (CR 608.2h, CR 707.12). When an ability such as the one
   Q, Stacking the Deck grants to an exiled card resolved with
@@ -18070,3 +18071,23 @@ was not found and fixed in the same session. Newest first.
   compacts `departed_spells`. Guard:
   `two_countered_abilities_of_one_permanent_each_copy_themselves` in
   `engine/crates/vellum_rules_tests/tests/all/departed_abilities.rs`.
+- **Given prowl missed back faces and text or graveyard subtype changes** (CR
+  702.76a, CR 601.2a). `numbers` in
+  `engine/crates/vellum_rules/src/casting/legal/granted.rs` called
+  `holds_for`, which read the creature types of the card in hand rather than
+  the face being cast, so a modal double-faced card whose front face is not a
+  creature was never offered given prowl for its back face. `asked_by` in
+  `engine/crates/vellum_kernel/src/table/capability/facts/own_types.rs` also
+  missed creature types added by graveyard casting permissions
+  (`Governed::CastOnceFromGraveyard`) and creature-type text changes
+  (`Effect::ChangeText` with `TextWords::CreatureTypesButWall` or
+  `TextWords::CreatureTypesTo`), so combat damage of the new type was not
+  always noted. `granted.rs` now calls `interpret::dealt_damage_with_types`
+  with the face's `GameSubtypes` (from `Spelled` when computed, otherwise
+  `face.subtypes` read through `words_of(slot)`), and `given_to_spells` in
+  `own_types.rs` also inspects `graveyard_casts().changed` and creature-type
+  `Effect::ChangeText` instructions. Guard:
+  `a_back_face_given_prowl_checks_that_faces_creature_types`,
+  `a_giver_whose_text_changed_notes_the_new_creature_type`, and
+  `a_subtype_added_by_a_graveyard_permission_is_noted` in
+  `engine/crates/vellum_rules_tests/tests/all/prowl/given.rs`.

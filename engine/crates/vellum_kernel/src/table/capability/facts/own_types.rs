@@ -4,8 +4,8 @@
 //! Implements: none. Finds the state a game's cards read.
 
 use vellum_card::{
-    CardDef, ChosenKind, Condition, CostKeyword, Face, Filter, Governed, Modification, Objects,
-    Subtype, Subtypes, Types, Words,
+    CardDef, ChosenKind, Condition, CostKeyword, Effect, Face, Filter, Governed, Modification,
+    Objects, Subtype, Subtypes, TextWords, Types, Words,
 };
 
 use crate::filter::matches_cast_face;
@@ -40,27 +40,58 @@ fn given_to(def: &CardDef) -> Vec<Filter> {
     found
 }
 
+/// Records the creature types that `modification` may give a spell, and whether it asks a player
+/// to choose one.
+fn note_modification(modification: &Modification, given: &mut Subtypes, chosen: &mut bool) {
+    if let Modification::AddSubtypeWord(word) | Modification::SetSubtypeWord(word) = *modification {
+        *given = given.with(word.read(&Words::NONE));
+    } else if matches!(modification, Modification::AddEveryCreatureType) {
+        *given = given.union(EVERY);
+    } else if let Modification::Chosen {
+        kind: ChosenKind::CreatureType,
+        ..
+    } = modification
+    {
+        *chosen = true;
+    }
+}
+
 /// The creature types that the static abilities of `defs` may give a spell
-/// ([`Objects::Everywhere`]), and whether one of them gives a type that a player chooses.
+/// ([`Objects::Everywhere`]), that a permission to cast from a graveyard adds to it, or that a
+/// text-changing effect may turn a creature type word into, and whether one of them may be a type
+/// that a player chooses.
 fn given_to_spells(defs: &[&CardDef]) -> (Subtypes, bool) {
     let (mut given, mut chosen) = (Subtypes::NONE, false);
-    let specs = (defs.iter().flat_map(|def| def.faces))
+    for ability in (defs.iter().flat_map(|def| def.faces))
         .flat_map(|face| face.abilities.iter().chain(face.grants))
-        .filter_map(vellum_card::Ability::layer)
-        .filter(|spec| matches!(spec.affected, Objects::Everywhere(_)));
-    for modification in specs.flat_map(|spec| spec.modifications) {
-        if let Modification::AddSubtypeWord(word) | Modification::SetSubtypeWord(word) =
-            *modification
+    {
+        if let Some(spec) = ability.layer()
+            && matches!(spec.affected, Objects::Everywhere(_))
         {
-            given = given.with(word.read(&Words::NONE));
-        } else if matches!(modification, Modification::AddEveryCreatureType) {
-            given = given.union(EVERY);
-        } else if let Modification::Chosen {
-            kind: ChosenKind::CreatureType,
-            ..
-        } = modification
-        {
-            chosen = true;
+            for modification in spec.modifications {
+                note_modification(modification, &mut given, &mut chosen);
+            }
+        }
+        let Ok(()) = ability.try_for_each_rule(|rule| {
+            if let Some(casts) = rule.what.graveyard_casts() {
+                for modification in casts.changed {
+                    note_modification(modification, &mut given, &mut chosen);
+                }
+            }
+            Ok::<(), core::convert::Infallible>(())
+        });
+        if !chosen {
+            chosen = ability.data_effects().any(|effect| {
+                effect.any(&|inner| {
+                    matches!(
+                        inner,
+                        Effect::ChangeText {
+                            words: TextWords::CreatureTypesButWall | TextWords::CreatureTypesTo(_),
+                            ..
+                        }
+                    )
+                })
+            });
         }
     }
     (given, chosen)

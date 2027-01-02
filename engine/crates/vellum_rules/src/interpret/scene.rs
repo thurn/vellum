@@ -16,6 +16,7 @@ mod carried;
 mod conditions;
 mod discarded;
 mod earlier;
+pub(crate) use earlier::dealt_damage_with_types;
 mod elsewhere;
 mod history;
 mod named_targets;

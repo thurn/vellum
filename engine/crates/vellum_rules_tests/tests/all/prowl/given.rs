@@ -1,6 +1,9 @@
 //! Prowl that a rule change gives spells: "Goblin spells you cast have prowl {1}."
 
-use vellum_card::{ChosenKind, Replacement};
+use vellum_card::definition::Shape;
+use vellum_card::{
+    ChosenKind, Duration, Effect, Governed, Replacement, SubtypeWord, TextChange, TextWords, When,
+};
 use vellum_kernel::chosen::ChosenValue;
 
 use super::*;
@@ -271,4 +274,157 @@ fn a_spell_with_no_mana_cost_is_cast_for_the_prowl_it_is_given() {
     assert_eq!(g.s.object(spell).zone(), Zone::Battlefield);
     // The one land is tapped.
     assert!(!offered(&mut g, second, GIVEN));
+}
+
+/// A modal double-faced card whose front face is an enchantment and whose back face is a Goblin
+/// creature.
+static MODAL_GOBLIN: CardDef = vellum_card::card_with_shape(
+    "Test Modal Goblin",
+    Shape::Modal,
+    &[
+        FOUR.types(Types::ENCHANTMENT)
+            .for_shape(Shape::Modal, FaceIx::FRONT),
+        TWO_TWO
+            .subtypes(Subtypes::of(&[Subtype::Goblin]))
+            .for_shape(Shape::Modal, FaceIx::BACK),
+    ],
+);
+
+/// A back face given prowl is offered it when a source sharing one of that face's creature types
+/// dealt combat damage, even when the front face is not a creature.
+#[test]
+fn a_back_face_given_prowl_checks_that_faces_creature_types() {
+    static CARDS: CardTable = CardTable::new(&[&LAND, &GIVER, &MODAL_GOBLIN, &GOBLIN, &ZOMBIE]);
+    const DECK: &Decklist = &[
+        (26, LAND.name),
+        (1, GIVER.name),
+        (1, MODAL_GOBLIN.name),
+        (1, GOBLIN.name),
+        (1, ZOMBIE.name),
+    ];
+    let back = |slot| Opt::cast(slot, FaceIx::BACK, GIVEN);
+    for (source, turned_on) in [(GOBLIN.name, true), (ZOMBIE.name, false)] {
+        let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+        g.give(g.me, LAND.name, Zone::Battlefield);
+        g.give(g.me, GIVER.name, Zone::Battlefield);
+        let modal = g.give(g.me, MODAL_GOBLIN.name, Zone::Hand);
+        assert!(index_of(&g.current(), back(modal)).is_none());
+        connects(&mut g, source);
+        assert_eq!(
+            index_of(&g.current(), back(modal)).is_some(),
+            turned_on,
+            "{source}"
+        );
+        assert!(!offered(&mut g, modal, GIVEN), "front face is no creature");
+    }
+}
+
+/// "Change the text of target permanent by replacing all instances of one creature type with
+/// another. The new creature type can't be Wall."
+static TEXT_CHANGER: CardDef = vellum_card::card(
+    "Test Text Changer",
+    &[Face::EMPTY
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell()
+            .target(&TargetSpec::one(TargetKind::Permanent, Filter::Any))
+            .effect(&vellum_card::effect::build::change_text(
+                target(),
+                TextWords::CreatureTypesButWall,
+                Duration::Indefinite,
+            ))])],
+);
+
+/// When a text-changing effect changes a giver's creature type word from Goblin to Zombie, the
+/// game must note Zombie combat damage so the changed giver offers prowl to a Zombie spell.
+#[test]
+fn a_giver_whose_text_changed_notes_the_new_creature_type() {
+    static CARDS: CardTable = CardTable::new(&[&LAND, &GIVER, &TEXT_CHANGER, &ZOMBIE]);
+    const DECK: &Decklist = &[
+        (26, LAND.name),
+        (1, GIVER.name),
+        (1, TEXT_CHANGER.name),
+        (2, ZOMBIE.name),
+    ];
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    g.give(g.me, LAND.name, Zone::Battlefield);
+    let giver = g.give(g.me, GIVER.name, Zone::Battlefield);
+    let spell = g.give(g.me, ZOMBIE.name, Zone::Hand);
+    let source = g.s.definition(giver).record(&g.t).0;
+    let of = g.s.object_ref(giver);
+    g.s.start_effect(
+        source,
+        vellum_kernel::state::Continuous::Text(
+            of,
+            TextChange::of_subtypes(Subtype::Goblin, Subtype::Zombie),
+        ),
+        crate::facade::state::Duration::Indefinite,
+    )
+    .unwrap();
+    crate::facade::rederive(&mut g.s, &g.t).unwrap();
+    assert!(!offered(&mut g, spell, GIVEN), "no combat damage yet");
+    connects(&mut g, ZOMBIE.name);
+    assert!(offered(&mut g, spell, GIVEN));
+}
+
+/// "Vampire spells you cast have prowl {1}."
+static VAMPIRE_GIVER: CardDef = vellum_card::card(
+    "Test Vampire Prowl Giver",
+    &[FOUR
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&RuleChange::spells_have(
+            Players::You,
+            Filter::Subtype(Subtype::Vampire),
+            CostKeyword::Prowl,
+            ManaCost::generic(1),
+        ))])],
+);
+
+/// "You may cast a creature spell from your graveyard once this turn. It's a Vampire in addition
+/// to its other types."
+static GRAVE_VAMPIRE: CardDef = vellum_card::card(
+    "Test Grave Vampire",
+    &[Face::EMPTY
+        .cost(ManaCost::generic(1))
+        .types(Types::SORCERY)
+        .abilities(&[Ability::spell().effect(&Effect::ChangeRule {
+            rule: &RuleChange {
+                players: Players::You,
+                what: Governed::CastOnceFromGraveyard {
+                    spells: Filter::Types(Types::CREATURE),
+                    enters_with: None,
+                    changed: &[Modification::AddSubtypeWord(SubtypeWord::new(
+                        Subtype::Vampire,
+                    ))],
+                },
+                when: When::AsUsual,
+            },
+            duration: Duration::EndOfTurn,
+        })])],
+);
+
+/// A subtype added by a graveyard casting permission is noted by the game, so a Zombie source
+/// dealing combat damage turns on prowl given by "Vampire spells you cast have prowl {1}."
+#[test]
+fn a_subtype_added_by_a_graveyard_permission_is_noted() {
+    static CARDS: CardTable =
+        CardTable::new(&[&LAND, &VAMPIRE_GIVER, &GRAVE_VAMPIRE, &ZOMBIE, &GOBLIN]);
+    const DECK: &Decklist = &[
+        (26, LAND.name),
+        (1, VAMPIRE_GIVER.name),
+        (1, GRAVE_VAMPIRE.name),
+        (2, ZOMBIE.name),
+        (1, GOBLIN.name),
+    ];
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    g.give(g.me, LAND.name, Zone::Battlefield);
+    g.give(g.me, LAND.name, Zone::Battlefield);
+    g.give(g.me, VAMPIRE_GIVER.name, Zone::Battlefield);
+    let perm = g.give(g.me, GRAVE_VAMPIRE.name, Zone::Hand);
+    g.pick(with(perm, Castings::NONE));
+    finish_casting(&mut g, None);
+    g.pass_both();
+    let spell = g.give(g.me, ZOMBIE.name, Zone::Graveyard);
+    assert!(!offered(&mut g, spell, GIVEN), "no combat damage yet");
+    connects(&mut g, ZOMBIE.name);
+    assert!(offered(&mut g, spell, GIVEN));
 }
