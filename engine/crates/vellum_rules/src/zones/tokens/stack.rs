@@ -229,7 +229,7 @@ pub(crate) fn split_one<L: Layout>(
     slot: L::Slot,
 ) -> Result<L::Slot, Full> {
     if L::Multiplicity::SUPPORTED && s.multiplicity(slot) > 1 {
-        return s.split_token_stack(sink, slot, 1);
+        return s.split_token_first(sink, slot, 1);
     }
     Ok(slot)
 }
@@ -337,7 +337,7 @@ pub(crate) fn split_permanent<L: Layout>(
     permanent: Permanent<L>,
 ) -> Result<Permanent<L>, Full> {
     if L::Multiplicity::SUPPORTED && s.multiplicity(permanent.slot()) > 1 {
-        let new_slot = s.split_token_stack(sink, permanent.slot(), 1)?;
+        let new_slot = s.split_token_first(sink, permanent.slot(), 1)?;
         return Ok(s
             .permanent_at(new_slot)
             .expect("a newly split token is on the battlefield"));

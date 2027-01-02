@@ -30,7 +30,18 @@ impl<L: Layout> State<L> {
         slot: L::Slot,
         take: u64,
     ) -> Result<L::Slot, Full> {
-        self.split_apart(sink, slot, take, None)
+        self.split_apart(sink, slot, take, None, false)
+    }
+
+    /// [`State::split_token_stack`], placing the split-off tokens immediately before the rest of
+    /// their stack on the battlefield, matching the order of tokens that started in separate slots.
+    pub fn split_token_first(
+        &mut self,
+        sink: &mut Sink<L>,
+        slot: L::Slot,
+        take: u64,
+    ) -> Result<L::Slot, Full> {
+        self.split_apart(sink, slot, take, None, true)
     }
 
     /// Splits off the one token of the stack `slot` whose copy of the triggered ability `of` has just
@@ -42,16 +53,19 @@ impl<L: Layout> State<L> {
         slot: L::Slot,
         of: AbilityRef<L, TriggeredAbility>,
     ) -> Result<L::Slot, Full> {
-        self.split_apart(sink, slot, 1, Some(of))
+        self.split_apart(sink, slot, 1, Some(of), false)
     }
 
     /// [`State::split_token_stack`], where the first of the tokens has had its copy of `had` already.
+    /// When `place_before` is true, the split-off tokens are placed immediately before `slot` on
+    /// the battlefield; otherwise they are appended at the end.
     fn split_apart(
         &mut self,
         sink: &mut Sink<L>,
         slot: L::Slot,
         take: u64,
         had: Option<AbilityRef<L, TriggeredAbility>>,
+        place_before: bool,
     ) -> Result<L::Slot, Full> {
         let current = self.multiplicity(slot);
         assert!(
@@ -96,13 +110,38 @@ impl<L: Layout> State<L> {
         let owner_idx = self.object(new_slot).pile_seat().index();
         self.zones.members[owner_idx][Zone::Battlefield.index()].insert(new_slot);
         self.enter_battlefield(new_slot)?;
-        let new_bf_idx = self.battlefield.len() - 1;
-        self.derived[new_bf_idx] = derived;
+        let len = self.battlefield.len();
+        let last_bf_idx = len - 1;
+        self.derived[last_bf_idx] = derived;
         self.split_base_power(old_bf_idx);
+        let (from_bf_idx, to_bf_idx) = if place_before {
+            // Place the split-off tokens immediately before the rest of their stack, matching the
+            // battlefield order of tokens that started in separate slots.
+            self.battlefield.as_mut_slice()[old_bf_idx..len].rotate_right(1);
+            for i in old_bf_idx..len {
+                let at = self.battlefield.as_slice()[i];
+                self.object_mut(at).battlefield_index = crate::layout::index::<L>(i);
+            }
+            self.derived.as_mut_slice()[old_bf_idx..len].rotate_right(1);
+            if old_bf_idx < self.base_pt.len() {
+                let pt_len = self.base_pt.len();
+                self.base_pt.as_mut_slice()[old_bf_idx..pt_len].rotate_right(1);
+            }
+            (old_bf_idx + 1, old_bf_idx)
+        } else {
+            (old_bf_idx, last_bf_idx)
+        };
 
         let (from, to) = (self.object_ref(slot), self.object_ref(new_slot));
         let layer_shifts = self.copy_split(from, to)?;
-        self.update_grants_after_split(from, to, old_bf_idx, new_bf_idx, &layer_shifts)?;
+        self.update_grants_after_split(
+            from,
+            to,
+            from_bf_idx,
+            to_bf_idx,
+            place_before,
+            &layer_shifts,
+        )?;
         debug_assert!(
             self.is_split_alike(from, to),
             "the tokens split off a stack differ from the rest: {:?} and {:?}",
@@ -229,14 +268,16 @@ impl<L: Layout> State<L> {
     /// recompute of the layers:
     /// - `GrantSource::Effect(old)` shifts to match the entries `Effects::split` inserted,
     ///   and a duplicated entry on `from` gets its own row right after `from`'s for `to`.
-    /// - `GrantSource::Permanent(from.slot)` gets a row for `to` placed after any other
-    ///   permanent with the same timestamp that sits later on the battlefield.
+    /// - `GrantSource::Permanent(from.slot)` gets a row for `to` placed immediately before
+    ///   `from`'s row when `place_before` is true, or after any other permanent with the same
+    ///   timestamp that sits later on the battlefield otherwise.
     fn update_grants_after_split(
         &mut self,
         from: ObjectRef<L>,
         to: ObjectRef<L>,
-        old_bf_idx: usize,
-        new_bf_idx: usize,
+        from_bf_idx: usize,
+        to_bf_idx: usize,
+        place_before: bool,
         layer_shifts: &[crate::effects::LayerShift],
     ) -> Result<(), Full> {
         use crate::object::{AbilityMask, GrantRow, GrantSource};
@@ -272,7 +313,7 @@ impl<L: Layout> State<L> {
                 GrantSource::Permanent(slot) if slot == from.slot => {
                     let other_has =
                         self.derived.iter().enumerate().any(|(i, d)| {
-                            i != old_bf_idx && i != new_bf_idx && d.granted.has_row(k)
+                            i != from_bf_idx && i != to_bf_idx && d.granted.has_row(k)
                         });
                     to_insert.push((
                         k,
@@ -289,9 +330,12 @@ impl<L: Layout> State<L> {
 
         // Insert from highest source index to lowest so earlier indices remain valid.
         for (src_k, new_row, self_only) in to_insert.into_iter().rev() {
-            let insert_at =
-                self.grant_row_insert_position(src_k, new_row.source, from.slot, old_bf_idx);
-            self.insert_grant_row(src_k, insert_at, new_row, self_only, new_bf_idx)?;
+            let insert_at = if place_before {
+                src_k
+            } else {
+                self.grant_row_insert_position(src_k, new_row.source, from.slot, from_bf_idx)
+            };
+            self.insert_grant_row(src_k, insert_at, new_row, self_only, to_bf_idx)?;
         }
         Ok(())
     }
@@ -325,9 +369,6 @@ impl<L: Layout> State<L> {
                 }
             }
             GrantSource::Effect(_) => {
-                // `Apply::key` breaks ties between same-layer, same-timestamp effects by
-                // battlefield position, so `to` (at the end of `battlefield`) sits after
-                // any other split copy with the same timestamp and a higher position.
                 let from_ts_eff = match self.grants.rows.as_slice()[src_k].source {
                     GrantSource::Effect(ix) => self
                         .layer_effects()
@@ -395,6 +436,7 @@ impl<L: Layout> State<L> {
                 .with_row(insert_at)
                 .ok_or_else(Full::here)?;
         }
+        let src_after = src_k + usize::from(insert_at <= src_k);
         for i in 0..self.battlefield.len() {
             let d = &mut self.derived[i];
             let had = d.granted.has_row(src_k);
@@ -403,7 +445,7 @@ impl<L: Layout> State<L> {
                 if self_only {
                     if i == new_bf_idx {
                         shifted = shifted
-                            .without_row(src_k)
+                            .without_row(src_after)
                             .with_row(insert_at)
                             .ok_or_else(Full::here)?;
                     }

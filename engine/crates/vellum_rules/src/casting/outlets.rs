@@ -332,12 +332,39 @@ pub(super) fn pay_mana<L: Layout>(
     }
     // An offered spell is payable: a question with no option could not be answered.
     assert!(!options.is_empty(), "a spell offered is payable");
-    let alone = greedy || options.len() == 1 && !crate::turn::stops::asks_payment(s, c.player);
+    let alone = greedy
+        || all_alike(s, options.as_slice()) && !crate::turn::stops::asks_payment(s, c.player);
     if let Some(option) = mana_payment::taken_alone(s, t, &options, alone) {
         return take(s, t, sink, c, option, greedy);
     }
     ask_plan(s, c);
     Ok(())
+}
+
+/// Whether `options` offers only one choice, or activations of the same ability on alike
+/// permanents, so that holding them in separate slots asks no question a shared stack skips.
+fn all_alike<L: Layout>(s: &State<L>, options: &[Opt<L>]) -> bool {
+    let Some(&first) = options.first() else {
+        return false;
+    };
+    if options.len() == 1 {
+        return true;
+    }
+    let Opt::Activate {
+        slot: first_slot,
+        ability: first_ability,
+    } = first
+    else {
+        return false;
+    };
+    let sig = s.signature(first_slot);
+    options[1..].iter().all(|&opt| {
+        matches!(
+            opt,
+            Opt::Activate { slot, ability }
+                if ability == first_ability && s.signature(slot) == sig
+        )
+    })
 }
 
 /// The options of [`CastStep::Plan`] where the payer controls an outlet: the plans, then what

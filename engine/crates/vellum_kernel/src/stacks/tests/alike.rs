@@ -372,3 +372,22 @@ fn splitting_a_stack_twice_renumbers_and_orders_grant_rows_by_position() {
     assert_eq!(s.derived(second.slot).granted.bits(), 1 << 2);
     assert_eq!(s.derived(other).granted.bits(), 1 << 3);
 }
+
+#[test]
+fn stacked_token_split_places_peeled_before_rest() {
+    let (t, mut s, stack) = three();
+    let other = make_battlefield_stack(
+        &t,
+        &mut s,
+        Seat::P0,
+        1,
+        Copiable::of_card(LargeCardIx::FIRST),
+    );
+    let first = s.split_token_first(&mut Sink::off(), stack, 1).unwrap();
+    let second = s.split_token_first(&mut Sink::off(), stack, 1).unwrap();
+
+    assert_eq!(s.battlefield(), &[first, second, stack, other]);
+    for (i, &slot) in s.battlefield().iter().enumerate() {
+        assert_eq!(s.battlefield_position(slot), Some(i));
+    }
+}

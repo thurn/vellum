@@ -177,7 +177,8 @@ pub(crate) fn outlets<L: Layout>(
                 let fodder =
                     outlet_candidates(s, t, player, slot, ability, a, action, &chosen) & !exclude;
                 let takes = outlet_takes(&chosen);
-                if !enough(s, t, &chosen, fodder) {
+                let without = crate::mana::outlet::removes_self(a, action).then_some(slot);
+                if !enough(s, t, &chosen, fodder, without) {
                     continue;
                 }
                 out.push(Outlet {
@@ -221,7 +222,8 @@ pub(crate) fn outlets_for<L: Layout>(
                 return true;
             }
             o.fodder &= !moved;
-            enough(s, t, &o.chosen, o.fodder)
+            let without = o.sacrifices_self.then_some(o.slot);
+            enough(s, t, &o.chosen, o.fodder, without)
         });
     }
     out

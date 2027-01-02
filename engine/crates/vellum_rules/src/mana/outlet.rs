@@ -99,9 +99,18 @@ fn gives_effects<L: Layout>(s: &State<L>, t: &GameTable, permanents: Bitboard<L:
         .is_empty()
 }
 
+/// Whether `a`'s cost keeps one token of its own source from paying `action` (as `{T}` keeps a
+/// permanent from tapping itself, and a self-sacrifice keeps it from sacrificing itself).
+pub(super) fn removes_self(a: &Ability, action: CostAction) -> bool {
+    (action == CostAction::Tap && a.cost().does(CostAction::Tap))
+        || (action != CostAction::Tap && a.cost().does(CostAction::Sacrifice))
+}
+
 /// The permanents `player` may choose to pay `a`'s outlet cost part: those
 /// [`crate::casting::parts::candidates_through`] accepts, excluding `slot` itself when the cost both
 /// taps the source (`{T}`) and taps a chosen permanent (a permanent cannot be tapped twice), or takes both off the battlefield.
+/// When `slot` holds a stack of tokens, its twins may still pay, so `slot` stays and callers exclude
+/// one token of it when counting ([`enough`]).
 #[allow(clippy::too_many_arguments)]
 pub(super) fn outlet_candidates<L: Layout>(
     s: &State<L>,
@@ -117,9 +126,7 @@ pub(super) fn outlet_candidates<L: Layout>(
     let mut able =
         crate::casting::parts::candidates_through(s, t, player, slot, action, chosen, words);
     // Each action is a constant here: asked of a variable one, `Cost::does` is not inlined anywhere.
-    if (action == CostAction::Tap && a.cost().does(CostAction::Tap))
-        || (action != CostAction::Tap && a.cost().does(CostAction::Sacrifice))
-    {
+    if removes_self(a, action) && s.multiplicity(slot) <= 1 {
         able.remove(slot);
     }
     able
@@ -163,7 +170,10 @@ pub(super) fn ways<L: Layout>(
             chosen,
             able: outlet_candidates(s, t, player, slot, ability, a, action, &chosen),
         })
-        .filter(|way| enough(s, t, &way.chosen, way.able))
+        .filter(|way| {
+            let without = removes_self(a, way.action).then_some(slot);
+            enough(s, t, &way.chosen, way.able, without)
+        })
         .collect()
 }
 
@@ -278,7 +288,9 @@ fn pick_outlet<L: Layout>(
             });
             return Ok(());
         }
-        let next = offered.min(|s| s).expect("an outlet offered can be paid");
+        let (_, next) = offered
+            .min(|slot| (s.battlefield_position(slot), slot))
+            .expect("an outlet offered can be paid");
         paid.insert(crate::zones::tokens::stack::split_one(s, sink, next)?);
     }
 }

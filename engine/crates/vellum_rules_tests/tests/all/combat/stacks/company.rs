@@ -137,6 +137,22 @@ fn tokens_of_a_stack_block_together() {
             assert_eq!(options.contains(&Opt::Done), asked == 0, "{options:?}");
             asked += 1;
             g.pick(DecisionKind::Blocker, Opt::Block(squad));
+        } else if d.kind == DecisionKind::BlockTarget {
+            let vellum_engine::Candidates::Objects(candidates) = d.candidates else {
+                unreachable!();
+            };
+            let mut order: Vec<_> =
+                g.s.battlefield()
+                    .iter()
+                    .copied()
+                    .filter(|&a| candidates.contains(a))
+                    .collect();
+            order.sort_unstable();
+            let target = order
+                .iter()
+                .position(|&a| g.s.battlefield().iter().any(|&b| g.s.object(b).blocks(a)))
+                .unwrap_or(0);
+            apply(&mut g.s, &g.t, &mut g.x, &mut Replay, Choice::at(target));
         } else {
             apply(&mut g.s, &g.t, &mut g.x, &mut Replay, Choice(0));
         }

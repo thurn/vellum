@@ -17,16 +17,24 @@ use crate::state::{MOST_OUTLET_CARDS, State};
 use crate::table::{GameTable, evidence_taken, outlet_takes};
 
 /// Whether `able` holds enough objects for the way `chosen` of paying an outlet's cost: as many
-/// as it takes, or cards with the total mana value of its evidence.
+/// as it takes, or cards with the total mana value of its evidence. When `without` is `Some`,
+/// one token of that slot is reserved for the outlet's own cost (its twins may still pay).
 pub(in crate::mana) fn enough<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     chosen: &Chosen,
     able: Bitboard<L::Slot>,
+    without: Option<L::Slot>,
 ) -> bool {
     match evidence_taken(chosen) {
         Some(n) => total_payable(s, t, able, Total::ManaValue(n)),
-        None => s.each_token(able).count() >= outlet_takes(chosen).into(),
+        None => {
+            let count = match without {
+                Some(slot) => s.each_other_token(able, slot).count(),
+                None => s.each_token(able).count(),
+            };
+            count >= outlet_takes(chosen).into()
+        }
     }
 }
 

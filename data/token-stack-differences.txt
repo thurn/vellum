@@ -6,24 +6,6 @@
 cards_2025_h1/tdc/transforming_flourish
 cards_2026_q1/tmc/super_combo
 
-# Paying a cost or making mana with one of several alike tokens uses a different one, or a different number.
-cards_1994/atq/haunting_wind
-cards_1996/all/soldevi_adnate
-cards_2002/ons/skirk_prospector
-cards_2006/csp/thermopod
-cards_2010/roe/nest_invader
-cards_2016/kld/shrewd_negotiation
-cards_2016/soi/loam_dryad
-cards_2018/dom/elfhame_druid
-cards_2021_h1/khm/jaspera_sentinel
-cards_2022_h1/clb/vexing_puzzlebox
-cards_2022_h2/bro/citanul_stalwart
-cards_2023_h1/one/armored_scrapgorger
-cards_2023_h2/woe/discerning_financier
-cards_2024_h1/mh3/malevolent_rumble
-cards_2025_h2/eoe/gene_pollinator
-cards_2026_q1/tmt/weather_maker
-
 # Tokens that die or leave together as one stack are counted differently by what reads how many did.
 cards_2001/ody/impulsive_maneuvers
 cards_2006/tsp/lim_dul_the_necromancer

@@ -35,6 +35,43 @@ was not found and fixed in the same session. Newest first.
   listeners such as Soul Warden batched. Guard: paired-game check for Lossarnach
   Captain and the `million_tokens` tests.
 
+- **Paying a cost or making mana with one of several alike tokens picked a
+  different twin or offered a different choice depending on whether the tokens
+  shared a slot** (CR 601.2g, CR 602.2a). Four bugs caused stacked tokens to
+  diverge from tokens held in separate slots:
+  1. `State::split_token_stack` appended the peeled token to the end of
+     `State::battlefield` instead of placing it immediately before the
+     remaining stack, so battlefield-order callers (mana payment, target
+     splitting, grant tie-breaking) picked an untouched twin before the peeled
+     token (seen on Armored Scrapgorger, Discerning Financier, Elfhame Druid,
+     Haunting Wind, Malevolent Rumble, Nest Invader, Shrewd Negotiation,
+     Soldevi Adnate, Vexing Puzzlebox, and Weather Maker).
+  2. `mana::outlet::pick_outlet` picked the minimum candidate by slot index
+     instead of `(battlefield_position, slot)`, so a peeled token with a higher
+     slot index was skipped in favor of an untouched twin (seen on Soldevi
+     Adnate).
+  3. `casting::outlets::pay_mana` only treated a payment-plan option list as
+     automatic when `options.len() == 1`, so a shared stack auto-activated
+     while separate slots with identical activations asked `PaymentPlan` (seen
+     on Skirk Prospector and Thermopod).
+  4. `mana::outlet::outlet_candidates` removed the source's whole slot when a
+     cost both tapped (or sacrificed) the source and took another permanent,
+     hiding its twins in the same stack from `can_pay` and `outlets_for` (seen
+     on Citanul Stalwart, Gene Pollinator, Jaspera Sentinel, and Loam Dryad).
+  `State::split_token_first` now inserts the split-off tokens immediately
+  before the rest of their stack (and places duplicated grant rows immediately
+  before the source's row), used by `zones::tokens::stack::split_one` and
+  `split_permanent`, while `split_token_stack` keeps the existing append order
+  for callers that peel the remaining tokens off behind the active one;
+  `pick_outlet` picks by `(battlefield_position, slot)`;
+  `casting::outlets::pay_mana` treats multiple activations of the same ability
+  on alike permanents as a single automatic choice; and `outlet_candidates`
+  keeps a stacked source slot while `mana::outlet::enough` counts it with
+  `State::each_other_token`. Guard: the `stacked_token_split_places_peeled_before_rest`
+  and `splitting_a_stack_twice_renumbers_and_orders_grant_rows_by_position`
+  tests in `stacks/tests/alike.rs`, plus the paired-game checks for the 16
+  cards removed from `data/token-stack-differences.txt`.
+
 - **A token split off a stack kept the stack's row in the table of grants, so
   its layer results differed from a fresh recompute** (CR 613.1f, CR 613.7).
   When a stacked token affected by a resolved grant effect (such as Resuscitate
