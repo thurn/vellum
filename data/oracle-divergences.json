@@ -29064,5 +29064,44 @@
       "text-changing effects), status, counters, and stickers are not ",
       "copied.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Generated",
+    "scenario": "Generated 2134072718536488",
+    "reason": [
+      "Armor Wars chapter I lets you draw a card for each artifact you ",
+      "control and, if you do, each opponent draws a card. Forge encodes ",
+      "that with UnlessCost Draw<X/You> and UnlessSwitched True, so when ",
+      "the controller has zero artifacts Forge still makes each opponent ",
+      "draw a card. XMage and Vellum draw nothing."
+    ],
+    "code": "forge-gui/res/cardsfolder/a/armor_wars.txt#DBDraw",
+    "cr": [
+      "CR 609.3 (https://yawgatog.com/resources/magic-rules/#R6093): \"If an ",
+      "effect attempts to do something impossible, it does only as much as ",
+      "possible.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Pair 2134072718540073",
+    "reason": [
+      "White Sun's Twilight destroys all other creatures when X is 5 or ",
+      "more, but XMage passes source.getSourceId() instead of ",
+      "source.getControllerId() to Battlefield.getActivePermanents, so ",
+      "range-of-influence checks find no players and no creatures are ",
+      "destroyed. Forge agrees with Vellum."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/w/WhiteSunsTwilight.java",
+      "#WhiteSunsTwilightEffect.apply"
+    ],
+    "cr": [
+      "CR 701.8a (https://yawgatog.com/resources/magic-rules/#R7018a): \"To ",
+      "destroy a permanent, move it from the battlefield to its owner's ",
+      "graveyard.\""
+    ]
   }
 ]
