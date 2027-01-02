@@ -186,6 +186,7 @@ pub(crate) fn decision<L: Layout>(
         }
         CastStep::Manual { remaining } => mana_payment::manual_decision(s, t, c, remaining)?,
         CastStep::Objects(_) => parts::decision(s, t, c)?,
+        CastStep::ArrangeBottom { cards, .. } => parts::arrange_bottom_decision(s, c, cards),
         CastStep::Outlet {
             slot,
             ability,
@@ -428,6 +429,9 @@ pub(crate) fn perform<L: Layout>(
             return OpenPlans::find(s, t, sink, &c)?.pay(s, t, sink, c, i.into());
         }
         CastStep::Objects(_) => return parts::perform(s, t, sink, c, option, object),
+        CastStep::ArrangeBottom { part, cards } => {
+            return parts::perform_arrange_bottom(s, t, sink, c, part, cards, object);
+        }
         CastStep::Outlet {
             slot,
             ability,

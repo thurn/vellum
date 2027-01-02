@@ -3,17 +3,18 @@
 //!
 //! Implements: none. The rules for these parts are implemented in their own modules.
 
-use vellum_card::Act;
-use vellum_kernel::reference::{Graveyard, Hand};
+use vellum_card::{Act, Part, Place as PromptPlace};
+use vellum_kernel::reference::{Graveyard, Hand, Library};
 
 use crate::bitboard::Bitboard;
-use crate::card::{CostAction, CostPart};
+use crate::card::{CostAction, CostPart, Prompt, Purpose};
+use crate::decision::{Candidates, Decision, DecisionKind};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue};
 use crate::replacement::event::{EventKind, Reason, Sink};
-use crate::state::{Pending, State, Zone};
+use crate::state::{CastStep, Casting, Pending, State, Zone};
 use crate::table::{Capability, GameTable};
 
 use super::Chosen;
@@ -173,4 +174,89 @@ pub(crate) fn pay_with_all<L: Layout>(
         }
         _ => unreachable!("the card table refuses a cost the engine cannot pay"),
     }
+}
+
+/// Asks `c.player` to order the cards of `objects` that landed on the bottom of their library,
+/// when two or more of them are not interchangeable (see [CR 401.4]): "If an effect puts two or
+/// more cards in a specific position in a library at the same time, the owner of those cards may
+/// arrange them in any order. That library's owner doesn't reveal the order in which the cards go
+/// into the library." Returns `true` if a question was asked.
+///
+/// [CR 401.4]: https://yawgatog.com/resources/magic-rules/#R4014
+pub(super) fn arrange_bottom<L: Layout>(
+    s: &mut State<L>,
+    c: &mut Casting<L>,
+    part: u8,
+    objects: Bitboard<L::Slot>,
+) -> bool {
+    let placed =
+        objects.filter(|slot| s.object(slot).zone() == Zone::Library && !s.object(slot).is_token());
+    if crate::engine::collapse(s, placed).one_per_stack().count() < 2 {
+        return false;
+    }
+    s.hide_library_order(c.player, placed);
+    c.step = CastStep::ArrangeBottom {
+        part,
+        cards: placed,
+    };
+    s.ask(Pending::Casting(*c));
+    true
+}
+
+/// Builds the decision asking `c.player` to pick the next card of `cards` to put on the bottom
+/// of their library, from the top down (see [CR 401.4]).
+///
+/// [CR 401.4]: https://yawgatog.com/resources/magic-rules/#R4014
+pub(in crate::casting) fn arrange_bottom_decision<L: Layout>(
+    s: &State<L>,
+    c: &Casting<L>,
+    cards: Bitboard<L::Slot>,
+) -> Decision<L> {
+    let count = u16::try_from(s.unstacked(cards).count()).unwrap_or(u16::MAX);
+    let prompt = Prompt::new(Purpose::Arrange)
+        .places(PromptPlace::Bottom, PromptPlace::Bottom)
+        .count(count)
+        .part(Part::Second);
+    Decision {
+        player: c.player,
+        decider: c.player,
+        kind: DecisionKind::ChooseObject,
+        candidates: Candidates::Objects(crate::engine::collapse(s, cards)),
+        prompt,
+        about: Bitboard::EMPTY,
+        filter: None,
+    }
+}
+
+/// Places the picked card on the bottom of `c.player`'s library under any earlier picks, and
+/// asks for the next while the cards left to order are not all alike (see [CR 401.4]). Once
+/// all remaining cards are alike, places them on the bottom in game order and moves on to the
+/// next part of the cost.
+///
+/// [CR 401.4]: https://yawgatog.com/resources/magic-rules/#R4014
+pub(in crate::casting) fn perform_arrange_bottom<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    mut c: Casting<L>,
+    part: u8,
+    mut cards: Bitboard<L::Slot>,
+    object: Option<L::Slot>,
+) -> Result<(), Full> {
+    let slot = object.expect("a card to put on the bottom");
+    if let Some(card) = s.card_in(s.object_ref(slot), Library) {
+        s.reorder_library(card, crate::zone::Place::Bottom)?;
+    }
+    cards.remove(slot);
+    if crate::engine::collapse(s, cards).one_per_stack().count() < 2 {
+        for &rest in s.in_game_order(t, cards)?.iter() {
+            if let Some(card) = s.card_in(s.object_ref(rest), Library) {
+                s.reorder_library(card, crate::zone::Place::Bottom)?;
+            }
+        }
+        return super::object_picks::after_part(s, t, sink, c, part);
+    }
+    c.step = CastStep::ArrangeBottom { part, cards };
+    s.ask(Pending::Casting(c));
+    Ok(())
 }

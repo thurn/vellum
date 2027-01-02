@@ -149,6 +149,7 @@ pub fn x_unannounced<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
         | CastStep::Plan
         | CastStep::Manual { .. }
         | CastStep::Objects(_)
+        | CastStep::ArrangeBottom { .. }
         | CastStep::Outlet { .. }
         | CastStep::Divide { .. }
         | CastStep::DivideTotal { .. }
@@ -191,6 +192,7 @@ pub(super) fn settle_optional_payment<L: Layout>(
         | CastStep::PlanAfterMana { .. }
         | CastStep::Manual { .. }
         | CastStep::Objects(_)
+        | CastStep::ArrangeBottom { .. }
         | CastStep::Outlet { .. }
         | CastStep::Modes(_)
         | CastStep::Divide { .. }
@@ -284,6 +286,7 @@ pub(super) fn advance<L: Layout>(
             | CastStep::PlanAfterMana { .. }
             | CastStep::Manual { .. }
             | CastStep::Objects(_)
+            | CastStep::ArrangeBottom { .. }
             | CastStep::Outlet { .. }
             | CastStep::Splice
             | CastStep::GraveyardType

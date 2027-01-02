@@ -208,26 +208,24 @@ pub(super) fn pay_with_object<L: Layout>(
                 {
                     super::source::keep_watched_source(s, t, sink)?;
                 }
-                pay_with_all(s, t, sink, action, chosen, c.player, paying.chosen)?;
+                let moved = paying.chosen;
+                pay_with_all(s, t, sink, action, chosen, c.player, moved)?;
                 if recorded_in_exile {
-                    let exiled = paying
-                        .chosen
-                        .filter(|slot| s.object(slot).zone() == Zone::Exile);
+                    let exiled = moved.filter(|slot| s.object(slot).zone() == Zone::Exile);
                     record_paid(s, t, sink, action, exiled)?;
                 }
-                link_paid(s, t, sink, action, paying.chosen)?;
+                link_paid(s, t, sink, action, moved)?;
                 paying.chosen = Bitboard::EMPTY;
+                if (action, chosen.zone) == (CostAction::Bottom, Zone::Graveyard)
+                    && super::pay_objects::arrange_bottom(s, &mut c, paying.part, moved)
+                {
+                    return Ok(());
+                }
             }
         }
     }
     if paying.left == 0 && !matches!(chosen.measure, Measure::ForGeneric(_)) {
-        if super::escalate::is(paying.part) {
-            return super::squad::pay_spell(s, t, sink, c);
-        }
-        if super::squad::is(paying.part) {
-            return pay(s, t, sink, c, 0);
-        }
-        return pay(s, t, sink, c, paying.part + 1);
+        return after_part(s, t, sink, c, paying.part);
     }
     c.step = CastStep::Objects(paying);
     s.ask(Pending::Casting(c));
@@ -312,7 +310,30 @@ fn pay_up_to<L: Layout>(
     }
     pay_with_all(s, t, sink, action, chosen, c.player, paying.chosen)?;
     note_tapped(s, t, action, paying.chosen)?;
+    if (action, chosen.zone) == (CostAction::Bottom, Zone::Graveyard)
+        && super::pay_objects::arrange_bottom(s, &mut c, paying.part, paying.chosen)
+    {
+        return Ok(());
+    }
     pay(s, t, sink, c, paying.part + 1)
+}
+
+/// Moves on from the cost part at `part` once its objects have been paid (and arranged, if it put
+/// cards on the bottom of a library).
+pub(super) fn after_part<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    c: Casting<L>,
+    part: u8,
+) -> Result<(), Full> {
+    if super::escalate::is(part) {
+        return super::squad::pay_spell(s, t, sink, c);
+    }
+    if super::squad::is(part) {
+        return pay(s, t, sink, c, 0);
+    }
+    pay(s, t, sink, c, part + 1)
 }
 
 /// Pays the part at `index` of the spell or ability on top of the stack with every object that can

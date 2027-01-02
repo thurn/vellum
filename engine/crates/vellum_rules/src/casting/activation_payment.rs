@@ -83,6 +83,15 @@ impl ChosenRemoval {
 /// What one mana pays of a cost, as a cost of its own, and what is then left of the cost.
 type UnitPaid<L> = (PaymentCost<L>, PaymentCost<L>);
 
+/// Cards the ability's cost discards at random after every other part of it is paid.
+#[derive(Clone, Copy)]
+enum RandomDiscard {
+    /// A fixed number of cards ([`CostPart::DiscardAtRandom`]).
+    Fixed(u8),
+    /// X cards ([`CostPart::DiscardAtRandomX`]), using the ability's announced X.
+    X,
+}
+
 /// The ability's source and the permanent reserved for an ordinary part of its cost.
 #[allow(
     clippy::struct_excessive_bools,
@@ -101,6 +110,9 @@ pub(super) struct ActivationPayment<L: Layout> {
     /// The part that discards chosen cards, exiles them from the hand or reveals X of them, in a game where a card in the hand makes mana
     /// ([`Capability::HandMana`]) or a mana ability may take it ([`Capability::CardOutlet`]).
     hand: Option<(CostAction, &'static Chosen, Words)>,
+    /// Cards the cost discards at random after the mana and every other part are paid
+    /// ([`CostPart::DiscardAtRandom`] or [`CostPart::DiscardAtRandomX`]).
+    random_discard: Option<RandomDiscard>,
     /// Whether the cards of `graveyard` and `hand` are taken before the mana is paid
     /// ([`parts::mana_before_parts`]), so that a plan has nothing left to keep for them.
     cards_first: bool,
@@ -267,6 +279,15 @@ impl<L: Layout> ActivationPayment<L> {
                     && !ability.takes_x_from_cost()
                 {
                     Some((*action, chosen, words))
+                } else {
+                    None
+                }
+            }),
+            random_discard: cost.parts().iter().find_map(|part| {
+                if let CostPart::DiscardAtRandom(n @ 1..) = part {
+                    Some(RandomDiscard::Fixed(*n))
+                } else if *part == CostPart::DiscardAtRandomX {
+                    Some(RandomDiscard::X)
                 } else {
                     None
                 }
@@ -470,7 +491,10 @@ impl<L: Layout> ActivationPayment<L> {
         greedy: bool,
     ) -> Result<Plans<L>, Full> {
         let paying = self.paying(s, t);
-        let keeps_others = self.removal.is_none() && self.hand.is_none() && self.added.is_none();
+        let keeps_others = self.removal.is_none()
+            && self.hand.is_none()
+            && self.random_discard.is_none()
+            && self.added.is_none();
         if matched == cost && !self.needs_source && keeps_others {
             return mana::plans(s, t, sink, self.player, cost, self.exclude, greedy, paying);
         }
@@ -617,6 +641,20 @@ impl<L: Layout> ActivationPayment<L> {
                 }
             })
             && (self.cards_first || self.cards_available(s, t))
+            // Random discard is paid last after mana even when chosen cards are paid first
+            // (see CR 601.2h), so a mana ability may never spend its last required card.
+            && self.random_discard_available(s)
+    }
+
+    /// Whether the player still has enough cards in hand for a random-discard part of the cost.
+    fn random_discard_available(&self, s: &State<L>) -> bool {
+        self.random_discard.is_none_or(|discard| {
+            let n = match discard {
+                RandomDiscard::Fixed(n) => u64::from(n),
+                RandomDiscard::X => self.x,
+            };
+            parts::random_discard_covers(s, self.player, self.source.slot, n)
+        })
     }
 
     /// Whether the cards the cost takes from the graveyard and the hand are there to take.

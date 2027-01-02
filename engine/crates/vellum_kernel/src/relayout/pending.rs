@@ -382,6 +382,10 @@ impl<L: Layout> Relayout for Pending<L> {
                         chosen: bits(p.chosen),
                         left: p.left,
                     }),
+                    CastStep::ArrangeBottom { part, cards } => CastStep::ArrangeBottom {
+                        part,
+                        cards: bits(cards),
+                    },
                 },
                 spec: c.spec,
                 substituted: c.substituted,

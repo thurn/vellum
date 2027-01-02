@@ -280,6 +280,7 @@ fn is_settled<L: Layout>(c: &Casting<L>) -> bool {
             | CastStep::PlanAfterMana { .. }
             | CastStep::Manual { .. }
             | CastStep::Objects(_)
+            | CastStep::ArrangeBottom { .. }
             | CastStep::Outlet { .. }
     )
 }

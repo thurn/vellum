@@ -142,8 +142,8 @@ impl CostPart {
     }
 
     /// Whether it needs cards of the player's hand that a mana ability of the same payment could
-    /// take first: it discards cards the player chooses, exiles them from their hand or reveals X of
-    /// them.
+    /// take first: it discards cards (chosen or at random), exiles them from their hand or reveals
+    /// X of them.
     pub const fn needs_hand_cards(&self) -> bool {
         matches!(
             self,
@@ -155,6 +155,8 @@ impl CostPart {
                         ..
                     }
                 )
+                | CostPart::DiscardAtRandom(1..)
+                | CostPart::DiscardAtRandomX
         ) || self.reveals_x()
     }
 

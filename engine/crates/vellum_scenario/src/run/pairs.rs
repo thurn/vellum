@@ -508,6 +508,10 @@ fn both_ask(
                             (pa.part, pa.graveyard_from, pa.left)
                                 != (pb.part, pb.graveyard_from, pb.left)
                         }
+                        (
+                            CastStep::ArrangeBottom { part: pa, .. },
+                            CastStep::ArrangeBottom { part: pb, .. },
+                        ) => pa != pb,
                         (sa, sb) => sa != sb,
                     }
             }

@@ -716,6 +716,7 @@ impl<L: Layout> State<L> {
             | CastStep::Target { .. }
             | CastStep::Plan
             | CastStep::Objects(_)
+            | CastStep::ArrangeBottom { .. }
             | CastStep::Splice
             | CastStep::GraveyardType
             | CastStep::Offer

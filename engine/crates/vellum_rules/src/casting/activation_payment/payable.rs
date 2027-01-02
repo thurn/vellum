@@ -94,6 +94,7 @@ impl<L: Layout> ActivationPayment<L> {
         if self.removal.is_some()
             || self.graveyard.is_some()
             || self.hand.is_some()
+            || self.random_discard.is_some()
             || self.added.is_some()
         {
             return self

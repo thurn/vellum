@@ -50,6 +50,10 @@ pub enum CastStep<L: Layout = Small> {
     Manual { remaining: PaymentCost<L> },
     /// Paying one part of the cost with objects its player chooses, one at a time.
     Objects(PayingObjects<L>),
+    /// Ordering the cards a graveyard-to-bottom cost just put on the bottom of its payer's
+    /// library, one pick at a time from top to bottom (see CR 401.4). `part` is the cost part
+    /// just paid, and `cards` are the cards still to order.
+    ArrangeBottom { part: u8, cards: Bitboard<L::Slot> },
     /// Activating the outlet mana ability `ability` of the permanent in `slot` in the middle
     /// of the payment (see CR 605.3a): an outlet's cost sacrifices or taps a permanent its
     /// controller chooses, one at a time. While `paid` holds fewer permanents than the cost

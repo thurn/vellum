@@ -17778,3 +17778,23 @@ was not found and fixed in the same session. Newest first.
   `trample.rs` and
   `trample_with_deathtouch_requires_one_point_per_token_of_a_stack` in
   `engine/crates/vellum_rules_tests/tests/all/combat/stacks/divided.rs`.
+- **Random-discard activation costs could spend their last required hand card on
+  a mana ability** (CR 118.3, CR 601.2h). `CostPart::needs_hand_cards` in
+  `engine/crates/vellum_card/src/cost/x.rs` omitted `CostPart::DiscardAtRandom`
+  and `CostPart::DiscardAtRandomX`, and `ActivationPayment` in
+  `engine/crates/vellum_rules/src/casting/activation_payment.rs` only reserved
+  chosen hand cards, so an outlet mana ability such as Skirge Familiar could
+  discard the last card in hand to pay the mana cost while the random discard
+  later discarded nothing. `CostPart::needs_hand_cards` now includes random
+  discards and `ActivationPayment` reserves those cards across mana plans and
+  outlet checks even when chosen cards are paid before mana. Guard: the Skirge
+  Familiar scenarios in `engine/cards/cards_1997/tmp/canyon_drake.rs`.
+
+- **Graveyard-to-bottom activation costs put cards on the bottom in slot order
+  instead of letting their owner order them** (CR 401.4). `pay_with_all` in
+  `engine/crates/vellum_rules/src/casting/parts/pay_objects.rs` moved the chosen
+  graveyard cards in one batch and moved straight on to the next cost part.
+  `CastStep::ArrangeBottom` now hides the cards' order from opponents and asks
+  the payer to arrange them from top to bottom whenever two or more
+  non-interchangeable cards arrive in their library. Guard: the bottom-order
+  scenario in `engine/cards/cards_2002/jud/battlefield_scrounger.rs`.

@@ -22,8 +22,8 @@ pub static CARD: CardDef = Printed::CanyonDrake
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] =
-        &[Scenario::new("Canyon Drake discards a card to get +2/+0")
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Canyon Drake discards a card to get +2/+0")
             .battlefield(P0, &[Card::CanyonDrake, Card::Mountain])
             .hand(P0, &[Card::Plains])
             .actions(&[
@@ -31,5 +31,27 @@ pub mod scenarios {
                 ME.has(Zone::Graveyard, Card::Plains, 1),
                 Resolve,
                 ME.pt(Card::CanyonDrake, 3, 2),
-            ])];
+            ]),
+        Scenario::new(
+            "Canyon Drake cannot spend its only hand card on Skirge Familiar to pay its mana cost",
+        )
+        .interaction(&[Card::SkirgeFamiliar])
+        .battlefield(P0, &[Card::CanyonDrake, Card::SkirgeFamiliar])
+        .hand(P0, &[Card::Plains])
+        .actions(&[ME.can_activate(Card::CanyonDrake, false)]),
+        Scenario::new(
+            "Canyon Drake can spend one of two hand cards on Skirge Familiar and discard the other at random",
+        )
+        .interaction(&[Card::SkirgeFamiliar])
+        .battlefield(P0, &[Card::CanyonDrake, Card::SkirgeFamiliar])
+        .hand(P0, &[Card::Plains, Card::Forest])
+        .actions(&[
+            ME.activates(Card::CanyonDrake, 0),
+            ME.picks(Card::Plains),
+            ME.has_cards(Zone::Hand, 0),
+            ME.has_cards(Zone::Graveyard, 2),
+            Resolve,
+            ME.pt(Card::CanyonDrake, 3, 2),
+        ]),
+    ];
 }

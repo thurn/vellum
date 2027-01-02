@@ -152,7 +152,10 @@ fn refresh_question<L: Layout>(
         CastStep::Plan
         | CastStep::PlanAfterMana { .. }
         | CastStep::Manual { .. }
-        | CastStep::Objects(_) => Ok(kept && before == Some(&super::decision(s, t, sink, c)?)),
+        | CastStep::Objects(_)
+        | CastStep::ArrangeBottom { .. } => {
+            Ok(kept && before == Some(&super::decision(s, t, sink, c)?))
+        }
         CastStep::Outlet { slot, ability, .. } => Ok(kept
             && crate::mana::keeps_own_ability(s, t, slot, ability)
             && before == Some(&super::decision(s, t, sink, c)?)),

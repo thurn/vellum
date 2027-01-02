@@ -24,7 +24,12 @@ use crate::ids::Seat;
 /// necessary resources to pay it fully."
 ///
 /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
-pub(super) fn covers<L: Layout>(s: &State<L>, player: Seat, slot: L::Slot, n: u64) -> bool {
+pub(in crate::casting) fn covers<L: Layout>(
+    s: &State<L>,
+    player: Seat,
+    slot: L::Slot,
+    n: u64,
+) -> bool {
     let mut hand = s.cards_in(player, Hand).slots();
     hand.remove(slot);
     u64::from(s.unstacked(hand).count()) >= n

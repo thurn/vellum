@@ -38,11 +38,8 @@ pub static CARD: CardDef = Printed::BattlefieldScrounger
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] =
-        &[
-            Scenario::new(
-                "The three cards leave the graveyard together, so Teval makes one Zombie",
-            )
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("The three cards leave the graveyard together, so Teval makes one Zombie")
             .interaction(&[Card::TevalTheBalancedScale])
             .battlefield(
                 P0,
@@ -55,5 +52,34 @@ pub mod scenarios {
                 Resolve,
                 ME.controls(Token::ZombieDruidToken.name, 1),
             ]),
-        ];
+        Scenario::new(
+            "Putting three distinct graveyard cards on the bottom lets their owner order them",
+        )
+        .battlefield(P0, &[Card::BattlefieldScrounger])
+        .library(P0, &[])
+        .graveyard(
+            P0,
+            &[
+                Card::Plains,
+                Card::Island,
+                Card::Swamp,
+                Card::Forest,
+                Card::Forest,
+                Card::Forest,
+                Card::Forest,
+            ],
+        )
+        .actions(&[
+            ME.activates(Card::BattlefieldScrounger, 0),
+            // Picking Swamp leaves only Island and Plains above it in the graveyard, so the
+            // remaining two graveyard picks are forced; the next two picks order the three cards
+            // on the bottom of the library from top to bottom.
+            ME.picks(Card::Swamp),
+            ME.picks(Card::Plains),
+            ME.picks(Card::Swamp),
+            ME.library_top(&[Card::Plains, Card::Swamp, Card::Island]),
+            Resolve,
+            ME.pt(Card::BattlefieldScrounger, 6, 6),
+        ]),
+    ];
 }
