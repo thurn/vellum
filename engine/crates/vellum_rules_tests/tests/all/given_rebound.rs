@@ -3,8 +3,11 @@
 //!
 //! [CR 702.88a]: https://yawgatog.com/resources/magic-rules/#R70288a
 
+use vellum_card::definition::Shape;
 use vellum_card::prelude::*;
-use vellum_card::{CardDef, ManaCost};
+use vellum_card::{
+    CardDef, CastingOption, Castings, FaceIx, ManaCost, Purpose, Replaced, StackEffect,
+};
 
 use super::LAND;
 use super::cast::{Game, cast};
@@ -75,8 +78,95 @@ static COPIES: CardDef = card(
         .effect(&copy_spell(target()))])],
 );
 
+/// "You gain 2 life. Buyback {0}"
+static BUYBACK: CardDef = card(
+    "Test Rebound Buyback",
+    &[Face {
+        casting: &[CastingOption::Buyback(ManaCost::NONE)],
+        ..FREE
+            .types(Types::INSTANT)
+            .abilities(&[Ability::spell().effect(&gain_life(you(), 2))])
+    }],
+);
+
+/// "If a card would be put into a graveyard from anywhere, exile it instead."
+static LEYLINE: CardDef = card(
+    "Test Rebound Leyline",
+    &[FREE
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::replacing(&Replacement {
+            replaces: Replaced::PutInto(&Filter::Any, Zone::Graveyard),
+            rewrite: Rewrite::ToZone(Zone::Exile),
+        })])],
+);
+
+/// A creature with an instant Adventure that gains 2 life.
+static ADVENTURE: CardDef = card_with_shape(
+    "Test Rebound Adventurer",
+    Shape::Adventure,
+    &[
+        Face {
+            power: Some(2),
+            toughness: Some(2),
+            ..FREE
+                .types(Types::CREATURE)
+                .for_shape(Shape::Adventure, FaceIx::FRONT)
+        },
+        FREE.named("Test Rebound Errand")
+            .types(Types::INSTANT)
+            .abilities(&[Ability::spell().effect(&gain_life(you(), 2))])
+            .for_shape(Shape::Adventure, FaceIx::BACK),
+    ],
+);
+
+/// A creature with an instant Omen that gains 2 life.
+static OMEN: CardDef = card_with_shape(
+    "Test Rebound Omen Beast",
+    Shape::Omen,
+    &[
+        Face {
+            power: Some(2),
+            toughness: Some(2),
+            ..FREE
+                .types(Types::CREATURE)
+                .for_shape(Shape::Omen, FaceIx::FRONT)
+        },
+        FREE.named("Test Rebound Omen")
+            .types(Types::INSTANT)
+            .abilities(&[Ability::spell().effect(&gain_life(you(), 2))])
+            .for_shape(Shape::Omen, FaceIx::BACK),
+    ],
+);
+
+/// "Whenever you cast an instant spell from your hand, it gains rebound."
+static GRANTS_REBOUND: CardDef = card(
+    "Test Grants Rebound",
+    &[FREE
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::triggered(&Trigger::casts_from(
+            Players::You,
+            Filter::Types(Types::INSTANT),
+            Zone::Hand,
+        ))
+        .effect(&Effect::OnStack(StackEffect::GainsRebound(
+            Objects::TriggeredOn,
+        )))])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &GIVER, &GAIN, &PRINTED, &BURIED, &WIPE, &RETURNS, &COPIES,
+    &LAND,
+    &GIVER,
+    &GAIN,
+    &PRINTED,
+    &BURIED,
+    &WIPE,
+    &RETURNS,
+    &COPIES,
+    &BUYBACK,
+    &LEYLINE,
+    &ADVENTURE,
+    &OMEN,
+    &GRANTS_REBOUND,
 ]);
 const DECK: &Decklist = &[
     (20, LAND.name),
@@ -87,6 +177,11 @@ const DECK: &Decklist = &[
     (1, WIPE.name),
     (1, RETURNS.name),
     (1, COPIES.name),
+    (1, BUYBACK.name),
+    (1, LEYLINE.name),
+    (1, ADVENTURE.name),
+    (1, OMEN.name),
+    (1, GRANTS_REBOUND.name),
 ];
 
 fn game() -> Game {
@@ -223,4 +318,150 @@ fn an_opponents_spell_does_not_rebound() {
     assert_eq!(life(&g, g.them), 22);
     assert_eq!(zone(&g, spell), Zone::Graveyard);
     assert!(g.s.delayed().is_empty());
+}
+
+/// Picks `shown` from a two-way replacement choice (`Purpose::Replace`) for `g.me`.
+fn choose_replacement(g: &mut Game, shown: Slot) {
+    let d = g.decide();
+    assert_eq!(d.prompt.purpose, Purpose::Replace, "{d:?}");
+    assert_eq!((d.player, d.len()), (g.me, 2));
+    let choice = (0..d.len())
+        .map(Choice::at)
+        .find(|&c| d.candidates.option(c) == Some(Opt::Object(shown)))
+        .expect("replacement source offered");
+    g.choose(choice);
+}
+
+/// CR 616.1: when a resolving spell cast from hand has both buyback (paid) and rebound,
+/// its controller chooses which replacement applies.
+#[test]
+fn controller_chooses_between_rebound_and_buyback() {
+    for use_effect in [false, true] {
+        for choose_rebound in [false, true] {
+            let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+            let spell = g.give(g.me, BUYBACK.name, Zone::Hand);
+            let giver = if use_effect {
+                let grant = g.give(g.me, GRANTS_REBOUND.name, Zone::Battlefield);
+                g.pick(Opt::cast(spell, FaceIx::FRONT, Castings::only(0)));
+                g.pass_both(); // resolve the trigger giving rebound
+                grant
+            } else {
+                let giver = g.give(g.me, GIVER.name, Zone::Battlefield);
+                g.pick(Opt::cast(spell, FaceIx::FRONT, Castings::only(0)));
+                giver
+            };
+            g.pass_both();
+            choose_replacement(&mut g, if choose_rebound { giver } else { spell });
+            if choose_rebound {
+                assert_eq!((zone(&g, spell), g.s.delayed().len()), (Zone::Exile, 1));
+                to_offer(&mut g);
+                accept(&mut g);
+                g.pass_both();
+                assert_eq!(life(&g, g.me), 24);
+                assert_eq!(zone(&g, spell), Zone::Graveyard);
+            } else {
+                assert_eq!((zone(&g, spell), g.s.delayed().len()), (Zone::Hand, 0));
+            }
+        }
+    }
+}
+
+/// CR 616.1: when a resolving spell with rebound (printed, given by a permanent, or given by
+/// `StackEffect::GainsRebound`) would also be exiled by a graveyard replacement such as Leyline
+/// of the Void, its controller chooses which replacement applies.
+#[test]
+fn controller_chooses_between_rebound_and_graveyard_replacement() {
+    enum Source {
+        Printed,
+        Giver,
+        Effect,
+    }
+    for source in [Source::Printed, Source::Giver, Source::Effect] {
+        for choose_rebound in [false, true] {
+            let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+            let leyline = g.give(g.them, LEYLINE.name, Zone::Battlefield);
+            let spell = match source {
+                Source::Printed => {
+                    let spell = g.give(g.me, PRINTED.name, Zone::Hand);
+                    g.pick(cast(spell));
+                    spell
+                }
+                Source::Giver => {
+                    g.give(g.me, GIVER.name, Zone::Battlefield);
+                    let spell = g.give(g.me, GAIN.name, Zone::Hand);
+                    g.pick(cast(spell));
+                    spell
+                }
+                Source::Effect => {
+                    g.give(g.me, GRANTS_REBOUND.name, Zone::Battlefield);
+                    let spell = g.give(g.me, GAIN.name, Zone::Hand);
+                    g.pick(cast(spell));
+                    g.pass_both(); // resolve the trigger giving rebound
+                    spell
+                }
+            };
+            g.pass_both();
+            choose_replacement(&mut g, if choose_rebound { spell } else { leyline });
+            if choose_rebound {
+                assert_eq!((zone(&g, spell), g.s.delayed().len()), (Zone::Exile, 1));
+                to_offer(&mut g);
+                accept(&mut g);
+                g.pass_both();
+                assert_eq!(life(&g, g.me), 24);
+                assert_eq!(zone(&g, spell), Zone::Exile);
+                assert!(g.s.delayed().is_empty());
+            } else {
+                assert_eq!((zone(&g, spell), g.s.delayed().len()), (Zone::Exile, 0));
+            }
+        }
+    }
+}
+
+/// CR 616.1: when an Adventure or Omen cast from hand has rebound, its controller chooses
+/// between rebound and the Adventure/Omen replacement as it resolves.
+#[test]
+fn controller_chooses_between_rebound_and_adventure_or_omen() {
+    for (def, inset_zone) in [(&ADVENTURE, Zone::Exile), (&OMEN, Zone::Library)] {
+        for use_effect in [false, true] {
+            for choose_rebound in [false, true] {
+                let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+                let spell = g.give(g.me, def.name, Zone::Hand);
+                let giver = if use_effect {
+                    let grant = g.give(g.me, GRANTS_REBOUND.name, Zone::Battlefield);
+                    g.pick(Opt::cast(spell, FaceIx::BACK, Castings::NONE));
+                    g.pass_both(); // resolve the trigger giving rebound
+                    grant
+                } else {
+                    let giver = g.give(g.me, GIVER.name, Zone::Battlefield);
+                    g.pick(Opt::cast(spell, FaceIx::BACK, Castings::NONE));
+                    giver
+                };
+                g.pass_both();
+                choose_replacement(&mut g, if choose_rebound { giver } else { spell });
+                if choose_rebound {
+                    assert_eq!((zone(&g, spell), g.s.delayed().len()), (Zone::Exile, 1));
+                    // Rebound exiled it rather than putting it on an adventure, so its creature
+                    // face is not castable from exile right now.
+                    let d = g.decide();
+                    let can_cast_creature = (0..d.len()).map(Choice::at).any(|c| {
+                        d.candidates.option(c)
+                            == Some(Opt::cast(spell, FaceIx::FRONT, Castings::NONE))
+                    });
+                    assert!(!can_cast_creature);
+                    to_offer(&mut g);
+                    accept(&mut g);
+                    g.pass_both();
+                    assert_eq!(zone(&g, spell), Zone::Battlefield);
+                } else {
+                    assert_eq!((zone(&g, spell), g.s.delayed().len()), (inset_zone, 0));
+                    if inset_zone == Zone::Exile {
+                        // On an adventure: the creature face is castable from exile immediately.
+                        g.pick(Opt::cast(spell, FaceIx::FRONT, Castings::NONE));
+                        g.pass_both();
+                        assert_eq!(zone(&g, spell), Zone::Battlefield);
+                    }
+                }
+            }
+        }
+    }
 }

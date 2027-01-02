@@ -84,8 +84,9 @@ pub(crate) fn finish_resolving<L: Layout>(
 
 /// [`finish_resolving`] for a resolved spell of the inset face of a card of `shape`: an
 /// Adventure is exiled ([`finish_adventure`]) and an Omen is shuffled into a library
-/// ([`finish_omen`]), unless an effect has it become plotted ([`plotted_spell`]) or puts it into
-/// a hand ([`to_hand`]) and its controller chooses that.
+/// ([`finish_omen`]), unless an effect has it become plotted ([`plotted_spell`]), puts it into
+/// a hand ([`to_hand`]), or gives it rebound ([`rebound_of`]) and its controller chooses that
+/// (see CR 616.1).
 #[cold]
 #[inline(never)]
 pub(crate) fn finish_inset<L: Layout>(
@@ -117,6 +118,15 @@ pub(crate) fn finish_inset<L: Layout>(
     }
     if t.can(Capability::RemembersCast) && to_hand::applies(s, t, sink, entry, spell, true)? {
         return leave_stack(s, t, sink, entry, Zone::Hand, Reason::Resolve);
+    }
+    if t.can(Capability::RemembersCast)
+        && let Some(rebound) = rebound_of(s, t, sink, entry, spell.into())?
+        && plotted_spell::chosen(s, t, sink, entry, spell, rebound.source)?
+    {
+        if graveyard_replacement_chosen(s, t, sink, entry, spell)? {
+            return leave_stack(s, t, sink, entry, Zone::Graveyard, Reason::Resolve);
+        }
+        return finish_rebound(s, t, sink, entry, spell.into(), rebound.ability);
     }
     if shape == Shape::Omen {
         finish_omen(s, t, sink, entry, spell)
@@ -158,21 +168,7 @@ fn resolved_elsewhere<L: Layout>(
     let spell = entry.spell().expect("a resolved spell");
     let face = t.def(entry.card()).face(entry.face());
     let buyback = paid_buyback(entry.costs(), face);
-    let printed = face
-        .abilities
-        .iter()
-        .position(vellum_card::Ability::is_rebound);
-    let rebound = if let Some(index) = printed {
-        Some(TriggeredAbility::own(AbilityIx::new(
-            u8::try_from(index).expect("a face has fewer than 256 abilities"),
-        )))
-    } else {
-        (s.move_replacements(spell)
-            .any(|r| r == MoveReplacement::Rebound)
-            || rebounds_by_rule(s, t, sink, spell, entry.controller())?)
-        .then_some(TriggeredAbility::given_rebound())
-    };
-    let rebound = rebound.filter(|_| s.cast_from_own(spell.slot) == Some(Zone::Hand));
+    let rebound = rebound_of(s, t, sink, entry, spell)?;
     let another = buyback || rebound.is_some() || s.to_hand_as_resolves(spell).is_some();
     // A yes also settles which of several replacements applies (see CR 616.1): the spell then no
     // longer goes where any other says.
@@ -201,23 +197,117 @@ fn resolved_elsewhere<L: Layout>(
     {
         return plotted_spell::finish(s, t, sink, entry, spell);
     }
-    // Buyback's own replacement puts the spell into the same hand. Where its controller chooses
-    // another instead, the move to the graveyard is left for that one to replace.
+    // Buyback's own replacement puts the spell into its owner's hand. Where its controller passes
+    // over buyback for another replacement (rebound, or an effect replacing the move to the
+    // graveyard), resolution continues so that replacement can apply instead (see CR 616.1).
     if buyback {
-        let to = match s.spell(spell) {
-            Some(spell) if buyback_passed_over(s, t, sink, entry, spell)? => Zone::Graveyard,
-            _ => Zone::Hand,
+        let passed_over = match s.spell(spell) {
+            Some(spell) => buyback_passed_over(s, t, sink, entry, spell, rebound)?,
+            None => false,
         };
-        return leave_stack(s, t, sink, entry, to, Reason::Resolve);
+        if !passed_over {
+            return leave_stack(s, t, sink, entry, Zone::Hand, Reason::Resolve);
+        }
     }
     if let Some(spell) = s.spell(spell)
         && to_hand::applies(s, t, sink, entry, spell, rebound.is_some())?
     {
         return leave_stack(s, t, sink, entry, Zone::Hand, Reason::Resolve);
     }
-    let Some(ability) = rebound else {
+    let Some(rebound) = rebound else {
         return leave_stack(s, t, sink, entry, Zone::Graveyard, Reason::Resolve);
     };
+    if let Some(spell) = s.spell(spell)
+        && graveyard_replacement_chosen(s, t, sink, entry, spell)?
+    {
+        return leave_stack(s, t, sink, entry, Zone::Graveyard, Reason::Resolve);
+    }
+    finish_rebound(s, t, sink, entry, spell, rebound.ability)
+}
+
+/// A spell's rebound replacement, and the card whose effect gave it (none when printed on the
+/// spell itself).
+#[derive(Copy, Clone)]
+struct Rebound<L: Layout> {
+    ability: TriggeredAbility,
+    source: Option<L::Card>,
+}
+
+/// The rebound replacement that applies to `spell` as it resolves, if it was cast from its
+/// controller's hand and has printed rebound, was given rebound by `StackEffect::GainsRebound`,
+/// or has rebound from a static rule change (`Governed::GrantRebound`, see CR 702.88a).
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face the spell was cast with"
+)]
+fn rebound_of<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    entry: &StackEntry<L>,
+    spell: ObjectRef<L>,
+) -> Result<Option<Rebound<L>>, Full> {
+    if s.cast_from_own(spell.slot) != Some(Zone::Hand) {
+        return Ok(None);
+    }
+    let face = t.def(entry.card()).face(entry.face());
+    if let Some(index) = face
+        .abilities
+        .iter()
+        .position(vellum_card::Ability::is_rebound)
+    {
+        return Ok(Some(Rebound {
+            ability: TriggeredAbility::own(AbilityIx::new(
+                u8::try_from(index).expect("a face has fewer than 256 abilities"),
+            )),
+            source: None,
+        }));
+    }
+    if let Some(source) = s.rebounds_as_resolves(spell) {
+        return Ok(Some(Rebound {
+            ability: TriggeredAbility::given_rebound(),
+            source: (source != entry.card()).then_some(source),
+        }));
+    }
+    if rebounds_by_rule(s, t, sink, spell, entry.controller())? {
+        return Ok(Some(Rebound {
+            ability: TriggeredAbility::given_rebound(),
+            source: rebound_giver(s, t, entry.card()),
+        }));
+    }
+    Ok(None)
+}
+
+/// The card of a permanent on the battlefield whose static ability grants rebound
+/// ([`vellum_card::Governed::GrantRebound`]), if one other than `spell_card` exists.
+#[cold]
+#[inline(never)]
+fn rebound_giver<L: Layout>(s: &State<L>, t: &GameTable, spell_card: L::Card) -> Option<L::Card> {
+    s.battlefield().iter().find_map(|&permanent| {
+        let card = s.definition(permanent).record(t).0;
+        let grants = card != spell_card
+            && s.abilities(t, permanent).any(|(_, a)| {
+                a.rule()
+                    .is_some_and(|r| matches!(r.what, vellum_card::Governed::GrantRebound(_)))
+            });
+        grants.then_some(card)
+    })
+}
+
+/// Exiles `spell` for rebound and creates its delayed triggered ability to cast the card from
+/// exile at the beginning of its controller's next upkeep (see CR 702.88a).
+#[cold]
+#[inline(never)]
+fn finish_rebound<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    entry: &StackEntry<L>,
+    spell: ObjectRef<L>,
+    ability: TriggeredAbility,
+) -> Result<(), Full> {
     leave_stack(s, t, sink, entry, Zone::Exile, Reason::Resolve)?;
     if s.object(spell.slot).zone() != Zone::Exile {
         return Ok(());
@@ -239,14 +329,34 @@ fn resolved_elsewhere<L: Layout>(
     )
 }
 
-/// Whether the controller of `spell`, whose buyback was paid, applies another replacement of its
-/// move to the graveyard instead, such as "exile it instead" (see CR 616.1): "If two or more
-/// replacement and/or prevention effects are attempting to modify the way an event affects an
-/// object or player, the affected object’s controller (or its owner if it has no controller) or
-/// the affected player chooses one to apply". Asked only where there is another.
+/// Whether the controller of `spell`, whose buyback was paid, passes over buyback for another
+/// replacement of its move to the graveyard: rebound, or an effect such as "exile it instead"
+/// (see CR 616.1): "If two or more replacement and/or prevention effects are attempting to modify
+/// the way an event affects an object or player, the affected object’s controller (or its owner
+/// if it has no controller) or the affected player chooses one to apply". Asked only where there
+/// is another.
 #[cold]
 #[inline(never)]
 fn buyback_passed_over<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    entry: &StackEntry<L>,
+    spell: Spell<L>,
+    rebound: Option<Rebound<L>>,
+) -> Result<bool, Full> {
+    if let Some(rebound) = rebound {
+        return plotted_spell::chosen(s, t, sink, entry, spell, rebound.source);
+    }
+    graveyard_replacement_chosen(s, t, sink, entry, spell)
+}
+
+/// Whether the controller of `spell` chooses another replacement of its move to the graveyard
+/// (such as "exile it instead") over the spell's buyback or rebound (see CR 616.1). Asked only
+/// where such a replacement applies.
+#[cold]
+#[inline(never)]
+fn graveyard_replacement_chosen<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
@@ -324,6 +434,32 @@ fn paid(costs: Castings, face: &vellum_card::Face, is: impl Fn(CastingOption) ->
 )]
 pub(crate) fn buyback_paid<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> bool {
     entry.spell().is_some() && paid_buyback(entry.costs(), t.def(entry.card()).face(entry.face()))
+}
+
+/// Whether `entry` is a spell cast from hand that may have rebound as it resolves, so its
+/// controller may be asked which replacement of where it goes applies (see CR 616.1).
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face the spell was cast with"
+)]
+pub(crate) fn rebound_may_ask<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+) -> bool {
+    let Some(spell) = entry.spell() else {
+        return false;
+    };
+    if s.cast_from_own(spell.slot) != Some(Zone::Hand) {
+        return false;
+    }
+    !t.rules_of(RuleKind::GrantRebound).is_empty()
+        || s.rebounds_as_resolves(spell).is_some()
+        || (t.def(entry.card()).face(entry.face()).abilities)
+            .iter()
+            .any(vellum_card::Ability::is_rebound)
 }
 
 fn paid_buyback(costs: Castings, face: &vellum_card::Face) -> bool {

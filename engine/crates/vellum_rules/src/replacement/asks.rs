@@ -201,7 +201,9 @@ pub(crate) fn resolution_may_ask<L: Layout>(
         || (t.can(Capability::Miracle) && miracle_may_ask(s, t, entry, ability))
         || (t.can(Capability::Dredge) && dredge_may_ask(ability))
         || (t.can(Capability::RemembersCast)
-            && (exile_may_ask(s, entry) || crate::casting::buyback_paid(t, entry)))
+            && (exile_may_ask(s, entry)
+                || crate::casting::buyback_paid(t, entry)
+                || crate::casting::rebound_may_ask(s, t, entry)))
         || (t.can(Capability::Splice) && crate::casting::splice::text_may_ask(s, t, entry))
         || (t.can_either(
             Capability::ManaAbilityChoices,

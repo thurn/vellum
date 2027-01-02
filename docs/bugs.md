@@ -17544,3 +17544,22 @@ was not found and fixed in the same session. Newest first.
   Guard: the departed-source scenarios in
   `engine/cards/cards_2015/ori/consuls_lieutenant.rs` and
   `engine/cards/cards_2015/ori/scab_clan_berserker.rs`.
+- **A resolving spell with rebound did not ask its controller which replacement
+  applied beside buyback, a graveyard replacement, or an Adventure/Omen** (CR
+  616.1, CR 702.88a). In `engine/crates/vellum_rules/src/casting/stack.rs`,
+  `resolved_elsewhere` always returned a buyback-paid spell to hand or to the
+  graveyard without falling through to rebound, always moved a rebounding spell
+  straight to exile without asking about graveyard replacements such as Leyline
+  of the Void, and `finish_inset` never checked rebound on an Adventure or Omen.
+  `rebound_of` now resolves printed and granted rebound together with its source
+  card (`State::rebounds_as_resolves` in `vellum_kernel/src/effects/moves.rs`
+  and `rebound_giver`), `buyback_passed_over` offers rebound alongside buyback
+  and falls through when passed over, `graveyard_replacement_chosen` offers
+  graveyard replacements alongside rebound, `finish_inset` offers rebound
+  alongside Adventure and Omen, and `resolution_may_ask` in
+  `vellum_rules/src/replacement/asks.rs` checks `rebound_may_ask` so resolution
+  pauses for those choices. Guard:
+  `controller_chooses_between_rebound_and_buyback`,
+  `controller_chooses_between_rebound_and_graveyard_replacement`, and
+  `controller_chooses_between_rebound_and_adventure_or_omen` in
+  `engine/crates/vellum_rules_tests/tests/all/given_rebound.rs`.

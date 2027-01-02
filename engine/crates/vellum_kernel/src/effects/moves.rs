@@ -134,6 +134,13 @@ impl<L: Layout> State<L> {
         self.marked_by(spell, MoveReplacement::ExileInsteadOfGraveyard)
     }
 
+    /// The card whose effect gave `spell` rebound ([`MoveReplacement::Rebound`]), the first of
+    /// several, or none.
+    #[inline]
+    pub fn rebounds_as_resolves(&self, spell: ObjectRef<L>) -> Option<L::Card> {
+        self.marked_by(spell, MoveReplacement::Rebound)
+    }
+
     /// Each effect that has `spell` exiled with counters on it as it resolves
     /// ([`MoveReplacement::ExileWithCounterAsResolves`], [`MoveReplacement::SuspendAsResolves`]):
     /// the card whose effect it is, and the replacement. With no replacement live on any object,
