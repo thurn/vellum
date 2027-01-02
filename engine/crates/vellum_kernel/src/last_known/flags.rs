@@ -24,7 +24,7 @@ impl KnownFlags {
     pub const CAME_UNDER_CONTROL_THIS_TURN: KnownFlags = KnownFlags(1 << 8);
     /// It was monstrous (see CR 701.37b), which an intervening "if this creature is monstrous"
     /// clause rechecks using last known information after the source has left (see CR 603.4,
-    /// CR 608.2h).
+    /// see CR 608.2h).
     pub const MONSTROUS: KnownFlags = KnownFlags(1 << 10);
 
     /// The low byte and the high byte.

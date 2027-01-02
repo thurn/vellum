@@ -665,6 +665,6 @@ with_first_capabilities! {
     AfterInstruction = 420,
     /// An ability asks whether its source is monstrous
     /// ([`vellum_card::Condition::Monstrous`]), so a monstrous source that leaves while its
-    /// ability waits or is on the stack keeps its row (see CR 603.4, CR 608.2h).
+    /// ability waits or is on the stack keeps its row (see CR 603.4, see CR 608.2h).
     ReadsMonstrous = 416,
 }
