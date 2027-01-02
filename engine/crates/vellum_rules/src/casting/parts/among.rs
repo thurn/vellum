@@ -132,7 +132,7 @@ pub(super) fn pay_or_ask<L: Layout>(
         };
     }
     let one_payment = total(s, t, among, kind) <= u64::from(left)
-        || (among.one_per_stack().count() < 2
+        || (s.each_token(among).count() < 2
             && among.all(|slot| any::only_kind(s, slot, kind).is_some()));
     // For an alternate payment, even a sole candidate identifies the payment in a
     // replay. A one-answer decision is silent in play (see CR 601.2h).

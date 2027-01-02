@@ -250,7 +250,23 @@ fn split_off<L: Layout>(
 /// ([`Effect::is_same_for_any_source`]), so that alike abilities of several tokens may share one entry
 /// and one source.
 pub(crate) fn ignores_its_source(t: &GameTable, ability: &Ability) -> bool {
-    matches!(ability.body(), Behavior::Data(effect) if effect.is_same_for_any_source())
+    if matches!(
+        ability.designation(),
+        vellum_card::Designation::LevelUp(_) | vellum_card::Designation::ToSolve
+    ) {
+        return false;
+    }
+    let effects_ignore = match ability.modes() {
+        Some(modal) => {
+            modal.shared.is_none_or(Effect::is_same_for_any_source)
+                && modal
+                    .modes
+                    .iter()
+                    .all(|m| m.effect.is_same_for_any_source())
+        }
+        None => matches!(ability.body(), Behavior::Data(effect) if effect.is_same_for_any_source()),
+    };
+    effects_ignore
         && !ability.names_others_than_source()
         // Each token created remembers which token created it.
         && !t.can(Capability::LinksCreatedTokens)

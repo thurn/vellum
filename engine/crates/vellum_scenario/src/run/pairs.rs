@@ -342,10 +342,14 @@ impl Game {
                                 Opt::Object(slot) => Some(slot),
                                 _ => None,
                             })?;
-                    let top =
-                        self.0.s.stack().iter().rposition(|entry| {
-                            entry.source().is_some_and(|src| src.slot == slot)
-                        })?;
+                    let top = self.0.s.stack().iter().rposition(|entry| {
+                        entry.source().is_some_and(|src| src.slot == slot)
+                            || matches!(
+                                entry.item,
+                                vellum_engine::state::StackItem::Triggered { info, .. }
+                                    if info.object.is_some_and(|obj| obj.slot == slot)
+                            )
+                    })?;
                     Some((top, i))
                 })
                 .max_by_key(|&(top, _)| top)

@@ -44,6 +44,10 @@ pub(super) fn look(runner: &Runner<Large>, slot: LargeSlot) -> String {
     if let Some(host) = state.attached_to {
         let _ = write!(look, ", on {:?}", host.name);
     }
+    let given = s.copiable(slot).given_abilities(&runner.t).count();
+    if given > 0 {
+        let _ = write!(look, ", +{given} copied abilities");
+    }
     format!("<{look}>")
 }
 
@@ -65,7 +69,7 @@ fn read(runner: &Runner<Large>, d: &Decision<Large>, choice: Choice) -> String {
                     Some(source) if runner.s.permanent(source).is_some() => format!(
                         "trigger {:?} of {name} from {}",
                         trigger.of.ability,
-                        look(runner, source.slot)
+                        look(runner, source.slot),
                     ),
                     _ => format!("trigger {:?} of {name}", trigger.of.ability),
                 }

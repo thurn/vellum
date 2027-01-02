@@ -512,11 +512,44 @@ impl<L: Layout> State<L> {
     /// In the shared-deck format either player's library is the shared one.
     pub fn shuffle_library(&mut self, player: Seat) -> Result<(), Full> {
         let list = self.pile_of(player);
-        let library = self.zones.library.clone();
+        let has_tokens = self
+            .zones
+            .library
+            .list(list)
+            .iter()
+            .any(|&slot| self.object(slot).is_token());
+        if !has_tokens {
+            let library = self.zones.library.clone();
+            let mut rng = self.rng.shuffle;
+            self.rebind(library.list(list), &mut rng)?;
+            self.rng.shuffle = rng;
+            self.rng.shuffle.shuffle(self.zones.library.list_mut(list));
+            return Ok(());
+        }
+        // Only cards are shuffled (see CR 701.24a); tokens temporarily in the library cease to
+        // exist as a state-based action (see CR 704.5d) and must not alter the card order.
+        let cards: Vec<L::Slot> = self
+            .zones
+            .library
+            .list(list)
+            .iter()
+            .copied()
+            .filter(|&slot| !self.object(slot).is_token())
+            .collect();
         let mut rng = self.rng.shuffle;
-        self.rebind(library.list(list), &mut rng)?;
+        self.rebind(&cards, &mut rng)?;
+        let mut shuffled = cards;
+        rng.shuffle(&mut shuffled);
         self.rng.shuffle = rng;
-        self.rng.shuffle.shuffle(self.zones.library.list_mut(list));
+        let mut next = shuffled.into_iter();
+        let len = self.zones.library.list(list).len();
+        for i in 0..len {
+            let slot = self.zones.library.list(list)[i];
+            if !self.object(slot).is_token() {
+                self.zones.library.list_mut(list)[i] =
+                    next.next().expect("same number of non-token cards");
+            }
+        }
         Ok(())
     }
 

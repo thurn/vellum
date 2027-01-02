@@ -144,9 +144,24 @@ pub(crate) fn instruction<L: Layout>(
         explore(game, resolution, object)?;
     }
     let mut left = permanents;
+    let mut explored = Bitboard::EMPTY;
     while let Some(object) = run.state().next_permanent(&mut left) {
-        let (game, resolution) = run.resolving();
-        explore(game, resolution, object.into())?;
+        let mut remaining = run.state().multiplicity(object.slot());
+        while remaining > 0 {
+            let (game, resolution) = run.resolving();
+            // Each token in a stack explores separately and may reveal a different card or
+            // receive a +1/+1 counter (see CR 701.44a).
+            let one = if remaining > 1 {
+                let slot =
+                    crate::zones::tokens::stack::split_one(game.state, game.sink, object.slot())?;
+                game.state.object_ref(slot)
+            } else {
+                object.into()
+            };
+            explored.insert(one.slot);
+            explore(game, resolution, one)?;
+            remaining -= 1;
+        }
     }
-    Ok(Outcome::acted_on(run.state(), permanents.slots()))
+    Ok(Outcome::acted_on(run.state(), explored))
 }
