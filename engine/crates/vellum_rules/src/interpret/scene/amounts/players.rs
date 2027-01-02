@@ -113,7 +113,7 @@ impl<L: Layout> Scene<'_, L> {
         // affect." A proposed target represents one token even before it is split from its stack.
         // A triggered ability reading the object it triggered on likewise reads that one token
         // even before `part_one_token` splits it from its stack (for example, evolve's intervening
-        // "if" under CR 702.100a and CR 603.4).
+        // "if"; see CR 702.100a, see CR 603.4).
         let one = matches!(
             objects,
             Objects::This | Objects::Target(_) | Objects::TriggeredOn
