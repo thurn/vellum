@@ -424,7 +424,13 @@ fn enlist<L: Layout>(
                 TriggeredAbility::of(FaceAbility::Grant(grant)),
             )
         }
-        ObjectAbility::Merged(..) | ObjectAbility::Lent(..) | ObjectAbility::CardGrant(_) => {
+        ObjectAbility::Merged(..) => {
+            let Some((card, face, ix, _)) = s.merged_ability(t, attacker, at) else {
+                return Ok(());
+            };
+            (card, face, TriggeredAbility::own(ix))
+        }
+        ObjectAbility::Lent(..) | ObjectAbility::CardGrant(_) => {
             return Ok(());
         }
     };

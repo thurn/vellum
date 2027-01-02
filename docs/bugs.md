@@ -6,6 +6,19 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Enlist on a mutated permanent whose enlist ability came from a card under
+  its top card tapped a creature and added nothing** (CR 702.140e, CR 702.154a).
+  When a permanent with enlist from a merged card attacked beside an untapped
+  creature, `enlist_ability` found the ability and asked the player to pick a
+  creature, but `enlist` in `engine/crates/vellum_rules/src/combat/attack_choices.rs`
+  tapped the chosen creature and then returned early on `ObjectAbility::Merged`
+  before enqueuing the reflexive "+X/+0" trigger and calling `trigger::enlisted`.
+  `enlist` now resolves `ObjectAbility::Merged` with `State::merged_ability`
+  so it names the merged card, face, and ability index, matching `saga.rs` and
+  `interpret/outside_resolution.rs`. Guard: the `Linebreaker Baloth` / `Gemrazer`
+  scenario in `engine/crates/vellum_cards/src/library/enlists_and_turn_counts.rs`
+  (`card-scenarios:cards_2022_h2/dmu/linebreaker_baloth`).
+
 - **Retargeting a copy or spell with a stale object target reused its freed slot
   as the kept option** (CR 707.10c, CR 115.7d). `option_of` in
   `vellum_rules/src/objects/copy.rs` converted `Target::Object(r)` to
@@ -17831,6 +17844,7 @@ was not found and fixed in the same session. Newest first.
   the payer to arrange them from top to bottom whenever two or more
   non-interchangeable cards arrive in their library. Guard: the bottom-order
   scenario in `engine/cards/cards_2002/jud/battlefield_scrounger.rs`.
+
 - **Copying a source card to cast during resolution offered nothing after the
   card left its zone** (CR 608.2h, CR 707.12). When an ability such as the one
   Q, Stacking the Deck grants to an exiled card resolved with

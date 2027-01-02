@@ -6,7 +6,7 @@
 //! times this turn" ([`vellum_card::Condition::ActivatedAtLeastThisTurn`]) and "whenever you attack
 //! this turn" of an ability that remembers a target.
 
-use vellum_card::{CounterKind, DecisionKind};
+use vellum_card::{Castings, CounterKind, DecisionKind, FaceIx};
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{Action, ME, Pick, Resolve, THEM, advance_to, stack};
@@ -14,6 +14,8 @@ use vellum_scenario_types::{Action, ME, Pick, Resolve, THEM, advance_to, stack};
 use crate::{names, props};
 
 const GUARDIAN: &str = names::GUARDIAN_OF_NEW_BENALIA;
+const BALOTH: &str = names::LINEBREAKER_BALOTH;
+const GEMRAZER: &str = names::GEMRAZER;
 const CONSCRIPT: &str = names::CULT_CONSCRIPT;
 const RITH: &str = names::RITH_LIBERATED_PRIMEVAL;
 const WHELP: &str = names::DRAGON_WHELP;
@@ -108,6 +110,41 @@ const ENLISTED: &[Scenario] = &[
             THEM.life(18),
         ]),
 ];
+
+/// A mutated permanent whose enlist ability comes from a card under its top card still enlists
+/// and gets +X/+0 until end of turn ([CR 702.140e], [CR 702.154a]).
+///
+/// [CR 702.140e]: https://yawgatog.com/resources/magic-rules/#R702140e
+/// [CR 702.154a]: https://yawgatog.com/resources/magic-rules/#R702154a
+const ENLIST_MERGED: &[Scenario] =
+    &[
+        Scenario::new("Gemrazer mutated onto Linebreaker Baloth gets +X/+0 when it enlists")
+            .interaction(&[GEMRAZER])
+            .battlefield(P0, &[FOREST, FOREST, FOREST, BALOTH, WATCHWOLF])
+            .hand(P0, &[GEMRAZER])
+            .actions(&[
+                Action::Cast {
+                    player: P0,
+                    card: GEMRAZER,
+                    face: FaceIx::FRONT,
+                    costs: Castings::only(0),
+                },
+                ME.targets(BALOTH),
+                Resolve,
+                ME.yes(),
+                TO_COMBAT,
+                ME.passes(),
+                ME.attacks_with(GEMRAZER),
+                ME.answers(DecisionKind::Attacker, Pick::Done),
+                ME.picks(WATCHWOLF),
+                ME.tapped(WATCHWOLF, 1),
+                stack(1),
+                Resolve,
+                ME.pt(GEMRAZER, 7, 4),
+                advance_to(1, TurnStep::EndOfCombat),
+                THEM.life(13),
+            ]),
+    ];
 
 /// "Activate only if a non-Skeleton creature died under your control this turn." Who owned the
 /// creature changes nothing.
@@ -421,6 +458,7 @@ const ATTACKS_LATER: &[Scenario] = &[
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (GUARDIAN, ENLISTED),
+    (BALOTH, ENLIST_MERGED),
     (CONSCRIPT, DIED_UNDER),
     (RITH, EXCESS),
     (WHELP, ACTIVATED),
