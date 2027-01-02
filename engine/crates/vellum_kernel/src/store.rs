@@ -628,7 +628,7 @@ impl<L: Layout> State<L> {
     /// ([`State::named`]). With no such entry live, one AND.
     #[inline]
     pub(crate) fn store_names(&self) -> Bitboard<L::Slot> {
-        self.effects.names() | self.memos.names() | self.trackers.names() | self.counters.names()
+        self.effects.names() | self.named_by_memos() | self.trackers.names() | self.counters.names()
     }
 
     /// Whether layout `M` has room for what the stores hold ([`State::fits`]).

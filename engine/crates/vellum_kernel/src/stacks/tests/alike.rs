@@ -391,3 +391,100 @@ fn stacked_token_split_places_peeled_before_rest() {
         assert_eq!(s.battlefield_position(slot), Some(i));
     }
 }
+
+#[test]
+fn named_ignores_stale_delayed_trigger_ref_after_slot_reuse() {
+    use crate::state::{AbilityController, DelayedTrigger, TriggeredAbility};
+
+    let (t, mut s, stack) = three();
+    let old_slot = s.split_token_first(&mut Sink::off(), stack, 1).unwrap();
+    let old_ref = s.object_ref(old_slot);
+    let source = s.object_ref(s.battlefield()[0]);
+    let of = AbilityRef {
+        source: Some(source),
+        card: LargeCardIx::FIRST,
+        face: FaceIx::of_index(0),
+        ability: TriggeredAbility::own(vellum_card::AbilityIx::new(0)),
+        controller: AbilityController::default(),
+    };
+    s.delayed.push(DelayedTrigger {
+        of,
+        info: TriggerInfo::new(Some(old_ref), Seat::P0, 0),
+        turn: None,
+    });
+    assert!(s.named().contains(old_slot));
+
+    // The peeled token ceases to exist and a new token is peeled into the same pool slot.
+    s.cease_to_exist(old_slot).unwrap();
+    s.flags.derived_dirty = false;
+    let reused_slot = s.split_token_first(&mut Sink::off(), stack, 1).unwrap();
+    assert_eq!(reused_slot, old_slot);
+    assert_ne!(s.object_ref(reused_slot).incarnation, old_ref.incarnation);
+    assert!(!s.named().contains(reused_slot));
+    let _ = t;
+}
+
+#[test]
+fn named_ignores_stale_memo_link_after_slot_reuse() {
+    let (t, mut s, stack) = three();
+    let old_slot = s.split_token_first(&mut Sink::off(), stack, 1).unwrap();
+    let old_ref = s.object_ref(old_slot);
+    let holder = s.library(Seat::P0)[0];
+    s.move_object(&mut Sink::off(), holder, Zone::Exile, Place::Top)
+        .unwrap();
+    s.remember(holder, Memo::linked(LinkKind::Haunts, old_ref))
+        .unwrap();
+    assert!(s.named().contains(old_slot));
+
+    s.cease_to_exist(old_slot).unwrap();
+    s.flags.derived_dirty = false;
+    let reused_slot = s.split_token_first(&mut Sink::off(), stack, 1).unwrap();
+    assert_eq!(reused_slot, old_slot);
+    assert_ne!(s.object_ref(reused_slot).incarnation, old_ref.incarnation);
+    assert!(!s.named().contains(reused_slot));
+    let _ = t;
+}
+
+#[test]
+fn same_signature_ignores_grant_row_indices_for_same_grant() {
+    use crate::Layout;
+    use crate::object::{AbilityMask, GrantRow, GrantSource};
+    use vellum_card::GrantIx;
+
+    let (t, mut s, stack) = three();
+    let first = s.split_token_first(&mut Sink::off(), stack, 1).unwrap();
+    let row0 = GrantRow {
+        card: LargeCardIx::FIRST,
+        grant: GrantIx::new(0),
+        source: GrantSource::Permanent(stack),
+    };
+    let row1 = GrantRow {
+        card: LargeCardIx::FIRST,
+        grant: GrantIx::new(0),
+        source: GrantSource::Permanent(first),
+    };
+    let row2 = GrantRow {
+        card: LargeCardIx::FIRST,
+        grant: GrantIx::new(1),
+        source: GrantSource::Permanent(first),
+    };
+    s.grants.rows.push(row0);
+    s.grants.rows.push(row1);
+    s.grants.rows.push(row2);
+
+    let stack_pos = s.battlefield_position(stack).unwrap();
+    let first_pos = s.battlefield_position(first).unwrap();
+    s.derived[stack_pos].granted = <Large as Layout>::AbilityMask::default()
+        .with_row(0)
+        .unwrap();
+    s.derived[first_pos].granted = <Large as Layout>::AbilityMask::default()
+        .with_row(1)
+        .unwrap();
+    assert!(s.same_signature(stack, first));
+
+    s.derived[first_pos].granted = <Large as Layout>::AbilityMask::default()
+        .with_row(2)
+        .unwrap();
+    assert!(!s.same_signature(stack, first));
+    let _ = t;
+}

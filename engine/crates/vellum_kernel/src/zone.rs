@@ -17,8 +17,8 @@ use crate::players::seated_entries;
 use crate::reference::{CardIn, Library};
 use crate::stacks::TokenMultiplicity;
 use crate::state::{
-    CombatRole, Counters, Derived, Flag, Object, ObjectRef, State, Tracked, Zone, ZoneKey,
-    is_shared,
+    AbilityMask, CombatRole, Counters, Derived, Flag, Object, ObjectRef, State, Tracked, Zone,
+    ZoneKey, is_shared,
 };
 use crate::store::{Store, Stored};
 use vellum_card::FaceIx;
@@ -635,6 +635,19 @@ impl<L: Layout> State<L> {
         } = self.object(a);
         let other = self.object(b);
         let permanent = self.object(a).on_battlefield();
+        let same_permanent = || {
+            let (da, db) = (self.derived(a), self.derived(b));
+            let (ga, gb) = (da.granted, db.granted);
+            let same_derived = if ga == gb {
+                da == db
+            } else {
+                let (mut ca, mut cb) = (*da, *db);
+                ca.granted = Default::default();
+                cb.granted = Default::default();
+                ca == cb && self.same_granted(ga, gb)
+            };
+            same_derived && self.trackers(a) == self.trackers(b)
+        };
         let same = *card == other.card
             && *zone == other.zone
             && *flags == other.flags
@@ -646,11 +659,52 @@ impl<L: Layout> State<L> {
             && *combat == other.combat
             && *counters == other.counters
             && permanent == other.on_battlefield()
-            && (!permanent
-                || (self.derived(a) == self.derived(b) && self.trackers(a) == self.trackers(b)))
+            && (!permanent || same_permanent())
             && self.stored(a) == self.stored(b);
-        debug_assert_eq!(same, self.signature(a) == self.signature(b));
+        debug_assert_eq!(same, {
+            let (mut sa, mut sb) = (self.signature(a), self.signature(b));
+            let grants_match = match (&mut sa.1, &mut sb.1) {
+                (Some((da, _)), Some((db, _))) => {
+                    let ok = self.same_granted(da.granted, db.granted);
+                    da.granted = Default::default();
+                    db.granted = Default::default();
+                    ok
+                }
+                _ => true,
+            };
+            grants_match && sa == sb
+        });
         same
+    }
+
+    /// Whether two `granted` masks grant the same multiset of `(card, grant)` abilities,
+    /// ignoring which row index each token holds.
+    fn same_granted(&self, mut a: L::AbilityMask, mut b: L::AbilityMask) -> bool {
+        if a == b {
+            return true;
+        }
+        let rows = self.grant_rows();
+        while !a.is_empty() {
+            let ka = a.lowest();
+            a = a.without_lowest();
+            let ra = rows[ka];
+            let mut scan = b;
+            let mut matched = false;
+            while !scan.is_empty() {
+                let kb = scan.lowest();
+                scan = scan.without_lowest();
+                let rb = rows[kb];
+                if (rb.card, rb.grant) == (ra.card, ra.grant) {
+                    b = b.without_row(kb);
+                    matched = true;
+                    break;
+                }
+            }
+            if !matched {
+                return false;
+            }
+        }
+        b.is_empty()
     }
 
     /// An opponent cannot match a face-down cast with a card they saw in a hand

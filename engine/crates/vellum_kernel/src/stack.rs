@@ -259,29 +259,34 @@ impl<L: Layout> StackEntry<L> {
         let targets = self.targets.iter().filter_map(|target| target.as_object());
         objects.into_iter().flatten().chain(targets)
     }
-
-    /// The slots it names ([`State::named`]).
-    #[inline]
-    pub(crate) fn names(&self) -> Bitboard<L::Slot> {
-        self.object_references().map(|r| r.slot).collect()
-    }
 }
 
 impl<L: Layout> State<L> {
     /// The slots the stack's entries and the delayed triggered abilities name: a part of
-    /// [`State::named`], which says what the rule is.
+    /// [`State::named`], which says what the rule is. Only current references are included, so a
+    /// record that outlived its object does not keep apart a new token later allocated in the same
+    /// pool slot.
     pub(crate) fn named_by_stack(&self) -> Bitboard<L::Slot> {
         let mut named: Bitboard<L::Slot> = self
             .carried_objects
             .iter()
             .filter_map(CarriedObject::object)
+            .filter(|&object| self.is_current(object))
             .map(|object| object.slot)
             .collect();
         for entry in self.stack.iter() {
-            named |= entry.names();
+            for r in entry.object_references() {
+                if self.is_current(r) {
+                    named.insert(r.slot);
+                }
+            }
         }
         for trigger in self.delayed.iter() {
-            named |= trigger.object_references().map(|r| r.slot).collect();
+            for r in trigger.object_references() {
+                if self.is_current(r) {
+                    named.insert(r.slot);
+                }
+            }
         }
         named
     }
@@ -291,7 +296,11 @@ impl<L: Layout> State<L> {
     pub(crate) fn named_by_waiting_triggers(&self) -> Bitboard<L::Slot> {
         let mut named = Bitboard::EMPTY;
         for trigger in self.triggers.iter() {
-            named |= trigger.names();
+            for r in trigger.object_references() {
+                if self.is_current(r) {
+                    named.insert(r.slot);
+                }
+            }
         }
         named
     }
