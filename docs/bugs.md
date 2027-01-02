@@ -17600,3 +17600,17 @@ was not found and fixed in the same session. Newest first.
   `flashback::granted_to` (before casting) and `State::had_flashback` (on the
   stack) so the two agree. Guard: the Snapcaster Mage + Flame Jab retrace
   scenario in `engine/cards/cards_2012/dka/altar_of_the_lost.rs`.
+- **Entering-permanent triggers with "that player" read the permanent's
+  controller as the ability resolved instead of as it entered** (CR 603.7c).
+  Blood Seeker, Tunnel Ignus, Suture Priest, Sire of Stagnation, Nightshade
+  Harvester, Confounding Conundrum, Polluted Bonds, and Gideon the Oathless
+  filtered the entering permanent with `Filter::Whose(&Players::EachOpponent)`
+  and read `Players::ControllerOf(that_card())` (or `Objects::TriggeredOn`), so
+  exchanging control of the entering permanent while the trigger was on the
+  stack penalized the new controller instead of the player who controlled it as
+  it entered. Each trigger now moves the controller filter to
+  `.whose(Players::EachOpponent)` and refers to `that_player()` (matching
+  `Invader Parasite`), and the unused `opponents_permanent_enters` helper in
+  `engine/crates/vellum_card_text/src/render/references/players.rs` was
+  removed. Guard: the control-exchange scenario in
+  `engine/cards/cards_2020_h2/cmr/nightshade_harvester.rs`.

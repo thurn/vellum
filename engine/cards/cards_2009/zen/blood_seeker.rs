@@ -4,20 +4,15 @@
 //!
 //! Whenever a creature an opponent controls enters, you may have that player lose 1 life.
 // End of the generated card header.
-// Provisional (unread b92d74f88a5e, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(
     vellum_card::TriggerEvent::Enters,
-    vellum_card::Subject::A(Filter::All(&[
-        Filter::Types(Types::CREATURE),
-        Filter::Whose(&Players::EachOpponent),
-    ])),
-);
+    vellum_card::Subject::A(Filter::Types(Types::CREATURE)),
+)
+.whose(Players::EachOpponent);
 
 pub static CARD: CardDef = Printed::BloodSeeker
-    .abilities(&[Ability::triggered(&TRIGGER_0).effect(&may(
-        you(),
-        &lose_life(Players::ControllerOf(that_card()), 1),
-    ))])
+    .abilities(&[Ability::triggered(&TRIGGER_0).effect(&may(you(), &lose_life(that_player(), 1)))])
     .card();

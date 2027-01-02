@@ -2682,6 +2682,29 @@
   },
   {
     "oracle": "forge",
+    "card": "Nightshade Harvester",
+    "scenario": [
+      "the player who controlled the land as it entered loses the life"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge makes whoever controls the land as the ability resolves lose ",
+      "the life, so after an exchange of control it charges Nightshade ",
+      "Harvester's own controller. Its text says \"that player\", the ",
+      "opponent who controlled the land as it entered, and XMage charges ",
+      "that player. No rule quoted here says in so many words when the ",
+      "player is settled."
+    ],
+    "cr": [
+      "CR 608.2k (https://yawgatog.com/resources/magic-rules/#R6082k): \"If ",
+      "an ability's effect refers to a specific untargeted object that has ",
+      "been previously referred to by that ability's cost or trigger ",
+      "condition, it still affects that object even if the object has changed ",
+      "characteristics.\""
+    ]
+  },
+  {
+    "oracle": "forge",
     "card": "Scion of the Ur-Dragon",
     "scenario": [
       "generated 10: search with only near-miss cards in library on the ",

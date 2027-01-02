@@ -10,14 +10,9 @@
 use crate::prelude::*;
 use vellum_card::{Subject, TriggerEvent};
 
-const THAT_PLAYER: Players = Players::ControllerOf(Objects::TriggeredOn);
-const THEIR_LAND: Trigger = Trigger::of(
-    TriggerEvent::Enters,
-    Subject::A(Filter::All(&[
-        land(),
-        Filter::Whose(&Players::EachOpponent),
-    ])),
-);
+const THAT_PLAYER: Players = Players::ThatPlayer;
+const THEIR_LAND: Trigger =
+    Trigger::of(TriggerEvent::Enters, Subject::A(land())).whose(Players::EachOpponent);
 pub static CARD: CardDef = Printed::TunnelIgnus
     .abilities(&[Ability::triggered(&THEIR_LAND)
         .only_if(&Condition::Compare(

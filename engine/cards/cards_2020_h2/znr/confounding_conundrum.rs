@@ -6,21 +6,22 @@
 //! Whenever a land an opponent controls enters, if that player had another land enter the
 //! battlefield under their control this turn, they return a land they control to its owner's hand.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 use vellum_card::{Span, Subject, Tally, TriggerEvent};
 
-const THEIR_LAND: Filter = Filter::All(&[land(), Filter::Whose(&Players::EachOpponent)]);
+const THEIR_LAND: Trigger =
+    Trigger::of(TriggerEvent::Enters, Subject::A(land())).whose(Players::EachOpponent);
 
-/// The player the entering land belongs to.
-const THAT_PLAYER: Players = Players::ControllerOf(Objects::TriggeredOn);
+/// The player who controlled the entering land as it entered.
+const THAT_PLAYER: Players = Players::ThatPlayer;
 
 pub static CARD: CardDef = Printed::ConfoundingConundrum
     .abilities(&[
         when_enters(&draw(you(), 1)),
-        Ability::triggered(&const { Trigger::of(TriggerEvent::Enters, Subject::A(THEIR_LAND)) })
+        Ability::triggered(&THEIR_LAND)
             .only_if(&Condition::Compare(
                 Amount::Tally(THAT_PLAYER, Tally::LandsEntered, Span::ThisTurn),
                 Comparison::AtLeast,
