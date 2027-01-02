@@ -10,13 +10,15 @@ was not found and fixed in the same session. Newest first.
   its top card tapped a creature and added nothing** (CR 702.140e, CR 702.154a).
   When a permanent with enlist from a merged card attacked beside an untapped
   creature, `enlist_ability` found the ability and asked the player to pick a
-  creature, but `enlist` in `engine/crates/vellum_rules/src/combat/attack_choices.rs`
-  tapped the chosen creature and then returned early on `ObjectAbility::Merged`
-  before enqueuing the reflexive "+X/+0" trigger and calling `trigger::enlisted`.
-  `enlist` now resolves `ObjectAbility::Merged` with `State::merged_ability`
-  so it names the merged card, face, and ability index, matching `saga.rs` and
-  `interpret/outside_resolution.rs`. Guard: the `Linebreaker Baloth` / `Gemrazer`
-  scenario in `engine/crates/vellum_cards/src/library/enlists_and_turn_counts.rs`
+  creature, but `enlist` in
+  `engine/crates/vellum_rules/src/combat/attack_choices.rs` tapped the chosen
+  creature and then returned early on `ObjectAbility::Merged` before enqueuing
+  the reflexive "+X/+0" trigger and calling `trigger::enlisted`. `enlist` now
+  resolves `ObjectAbility::Merged` with `State::merged_ability` so it names the
+  merged card, face, and ability index, matching `saga.rs` and
+  `interpret/outside_resolution.rs`. Guard: the `Linebreaker Baloth` /
+  `Gemrazer` scenario in
+  `engine/crates/vellum_cards/src/library/enlists_and_turn_counts.rs`
   (`card-scenarios:cards_2022_h2/dmu/linebreaker_baloth`).
 
 - **Retargeting a copy or spell with a stale object target reused its freed slot
