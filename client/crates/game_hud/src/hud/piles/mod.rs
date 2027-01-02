@@ -371,6 +371,31 @@ pub fn pile_cards(view: &PlayerView, side: Option<Side>, zone: ZoneName) -> Vec<
     }
 }
 
+/// Whether any card in a player's or the shared pile satisfies `predicate`, without allocating.
+#[must_use]
+pub fn any_in_pile(
+    view: &PlayerView,
+    side: Option<Side>,
+    zone: ZoneName,
+    predicate: impl Fn(&ObjectView) -> bool,
+) -> bool {
+    match zone {
+        ZoneName::Library | ZoneName::Graveyard => {
+            view.ordered_pile(side, zone).iter().any(|&slot| {
+                view.objects
+                    .iter()
+                    .any(|object| object.slot == slot && predicate(object))
+            })
+        }
+        ZoneName::Junkyard => junkyard(view, side).iter().any(|&slot| {
+            view.objects
+                .iter()
+                .any(|object| object.slot == slot && predicate(object))
+        }),
+        _ => unordered(view, side, zone).any(predicate),
+    }
+}
+
 /// `side`'s Attractions that left play, the latest last.
 fn junkyard(view: &PlayerView, side: Option<Side>) -> &[ObjectId] {
     side.map_or(&[], |side| &view.players.at(side).junkyard)

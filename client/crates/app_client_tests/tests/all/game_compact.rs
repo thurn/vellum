@@ -493,10 +493,13 @@ fn a_pile_opens_its_viewer_and_closes_again() {
     page.still();
     page.press("pile \"Your graveyard\"");
     page.step(Duration::from_millis(1000));
-    page.find("list \"cards\"");
+    // The sample view also holds an exiled card, so the phone's graveyard viewer groups both
+    // card lists inside a scrolling "cards" region under exile's heading.
+    page.find("region \"cards\"");
+    page.find("text \"Your exile\"");
     page.press("button \"close\"");
     page.step(Duration::from_millis(1000));
-    assert!(page.try_find("list \"cards\"").is_err());
+    assert!(page.try_find("region \"cards\"").is_err());
     page.find("pile \"Your graveyard\"");
 }
 

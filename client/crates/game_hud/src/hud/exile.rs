@@ -11,7 +11,7 @@ use vellum_messages::Msg;
 use vellum_protocol::protocol::{PlayerView, Side, ZoneName};
 
 use super::HudIn;
-use super::piles::pile_cards;
+use super::piles::any_in_pile;
 use super::viewer::{Message, pile_title};
 use crate::inspect::Viewed;
 use game_table::table::in_hand_fan;
@@ -138,12 +138,6 @@ fn fit_label(input: &HudIn<'_>, mut open: Element, label: &str, width: f32) -> E
 
 fn only_exile(view: &PlayerView, side: Option<Side>) -> bool {
     // A card its holder may cast lies in a hand row, not in either pile (`in_hand_fan`).
-    let lies_in = |zone| {
-        pile_cards(view, side, zone).into_iter().any(|slot| {
-            view.objects
-                .iter()
-                .any(|object| object.slot == slot && !in_hand_fan(object))
-        })
-    };
+    let lies_in = |zone| any_in_pile(view, side, zone, |object| !in_hand_fan(object));
     lies_in(ZoneName::Exile) && !lies_in(ZoneName::Graveyard)
 }
