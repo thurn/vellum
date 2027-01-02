@@ -17483,11 +17483,11 @@ was not found and fixed in the same session. Newest first.
 - **A departed monstrous source failed an intervening "if this creature is
   monstrous" check on resolution** (CR 603.4, CR 608.2h, CR 701.37b).
   `Condition::Monstrous(Objects::This)` in
-  `vellum_rules/src/interpret/scene/conditions.rs` read only the live object,
-  so removing a monstrous creature while its ability was on the stack treated it
-  as not monstrous. `KnownFlags::MONSTROUS` (bit 10 of `KnownFlags`, in the
-  high byte hashed only when non-zero) now records `is_monstrous` on last-known
-  rows, `Capability::ReadsMonstrous` gates retaining those rows in
+  `vellum_rules/src/interpret/scene/conditions.rs` read only the live object, so
+  removing a monstrous creature while its ability was on the stack treated it as
+  not monstrous. `KnownFlags::MONSTROUS` (bit 10 of `KnownFlags`, in the high
+  byte hashed only when non-zero) now records `is_monstrous` on last-known rows,
+  `Capability::ReadsMonstrous` gates retaining those rows in
   `keep_marked_sources`, and `Condition::Monstrous(Objects::This)` falls back to
   `LastKnown::is_monstrous` when `self.source()` is `None`. Guard:
   `intervening_if_monstrous_resolves_after_source_leaves` in
