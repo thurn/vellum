@@ -114,6 +114,30 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
 /// [`collect_extra`] for a permanent that may activate a mana ability now.
 #[cold]
 #[inline(never)]
+/// How often `a` on `slot` can repeat in one payment: `Some((count, unlimited))` for a repeating
+/// extra, or `None` for a single activation (skip when `count == 0`).
+fn repeat_count<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    (obj_ability, limit, a): (ObjectAbility, Limit, &Ability),
+    (paying, special, counters): (Paying<L>, bool, Option<u64>),
+) -> Option<(u64, bool)> {
+    if special && let Some(n) = life_or_unlimited(s, t, player, slot, paying, a, limit) {
+        return Some((n, true));
+    }
+    if let Some(n) = counters.filter(|_| !a.cost().does(CostAction::Tap)) {
+        // Each token in a stack has its own counters and can activate separately (see CR 111.1).
+        return Some((s.multiplicity(slot).saturating_mul(n), false));
+    }
+    if limit != Limit::None && pays_beside_tap(a) {
+        let left = super::super::limits::uses_left(s, t, slot, obj_ability, limit);
+        return Some((s.multiplicity(slot).saturating_mul(left), false));
+    }
+    None
+}
+
 #[allow(clippy::too_many_arguments)]
 fn collect_usable<L: Layout>(
     s: &State<L>,
@@ -261,23 +285,18 @@ fn collect_usable<L: Layout>(
         // the slot as its limit leaves: tapping the permanent for another ability leaves it (see CR 602.5b for its
         // limit), and so is one whose whole cost is life. One that takes life or energy, or has no
         // limit, is only in a game that says so.
-        let mut unlimited = false;
-        let repeats =
-            if special && let Some(n) = life_or_unlimited(s, t, player, slot, paying, a, limit) {
-                if n == 0 {
-                    continue;
-                }
-                unlimited = true;
-                Some(n)
-            } else if let Some(n) = counters.filter(|_| !a.cost().does(CostAction::Tap)) {
-                // Each token in a stack has its own counters and can activate separately (see CR 111.1).
-                Some(s.multiplicity(slot).saturating_mul(n))
-            } else if limit != Limit::None && pays_beside_tap(a) {
-                let left = super::super::limits::uses_left(s, t, slot, obj_ability, limit);
-                Some(s.multiplicity(slot).saturating_mul(left))
-            } else {
-                None
-            };
+        let (repeats, unlimited) = match repeat_count(
+            s,
+            t,
+            player,
+            slot,
+            (obj_ability, limit, a),
+            (paying, special, counters),
+        ) {
+            Some((0, _)) => continue,
+            Some((n, unlimited)) => (Some(n), unlimited),
+            None => (None, false),
+        };
         if let Some(n) = repeats {
             let mut own = Vec::new();
             eval_activation(

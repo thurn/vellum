@@ -336,12 +336,11 @@ fn activations<L: Layout>(
                 }
                 if !taps_source {
                     // Each token in a stack has its own counters and limit (see CR 111.1).
-                    let n = s.multiplicity(slot).saturating_mul(n);
-                    if n > UNITS as u64 {
+                    if n.saturating_mul(s.multiplicity(slot)) > UNITS as u64 {
                         return None;
                     }
                     let once = activation_on(s, t, slot, a, &changes, words, 0)?;
-                    for _ in 0..n {
+                    for _ in 0..n * s.multiplicity(slot) {
                         permanents.push(vec![once.clone()]);
                     }
                     continue;
