@@ -580,6 +580,9 @@ impl<L: Layout> State<L> {
     pub fn x_of(&self, slot: L::Slot) -> L::Count {
         let x = |memo| if let Memo::X(x) = memo { Some(x) } else { None };
         let slot = self.copied_through(slot).unwrap_or(slot);
+        if let Some((copied, _)) = self.copied_inherited(slot) {
+            return copied;
+        }
         self.memos.find(Kinds::X, slot, x).unwrap_or(L::Count::ZERO)
     }
 

@@ -5,6 +5,7 @@
 use super::{Full, Kinds, Layout, Link, LinkKind, Memo, State};
 use crate::layout::{Number as _, Small};
 use crate::relayout::{Relayout, number};
+use crate::store::Duration;
 use crate::table::{Capability, GameTable};
 
 /// What a permanent remembers that the abilities among its copiable values read, so that a copy of
@@ -93,9 +94,13 @@ impl<L: Layout> State<L> {
         .then_some(creator.slot)
     }
 
-    /// The link of the [`Memo::CreatedBy`] of the object in `slot`, current or not.
+    /// The link of the [`Memo::CreatedBy`] of the object in `slot`, current or not, or the
+    /// creator brought by an active temporary copy effect on it.
     #[inline]
     fn creator_link(&self, slot: L::Slot) -> Option<Link<L>> {
+        if let Some((_, creator)) = self.copied_inherited(slot) {
+            return creator;
+        }
         if self.memos.kinds.0 & Kinds::PUT_WITH == 0 {
             return None;
         }
@@ -110,11 +115,13 @@ impl<L: Layout> State<L> {
 
     /// Has the permanent in `slot`, which a copy effect gave the copiable values of another, remember
     /// what goes with those values: an X, a creator or the cards it shares, in place of any it
-    /// remembered.
+    /// remembered. For a copy effect with a duration, the X and creator are stored beside the copy
+    /// effect ([`crate::effects::Payload::CopiedInherited`]) so that ending the copy restores the
+    /// permanent's own values.
     ///
     /// # Errors
     ///
-    /// If the memo store has no room.
+    /// If the memo or effects store has no room.
     #[cold]
     #[inline(never)]
     pub fn inherit(
@@ -123,11 +130,34 @@ impl<L: Layout> State<L> {
         slot: L::Slot,
         inherited: Inherited<L>,
     ) -> Result<(), Full> {
-        if !inherited.x.is_zero() {
-            self.take_x(slot, inherited.x)?;
-        }
         if let Some(from) = inherited.exiled {
             self.inherit_exiled(t, slot, from)?;
+        }
+        if let Some(copy) = self
+            .effects
+            .latest_copy_of(slot, &|d| d != Duration::WhileFullText)
+            .filter(|e| e.duration != Duration::Indefinite)
+        {
+            let (source, affected, duration, timestamp) =
+                (copy.source, copy.affected, copy.duration, copy.timestamp);
+            if !inherited.x.is_zero()
+                || inherited.creator.is_some()
+                || !self.x_of(slot).is_zero()
+                || self.creator_link(slot).is_some()
+            {
+                self.push_copied_inherited(
+                    source,
+                    affected,
+                    duration,
+                    timestamp,
+                    inherited.x,
+                    inherited.creator,
+                )?;
+            }
+            return Ok(());
+        }
+        if !inherited.x.is_zero() {
+            self.take_x(slot, inherited.x)?;
         }
         let Some(creator) = inherited.creator else {
             return Ok(());

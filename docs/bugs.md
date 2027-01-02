@@ -17288,6 +17288,7 @@ was not found and fixed in the same session. Newest first.
   `State::count_by` when `s.note_visited` records a new visit for the stack.
   Guard: paired games (`just card pairs`) and removing Storybook Ride from
   `data/token-stack-differences.txt`.
+
 - **`DistributeMovedCounters` stopped asking about remaining tokens in a stack
   when the player gave 0 counters to earlier ones** (CR 608.2d). With Forgotten
   Ancient holding one +1/+1 counter and three Grizzly Bears tokens sharing one
@@ -17363,7 +17364,6 @@ was not found and fixed in the same session. Newest first.
   `Condition::EnteredOrCastFromYour` compares that caster to `you`. Guard: a
   Perplexing Chimera scenario in `engine/cards/cards_2016/soi/prized_amalgam.rs`
   alongside the Tinybones scenario.
-
 - **Gathered noncombat lifelink damage from a token stack gained life as one
   event** (CR 702.15e). When `Capability::GatherDamage` was enabled in a `Large`
   game, a stack of identical lifelink tokens dealing noncombat damage through
@@ -17376,3 +17376,16 @@ was not found and fixed in the same session. Newest first.
   that dealer count for noncombat damage. Guard:
   `gathered_lifelink_stack_gains_life_once_per_token` in
   `engine/crates/vellum_rules_tests/tests/all/stack_sources.rs`.
+- **A token copied until end of turn kept the copied X or creator after the copy
+  effect ended** (CR 611.2a, CR 707.2, CR 201.5a). When a 3/3 X/X token became a
+  copy of a 1/1 X/X token until end of turn, or a Gutter Grime Ooze became a
+  copy of another Gutter Grime's Ooze until end of turn, `State::inherit`
+  overwrote `Memo::X` and `Memo::CreatedBy` directly, so the permanent kept the
+  copied X or creator after the copy effect expired. `State::inherit` now stores
+  the copied X and creator in `Payload::CopiedInherited` beside a temporary
+  `Payload::Copy` effect with the same timestamp and duration, and `State::x_of`
+  and `State::created_by` read that entry while the copy effect is active.
+  Guard: `sized_token_restores_own_x_when_temporary_copy_ends` and
+  `creator_token_restores_own_creator_when_temporary_copy_ends` in
+  `engine/crates/vellum_rules_tests/tests/all/copy_durations.rs`, plus the
+  `check_copies` invariant in `vellum_kernel/src/effects/copy.rs`.

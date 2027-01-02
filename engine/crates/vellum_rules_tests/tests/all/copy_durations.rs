@@ -501,3 +501,259 @@ fn choose_source_copies_hexproof_opponent_creature_and_surviving_targets() {
     assert_eq!(g.s.copiable(first).name(&g.t), BASE.name);
     let _ = Players::You;
 }
+
+#[test]
+fn sized_token_restores_own_x_when_temporary_copy_ends() {
+    use vellum_card::effect::SizedTokens;
+    use vellum_card::{Amount, Effect, Players};
+
+    static SPIRIT: CardDef = CardDef {
+        name: "Test X Spirit",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::CREATURE,
+            power: Some(0),
+            toughness: Some(0),
+            abilities: &[Ability::sized_by_x()],
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+
+    macro_rules! maker {
+        ($name:expr, $size:expr) => {
+            CardDef {
+                name: $name,
+                shape: vellum_card::definition::Shape::Single,
+                faces: &[Face {
+                    types: Types::CREATURE,
+                    power: Some(1),
+                    toughness: Some(1),
+                    abilities: &[
+                        Ability::activated(Cost::TAP).effect(&Effect::CreateSizedTokens(
+                            &SizedTokens {
+                                player: Players::You,
+                                token: &SPIRIT,
+                                count: Amount::Fixed(1),
+                                size: Amount::Fixed($size),
+                            },
+                        )),
+                    ],
+                    has_mana_cost: true,
+                    ..Face::EMPTY
+                }],
+                tokens: &[&SPIRIT],
+            }
+        };
+    }
+
+    static MAKER_3: CardDef = maker!("Test Spirit Maker 3", 3);
+    static MAKER_2: CardDef = maker!("Test Spirit Maker 2", 2);
+    static MAKER_1: CardDef = maker!("Test Spirit Maker 1", 1);
+
+    static TABLE: CardTable = CardTable::new(&[
+        &LAND,
+        &EOT_COPIER,
+        &NEXT_TURN_COPIER,
+        &MAKER_3,
+        &MAKER_2,
+        &MAKER_1,
+    ]);
+
+    let mut g = Game::with(
+        &TABLE,
+        &[
+            (20, LAND.name),
+            (2, EOT_COPIER.name),
+            (2, NEXT_TURN_COPIER.name),
+            (1, MAKER_3.name),
+            (1, MAKER_2.name),
+            (1, MAKER_1.name),
+        ],
+        Profile::EXACT,
+    );
+    let (me, them) = (g.me, g.them);
+    g.main(me);
+
+    let make = |g: &mut Game, card_name: &str| -> Slot {
+        let maker = g.give(me, card_name, Zone::Battlefield);
+        let before: Vec<Slot> = g.s.battlefield().to_vec();
+        let d = g.decide();
+        let choice = (0..d.len())
+            .map(|i| Choice(i as u16))
+            .find(|&c| {
+                matches!(d.candidates.option(c), Some(Opt::Activate { slot, .. }) if slot == maker)
+            })
+            .expect("maker activates");
+        g.choose(choice);
+        g.pass_both();
+        g.s.battlefield()
+            .iter()
+            .copied()
+            .find(|s| !before.contains(s))
+            .expect("token created")
+    };
+
+    let three = make(&mut g, MAKER_3.name);
+    let two = make(&mut g, MAKER_2.name);
+    let one = make(&mut g, MAKER_1.name);
+    assert_eq!((g.s.power(&g.t, three), g.s.toughness(&g.t, three)), (3, 3));
+    assert_eq!((g.s.power(&g.t, two), g.s.toughness(&g.t, two)), (2, 2));
+    assert_eq!((g.s.power(&g.t, one), g.s.toughness(&g.t, one)), (1, 1));
+
+    let next_turn = g.give(me, NEXT_TURN_COPIER.name, Zone::Battlefield);
+    let eot = g.give(me, EOT_COPIER.name, Zone::Battlefield);
+
+    // Copy the 2/2 until your next turn, then the 1/1 until end of turn.
+    activate_copy(&mut g, me, next_turn, three, two);
+    check(&g);
+    assert_eq!((g.s.power(&g.t, three), g.s.toughness(&g.t, three)), (2, 2));
+
+    activate_copy(&mut g, me, eot, three, one);
+    check(&g);
+    assert_eq!((g.s.power(&g.t, three), g.s.toughness(&g.t, three)), (1, 1));
+
+    // After cleanup, the until-end-of-turn copy ends and the 2/2 copy shows again.
+    advance_to_step(&mut g, them, TurnStep::PrecombatMain);
+    check(&g);
+    assert_eq!((g.s.power(&g.t, three), g.s.toughness(&g.t, three)), (2, 2));
+
+    // On your next turn, both copy effects have ended and the token is 3/3 again.
+    advance_to_step(&mut g, me, TurnStep::PrecombatMain);
+    check(&g);
+    assert_eq!((g.s.power(&g.t, three), g.s.toughness(&g.t, three)), (3, 3));
+    assert_eq!(g.s.x_of(three), 3);
+}
+
+#[test]
+fn creator_token_restores_own_creator_when_temporary_copy_ends() {
+    use vellum_card::effect::build::{add_counters, sequence, this};
+    use vellum_card::prelude::pt_are;
+    use vellum_card::{Amount, LayerSpec, Objects};
+
+    const SLIME: Amount = Amount::Counters(Objects::Creator, CounterKind::Slime);
+
+    static OOZE: CardDef = CardDef {
+        name: "Test Grime Ooze",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::CREATURE,
+            power: Some(0),
+            toughness: Some(0),
+            abilities: &[Ability::static_ability(&LayerSpec {
+                affected: Objects::This,
+                condition: None,
+                modifications: &[pt_are(&SLIME, &SLIME)],
+            })],
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+
+    static GRIME: CardDef = CardDef {
+        name: "Test Grime",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::ENCHANTMENT,
+            abilities: &[Ability::activated(Cost::NONE).effect(&sequence(&[
+                add_counters(this(), CounterKind::Slime, 1),
+                create_tokens(you(), &OOZE, 1),
+            ]))],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+        tokens: &[&OOZE],
+    };
+
+    static TABLE: CardTable = CardTable::new(&[&LAND, &EOT_COPIER, &BOUND_COPIER, &GRIME]);
+
+    let mut g = Game::with(
+        &TABLE,
+        &[
+            (20, LAND.name),
+            (2, EOT_COPIER.name),
+            (1, BOUND_COPIER.name),
+            (2, GRIME.name),
+        ],
+        Profile::EXACT,
+    );
+    let (me, them) = (g.me, g.them);
+    g.main(me);
+
+    let grime_big = g.give(me, GRIME.name, Zone::Battlefield);
+    let grime_small = g.give(me, GRIME.name, Zone::Battlefield);
+
+    let activate_grime = |g: &mut Game, grime: Slot| -> Slot {
+        let before: Vec<Slot> = g.s.battlefield().to_vec();
+        let d = g.decide();
+        let choice = (0..d.len())
+            .map(|i| Choice(i as u16))
+            .find(|&c| {
+                matches!(d.candidates.option(c), Some(Opt::Activate { slot, .. }) if slot == grime)
+            })
+            .expect("grime activates");
+        g.choose(choice);
+        g.pass_both();
+        g.s.battlefield()
+            .iter()
+            .copied()
+            .find(|s| !before.contains(s))
+            .expect("ooze created")
+    };
+
+    let ooze_big = activate_grime(&mut g, grime_big);
+    let _ = activate_grime(&mut g, grime_big);
+    let _ = activate_grime(&mut g, grime_big);
+    let ooze_small = activate_grime(&mut g, grime_small);
+    assert_eq!(g.s.created_by(ooze_big), Some(grime_big));
+    assert_eq!(g.s.created_by(ooze_small), Some(grime_small));
+    assert_eq!(
+        (g.s.power(&g.t, ooze_big), g.s.toughness(&g.t, ooze_big)),
+        (3, 3)
+    );
+    assert_eq!(
+        (g.s.power(&g.t, ooze_small), g.s.toughness(&g.t, ooze_small)),
+        (1, 1)
+    );
+
+    // Copy the 1/1 Ooze until end of turn.
+    let eot = g.give(me, EOT_COPIER.name, Zone::Battlefield);
+    activate_copy(&mut g, me, eot, ooze_big, ooze_small);
+    check(&g);
+    assert_eq!(g.s.created_by(ooze_big), Some(grime_small));
+    assert_eq!(
+        (g.s.power(&g.t, ooze_big), g.s.toughness(&g.t, ooze_big)),
+        (1, 1)
+    );
+
+    // After cleanup, it counts its own Grime's counters again.
+    advance_to_step(&mut g, them, TurnStep::PrecombatMain);
+    check(&g);
+    assert_eq!(g.s.created_by(ooze_big), Some(grime_big));
+    assert_eq!(
+        (g.s.power(&g.t, ooze_big), g.s.toughness(&g.t, ooze_big)),
+        (3, 3)
+    );
+
+    // Also check a source-bound copy effect.
+    advance_to_step(&mut g, me, TurnStep::PrecombatMain);
+    let bound = g.give(me, BOUND_COPIER.name, Zone::Battlefield);
+    activate_copy(&mut g, me, bound, ooze_big, ooze_small);
+    check(&g);
+    assert_eq!(g.s.created_by(ooze_big), Some(grime_small));
+    assert_eq!(
+        (g.s.power(&g.t, ooze_big), g.s.toughness(&g.t, ooze_big)),
+        (1, 1)
+    );
+
+    g.s.move_object(&mut Sink::off(), bound, Zone::Graveyard, Place::Top)
+        .unwrap();
+    g.s.end_unbound();
+    vellum_rules::continuous::layers::refresh(&mut g.s, &g.t, &mut Sink::off()).unwrap();
+    check(&g);
+    assert_eq!(g.s.created_by(ooze_big), Some(grime_big));
+    assert_eq!(
+        (g.s.power(&g.t, ooze_big), g.s.toughness(&g.t, ooze_big)),
+        (3, 3)
+    );
+}

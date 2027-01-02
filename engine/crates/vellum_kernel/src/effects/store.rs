@@ -59,7 +59,8 @@ impl<L: Layout> Store<L> for Effects<L> {
             | Kinds::REGENERATION
             | Kinds::RULE
             | Kinds::DAMAGE_SOURCE
-            | Kinds::STICKER;
+            | Kinds::STICKER
+            | Kinds::COPIED_INHERITED;
         let mut named = Bitboard::EMPTY;
         for entry in self.of(NAMING) {
             let one = if let Payload::ExtraTurn(Some(of), _)
@@ -75,6 +76,9 @@ impl<L: Layout> Store<L> for Effects<L> {
                 Some(source)
             } else if let Payload::StickerHeir(holder) = entry.payload {
                 Some(holder)
+            } else if let Payload::CopiedInherited(_, Some(creator)) = entry.payload {
+                named.insert(creator.slot);
+                None
             } else if let Payload::TurnFact(fact) = entry.payload {
                 Some(fact.named())
             } else if let Payload::Damage(damage) = entry.payload {
@@ -146,6 +150,9 @@ impl<L: Layout> Store<L> for Effects<L> {
                 Payload::Layer(change) => change.fits::<M>()?,
                 Payload::EntersWith(_, count) => {
                     fits_number::<M::Count>("additional counters", count.to_i64())?;
+                }
+                Payload::CopiedInherited(x, _) => {
+                    fits_number::<M::Count>("copied X", x.to_i64())?;
                 }
                 Payload::ReplacingAbout(.., x) => {
                     fits_number::<M::Count>("the X of a permanent", x.to_i64())?;
@@ -323,7 +330,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 {
                     return None;
                 }
-                (Affects::Object { .. }, Payload::Cast(_))
+                (Affects::Object { .. }, Payload::CopiedInherited(..) | Payload::Cast(_))
                 | (Affects::Player(_) | Affects::Game, _) => {
                     return None;
                 }

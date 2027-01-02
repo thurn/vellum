@@ -683,6 +683,7 @@ impl<L: Layout> State<L> {
                 | Payload::Regeneration(_)
                 | Payload::Prevent(_)
                 | Payload::Copy(_)
+                | Payload::CopiedInherited(..)
                 | Payload::EntryChoice(_)
                 | Payload::Text(_)
                 | Payload::RulesText(_)

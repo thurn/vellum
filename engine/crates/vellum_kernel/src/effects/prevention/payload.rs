@@ -81,6 +81,7 @@ impl<L: Layout> Payload<L> {
             | Payload::StickerHeir(_)
             | Payload::KnownSticker { .. }
             | Payload::Lingering(_)
+            | Payload::CopiedInherited(..)
             | Payload::RuleWords(..) => AS_PRINTED,
         }
     }
@@ -105,6 +106,9 @@ impl<L: Layout> Relayout for Payload<L> {
             Payload::Cost(change) => Payload::Cost(change),
             Payload::Regeneration(then) => Payload::Regeneration(then.map(|of| of.relayout())),
             Payload::Copy(values) => Payload::Copy(values.relayout()),
+            Payload::CopiedInherited(x, creator) => {
+                Payload::CopiedInherited(number(x), creator.map(crate::memos::Link::relayout))
+            }
             Payload::EntryChoice(values) => Payload::EntryChoice(values.relayout()),
             Payload::SpellCast(values, names) => {
                 Payload::SpellCast(values.relayout(), crate::relayout::relayout_changed(names))

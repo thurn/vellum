@@ -89,7 +89,7 @@ impl<L: Layout> Link<L> {
     }
 
     /// The link in layout `M`: the same slot number and incarnation.
-    pub(super) fn relayout<M: Layout>(self) -> Link<M> {
+    pub(crate) fn relayout<M: Layout>(self) -> Link<M> {
         Link {
             slot: slot(self.slot),
             generation: self.generation,

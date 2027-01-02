@@ -59,7 +59,7 @@ impl<L: Layout> Effects<L> {
     }
 
     /// The latest copy effect on the object in `slot` of those whose duration `lasts` accepts.
-    pub(super) fn latest_copy_of(
+    pub(crate) fn latest_copy_of(
         &self,
         slot: L::Slot,
         lasts: &dyn Fn(Duration) -> bool,
@@ -425,7 +425,7 @@ impl<L: Layout> State<L> {
         let slot = permanent.slot();
         if duration == Duration::Indefinite {
             let ended = self.effects.end(|e| {
-                !(matches!(e.payload, Payload::Copy(_))
+                !(matches!(e.payload, Payload::Copy(_) | Payload::CopiedInherited(..))
                     && matches!(e.affected, Affects::Object { slot: s, .. } if s == slot))
             });
             debug_assert_eq!(ended.any, self.object(slot).flags.has(Flag::Copy));
@@ -523,6 +523,76 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// Records the X and creator that a temporary copy effect at `timestamp` gave the affected
+    /// object, with the same `source`, `affected`, `duration` and `timestamp` as the
+    /// [`Payload::Copy`] entry so that ending the copy effect ends this entry with it.
+    ///
+    /// # Errors
+    ///
+    /// If the continuous effects store has no room.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn push_copied_inherited(
+        &mut self,
+        source: L::Card,
+        affected: Affects<L>,
+        duration: Duration,
+        timestamp: u16,
+        x: L::Count,
+        creator: Option<crate::memos::Link<L>>,
+    ) -> Result<(), Full> {
+        let payload = Payload::CopiedInherited(x, creator);
+        self.effects.entries.push(ContinuousEffect {
+            source,
+            timestamp,
+            duration,
+            affected,
+            payload,
+        })?;
+        self.effects.kinds.0 |= payload.kind();
+        if let Some(object) = affected.as_object() {
+            debug_assert!(self.is_current(object));
+            self.keyed.insert(object.slot);
+        }
+        self.flags.derived_dirty = true;
+        Ok(())
+    }
+
+    /// The X and creator brought by the latest temporary copy effect on the object in `slot`, if
+    /// one is active. With no temporary copy inheriting an X or creator in the game, one AND.
+    #[inline]
+    pub(crate) fn copied_inherited(
+        &self,
+        slot: L::Slot,
+    ) -> Option<(L::Count, Option<crate::memos::Link<L>>)> {
+        if self.effects.of(Kinds::COPIED_INHERITED).is_empty() {
+            return None;
+        }
+        self.copied_inherited_now(slot)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn copied_inherited_now(
+        &self,
+        slot: L::Slot,
+    ) -> Option<(L::Count, Option<crate::memos::Link<L>>)> {
+        let latest = self
+            .effects
+            .latest_copy_of(slot, &|d| d != Duration::WhileFullText)?;
+        self.effects
+            .of(Kinds::COPIED_INHERITED)
+            .iter()
+            .find_map(|e| match (e.affected, e.payload) {
+                (Affects::Object { slot: s, .. }, Payload::CopiedInherited(x, creator))
+                    if s == slot && e.timestamp == latest.timestamp =>
+                {
+                    Some((x, creator))
+                }
+                _ => None,
+            })
+    }
+
     /// The card a card under a copy effect really is, which the zone move makes it again as
     /// the effect ends ([`Memo::Really`]): read before the move ends the memo.
     #[cold]
@@ -569,6 +639,23 @@ pub(super) fn check_copies<L: Layout>(effects: &Effects<L>, s: &State<L>) -> Res
                 values.card() == o.card,
                 "a copy's definition is not the one its copy effect gives it",
                 at,
+            )?;
+        }
+    }
+    for e in effects.of(Kinds::COPIED_INHERITED) {
+        if let (Affects::Object { slot, .. }, Payload::CopiedInherited(..)) =
+            (e.affected, e.payload)
+        {
+            let matched = effects.of(Kinds::COPY).iter().any(|c| {
+                matches!(c.payload, Payload::Copy(_))
+                    && c.affected == e.affected
+                    && c.timestamp == e.timestamp
+                    && c.duration == e.duration
+            });
+            check(
+                matched,
+                "copied inherited values without a matching copy effect",
+                Some(At::Slot(slot.index())),
             )?;
         }
     }

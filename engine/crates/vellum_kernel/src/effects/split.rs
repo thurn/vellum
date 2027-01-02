@@ -95,7 +95,8 @@ impl<L: Layout> Payload<L> {
             Payload::CastOncePerType(source, _) => return Names::One(Some(source)),
             Payload::RuleAmong(_, _, by) => return Names::One(by.map(ObjectRef::from)),
             // A card with stickers, and a permanent that has left.
-            Payload::StickerHeir(_)
+            Payload::CopiedInherited(..)
+            | Payload::StickerHeir(_)
             | Payload::KnownSticker { .. }
             | Payload::Layer(_)
             | Payload::Move(_)
@@ -249,7 +250,7 @@ impl<L: Layout> State<L> {
     /// It has those that [`State::named`] leaves out because no list of candidates needs to tell
     /// them from a twin.
     pub(crate) fn named_by_effects(&self) -> Bitboard<L::Slot> {
-        (self.effects.entries.iter())
+        let mut named: Bitboard<L::Slot> = (self.effects.entries.iter())
             .filter_map(|entry| match entry.payload.names(ObjectRef::default()) {
                 Names::Each { of, .. } => Some(of),
                 Names::One(object) => object,
@@ -257,6 +258,14 @@ impl<L: Layout> State<L> {
             })
             .filter(|&object| self.is_current(object))
             .map(|object| object.slot)
-            .collect()
+            .collect();
+        for entry in self.effects.of(super::Kinds::COPIED_INHERITED) {
+            if let Payload::CopiedInherited(_, Some(creator)) = entry.payload
+                && creator.is(self.object_ref(creator.slot))
+            {
+                named.insert(creator.slot);
+            }
+        }
+        named
     }
 }

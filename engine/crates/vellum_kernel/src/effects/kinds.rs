@@ -45,6 +45,8 @@ impl Kinds {
     pub(super) const MARKED_BY: u32 = 1 << 26;
     /// A sheet of stickers, a sticker on an object, or who may have one.
     pub(super) const STICKER: u32 = 1 << 27;
+    /// The X or creator brought by a temporary copy effect ([`Payload::CopiedInherited`]).
+    pub(super) const COPIED_INHERITED: u32 = 1 << 28;
 }
 
 impl<L: Layout> Payload<L> {
@@ -80,6 +82,7 @@ impl<L: Layout> Payload<L> {
             // one with a changed text.
             Payload::Copy(values) if values.words_kept() != AS_PRINTED => Kinds::COPY | Kinds::TEXT,
             Payload::Copy(_) => Kinds::COPY,
+            Payload::CopiedInherited(..) => Kinds::COPIED_INHERITED,
             Payload::Text(_) | Payload::RulesText(_) | Payload::RuleWords(..) => Kinds::TEXT,
             Payload::Control(..) => Kinds::CONTROL,
             Payload::ExtraTurn(..) => Kinds::EXTRA_TURN,

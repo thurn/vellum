@@ -476,6 +476,12 @@ pub enum Payload<L: Layout = Small> {
     /// Lets a player cast each card that becomes exiled with the affected permanent
     /// ([`Continuous::CastExiledWith`]).
     CastExiledWith(Permission),
+    /// The X of an X/X token ([`crate::State::x_of`]) and the creator of a token whose ability
+    /// names it ([`crate::State::created_by`]) that a temporary [`Payload::Copy`] effect on the
+    /// affected object brought with its copiable values (see CR 611.2a, see CR 707.2, see
+    /// CR 201.5a). It shares the copy effect's timestamp and duration so ending the copy restores
+    /// the permanent's own values.
+    CopiedInherited(L::Count, Option<crate::memos::Link<L>>),
 }
 
 /// A continuous effect from a resolved spell or ability
@@ -579,6 +585,7 @@ impl<L: Layout> Effects<L> {
                     e.payload,
                     Payload::Layer(_)
                         | Payload::Copy(_)
+                        | Payload::CopiedInherited(..)
                         | Payload::Text(_)
                         | Payload::RulesText(_)
                         | Payload::Mana(_)
