@@ -5,9 +5,6 @@
 # The targets or objects offered to an ability of stacked tokens, or while tokens are stacked, differ.
 
 # Tokens that die or leave together as one stack are counted differently by what reads how many did.
-cards_2001/ody/impulsive_maneuvers
-cards_2006/tsp/lim_dul_the_necromancer
-cards_2016/kld/fumigate
 
 # A triggered or activated ability of stacked tokens happens a different number of times at a step or on an event.
 

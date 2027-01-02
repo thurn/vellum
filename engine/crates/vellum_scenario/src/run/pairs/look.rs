@@ -153,7 +153,17 @@ pub(super) fn sight(runner: &Runner<Large>) -> Vec<String> {
     for player in s.seated().in_seat_order() {
         facts.push(format!("{player:?} life {:?}", s.player(player).life()));
         for zone in [Zone::Library, Zone::Hand, Zone::Graveyard, Zone::Exile] {
-            let cards = s.zone(ZoneKey::Of(player, zone)).count();
+            // Skip transient tokens awaiting CR 704.5d (e.g. during Pending::ArrangePiles
+            // before SBAs run): leaving the battlefield resets a token stack's multiplicity to
+            // 1, so a departed stack occupies one slot where separate tokens occupy several.
+            // Prepared copies in exile persist under CR 723.3c and are still counted.
+            let cards = s
+                .zone(ZoneKey::Of(player, zone))
+                .filter(|slot| {
+                    !s.object(slot).is_token()
+                        || (zone == Zone::Exile && s.prepare_source(slot).is_some())
+                })
+                .count();
             facts.push(format!("{player:?} {zone:?} holds {cards}"));
         }
     }
