@@ -12,10 +12,8 @@
 use crate::prelude::*;
 
 /// "Creature that crewed it this turn".
-const CREW_MEMBER: TargetSpec = TargetSpec::permanent(Filter::All(&[
-    creature(),
-    Filter::CrewedOrSaddledThisThisTurn,
-]));
+const CREW_MEMBER: TargetSpec =
+    TargetSpec::permanent(Filter::All(&[creature(), Filter::CrewedThisThisTurn]));
 
 pub static CARD: CardDef = Printed::SubterraneanSchooner
     .abilities(&[

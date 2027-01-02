@@ -13,10 +13,7 @@ use crate::prelude::*;
 use vellum_card::PutOnto;
 
 /// "Each creature that crewed it this turn".
-const CREW: Objects = permanents(Filter::All(&[
-    creature(),
-    Filter::CrewedOrSaddledThisThisTurn,
-]));
+const CREW: Objects = permanents(Filter::All(&[creature(), Filter::CrewedThisThisTurn]));
 
 pub static CARD: CardDef = Printed::GoldenArgosy
     .abilities(&[

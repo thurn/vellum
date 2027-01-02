@@ -23,7 +23,7 @@ pub static CARD: CardDef = Printed::MindlinkMech
                 Filter::All(&[
                     Filter::Types(Types::CREATURE),
                     Filter::Not(&Filter::Supertypes(Supertypes::LEGENDARY)),
-                    Filter::CrewedOrSaddledThisThisTurn,
+                    Filter::CrewedThisThisTurn,
                 ]),
             ))
             .effect(&Effect::BecomeCopy {

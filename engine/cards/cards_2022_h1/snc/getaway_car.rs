@@ -13,7 +13,7 @@ use crate::prelude::*;
 
 const CREW_MEMBER: TargetSpec = TargetSpec::up_to_one(
     TargetKind::Permanent,
-    Filter::All(&[creature(), Filter::CrewedOrSaddledThisThisTurn]),
+    Filter::All(&[creature(), Filter::CrewedThisThisTurn]),
 );
 
 pub static CARD: CardDef = Printed::GetawayCar
