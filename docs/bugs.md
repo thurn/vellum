@@ -13,14 +13,15 @@ was not found and fixed in the same session. Newest first.
   counter planned only one activation instead of one per token. That made a
   2-mana spell uncastable from stacked tokens alone and tapped an unrelated land
   when one was available. `mana::rich::terms` now multiplies non-tap counter
-  repeats by `s.multiplicity(slot)` (and checks them before `limit !=
-  Limit::None && pays_beside_tap(a)` so a limited counter-removing ability stays
-  capped by its counters). In `mana::rich::carry`, `with_uses` now also reuses
-  its peeled token while it still has enough counters to remove, so multi-counter
-  activations drain one token before peeling the next instead of running out of
-  counters on the last slot. `reference::sequences` had the same omission for
-  non-tap counter abilities and now also multiplies by `s.multiplicity(slot)`.
-  Guard: `a_stack_with_charge_counters_pays_from_every_token` in
+  repeats by `s.multiplicity(slot)` (and checks them before
+  `limit != Limit::None && pays_beside_tap(a)` so a limited counter-removing
+  ability stays capped by its counters). In `mana::rich::carry`, `with_uses` now
+  also reuses its peeled token while it still has enough counters to remove, so
+  multi-counter activations drain one token before peeling the next instead of
+  running out of counters on the last slot. `reference::sequences` had the same
+  omission for non-tap counter abilities and now also multiplies by
+  `s.multiplicity(slot)`. Guard:
+  `a_stack_with_charge_counters_pays_from_every_token` in
   `engine/crates/vellum_cards/tests/stacked_payers.rs` and the paired-game
   checks for `Gemstone Array` and `Druids' Repository` (removed from
   `data/token-stack-differences.txt`).
