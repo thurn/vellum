@@ -47,17 +47,15 @@ fn a_target_player_is_named_before_the_count_of_its_cards() {
 /// "Whenever a land an opponent controls enters, that player loses 2 life" (Polluted Bonds).
 #[test]
 fn the_controller_of_what_an_opponent_has_enter_is_that_player() {
-    static LANDS: Trigger = Trigger::of(
-        TriggerEvent::Enters,
-        Subject::A(Filter::All(&[
-            Filter::Types(Types::LAND),
-            Filter::Whose(&Players::EachOpponent),
-        ])),
-    );
-    static ABILITY: Ability =
-        Ability::triggered(&LANDS).effect(&lose_life(Players::ControllerOf(that_card()), 2));
+    static LANDS: Trigger =
+        Trigger::of(TriggerEvent::Enters, Subject::A(Filter::Types(Types::LAND)))
+            .whose(Players::EachOpponent);
+    static ABILITY: Ability = Ability::triggered(&LANDS).effect(&lose_life(that_player(), 2));
     let text = render_ability(&ABILITY);
-    assert!(text.ends_with("that player loses 2 life."), "{text}");
+    assert_eq!(
+        text,
+        "Whenever a land an opponent controls enters, that player loses 2 life."
+    );
 }
 
 /// Three or more targets make one list (Decimate).
