@@ -82,6 +82,16 @@ const GREMLINS: &[Scenario] = &[
             ME.mana(ManaColor::Colorless, 3),
             ME.life(19),
         ]),
+    // Sacrificing Barbflare Gremlin removes it before the land makes mana (see CR 106.12a).
+    Scenario::new("Barbflare Gremlin sacrificed for a land's mana has it deal no damage")
+        .interaction(&[names::PHYREXIAN_TOWER])
+        .battlefield(P0, &[names::PHYREXIAN_TOWER])
+        .permanents(P0, &[TAPPED_GREMLIN])
+        .actions(&[
+            ME.activates(names::PHYREXIAN_TOWER, 1),
+            ME.mana(ManaColor::Black, 2),
+            ME.life(20),
+        ]),
     // Paying {T} taps the creature before its ability triggers.
     Scenario::new("Barbflare Gremlin triggers as it is tapped for mana itself as a land")
         .interaction(&[names::ASHAYA_SOUL_OF_THE_WILD])

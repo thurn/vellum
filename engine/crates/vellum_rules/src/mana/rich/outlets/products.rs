@@ -3,8 +3,12 @@
 //!
 //! Implements: none. Counts the mana that one activation of an outlet adds.
 
+use std::borrow::Cow;
+
+use crate::bitboard::Bitboard;
 use crate::card::ManaSet;
 use crate::fixed::Full;
+use crate::ids::SlotId;
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::{GameTable, OutletMana, outlet_mana};
@@ -29,73 +33,160 @@ pub(super) fn may_pay<L: Layout>(
 
 /// What an outlet adds by the value of what it takes ([`Outlet::value`]): one product, but for an
 /// outlet that adds as much mana as a mana value.
-pub(super) struct Products(Vec<(u64, OutletProduct)>);
+pub(super) struct Products<S: SlotId> {
+    by_value: Vec<(u64, OutletProduct)>,
+    /// The permanents on the battlefield whose triggered mana-adding ability matches this outlet,
+    /// other than the outlet itself when its cost sacrifices it. Removing one drops its addition
+    /// (see [CR 106.12a]).
+    ///
+    /// [CR 106.12a]: https://yawgatog.com/resources/magic-rules/#R10612a
+    pub(super) addition_sources: Bitboard<S>,
+}
 
-impl Products {
-    pub(super) fn of<L: Layout>(
+impl<S: SlotId> Products<S> {
+    pub(super) fn of<L: Layout<Slot = S>>(
         s: &State<L>,
         t: &GameTable,
         o: &Outlet<L>,
         has_changes: bool,
     ) -> Result<Self, Full> {
-        let of_units = |units: &[(u8, u64)]| of_units(s, t, o, units, has_changes);
-        let product = match outlet_mana(o.printed).expect("an outlet's mana") {
-            OutletMana::OneKind { kinds, amount } => {
-                let base = ManaSet {
-                    colors: kinds,
-                    amount,
-                };
-                of_one_kind(s, t, o, base, has_changes)?
-            }
-            OutletMana::Each { colors, amount } => {
-                of_units(&vec![(colors, 1); usize::from(amount)])?
-            }
-            OutletMana::Terms(terms) => {
-                let units: Vec<_> = (fixed_terms(terms))
-                    .map(|(color, n)| (1 << color.index(), n))
-                    .collect();
-                of_units(&units)?
-            }
-            // No payment activates one (`super::outlets`).
-            OutletMana::PaidCouldProduce { .. } => of_units(&[])?,
-            OutletMana::ManaValue { kinds, more } => {
+        let initial_removed = if o.sacrifices_self {
+            Bitboard::single(o.slot)
+        } else {
+            Bitboard::EMPTY
+        };
+        let addition_sources = if has_changes && is_changed(s, t, o) {
+            changes::addition_sources(s, t, (s.controller(o.slot), o.slot), o.taps_self)
+                & !initial_removed
+        } else {
+            Bitboard::EMPTY
+        };
+        let by_value = match outlet_mana(o.printed).expect("an outlet's mana") {
+            OutletMana::ManaValue { .. } => {
                 let mut values: Vec<u64> =
                     (o.fodder.one_per_stack().sorted(|slot| slot).into_iter())
                         .map(|slot| s.mana_value(t, slot))
                         .collect();
                 values.sort_unstable();
                 values.dedup();
-                return (values.into_iter())
+                values
+                    .into_iter()
                     .map(|value| {
-                        let n = value.saturating_add(more.into());
-                        let product = if kinds.is_power_of_two() || n == 0 {
-                            of_units(&[(kinds, n)])?
-                        } else {
-                            // All of it is one kind. No cost needs more of it than a byte holds.
-                            let base = ManaSet {
-                                colors: kinds,
-                                amount: u8::try_from(n).unwrap_or(u8::MAX),
-                            };
-                            of_one_kind(s, t, o, base, has_changes)?
-                        };
-                        Ok((value, product))
+                        Ok((
+                            value,
+                            product_for(s, t, o, value, has_changes, initial_removed)?,
+                        ))
                     })
-                    .collect::<Result<_, _>>()
-                    .map(Self);
+                    .collect::<Result<_, Full>>()?
+            }
+            OutletMana::OneKind { .. }
+            | OutletMana::Each { .. }
+            | OutletMana::Terms(_)
+            | OutletMana::PaidCouldProduce { .. } => {
+                vec![(0, product_for(s, t, o, 0, has_changes, initial_removed)?)]
             }
         };
-        Ok(Self(vec![(0, product)]))
+        Ok(Self {
+            by_value,
+            addition_sources,
+        })
     }
 
     /// What the outlet adds as it takes an object of this value.
     pub(super) fn at(&self, value: u64) -> &OutletProduct {
-        let found = self.0.iter().find(|(n, _)| *n == value);
+        let found = self.by_value.iter().find(|(n, _)| *n == value);
         &found.expect("a product for each object an outlet takes").1
     }
 
     /// What it adds as it takes an object of the greatest value.
     pub(super) fn most(&self) -> &OutletProduct {
-        &self.0.last().expect("an outlet offered takes an object").1
+        &self
+            .by_value
+            .last()
+            .expect("an outlet offered takes an object")
+            .1
+    }
+
+    /// Outcomes for taking an object of `value` once the permanents in `gone` have left the
+    /// battlefield.
+    pub(super) fn outcomes_for<L: Layout<Slot = S>>(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        o: &Outlet<L>,
+        value: u64,
+        gone: Bitboard<S>,
+    ) -> Result<Cow<'_, [RichSupply]>, Full> {
+        let removed = gone & self.addition_sources;
+        if removed.is_empty() {
+            return Ok(Cow::Borrowed(&self.at(value).outcomes));
+        }
+        let removed = if o.sacrifices_self {
+            removed | Bitboard::single(o.slot)
+        } else {
+            removed
+        };
+        Ok(Cow::Owned(
+            product_for(s, t, o, value, true, removed)?.outcomes,
+        ))
+    }
+
+    /// [`Products::outcomes_for`] for the greatest value ([`Products::most`]).
+    pub(super) fn outcomes_most<L: Layout<Slot = S>>(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        o: &Outlet<L>,
+        gone: Bitboard<S>,
+    ) -> Result<Cow<'_, [RichSupply]>, Full> {
+        let value = self
+            .by_value
+            .last()
+            .expect("an outlet offered takes an object")
+            .0;
+        self.outcomes_for(s, t, o, value, gone)
+    }
+}
+
+fn product_for<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    o: &Outlet<L>,
+    value: u64,
+    has_changes: bool,
+    removed: Bitboard<L::Slot>,
+) -> Result<OutletProduct, Full> {
+    let of_units = |units: &[(u8, u64)]| of_units(s, t, o, units, has_changes, removed);
+    match outlet_mana(o.printed).expect("an outlet's mana") {
+        OutletMana::OneKind { kinds, amount } => {
+            let base = ManaSet {
+                colors: kinds,
+                amount,
+            };
+            of_one_kind(s, t, o, base, has_changes, removed)
+        }
+        OutletMana::Each { colors, amount } => of_units(&vec![(colors, 1); usize::from(amount)]),
+        OutletMana::Terms(terms) => {
+            let units: Vec<_> = (fixed_terms(terms))
+                .map(|(color, n)| (1 << color.index(), n))
+                .collect();
+            of_units(&units)
+        }
+        // No payment activates one (`super::outlets`).
+        OutletMana::PaidCouldProduce { .. } => of_units(&[]),
+        OutletMana::ManaValue { kinds, more } => {
+            let n = value.saturating_add(more.into());
+            if kinds.is_power_of_two() || n == 0 {
+                of_units(&[(kinds, n)])
+            } else {
+                // All of it is one kind. No cost needs more of it than a byte holds.
+                let base = ManaSet {
+                    colors: kinds,
+                    amount: u8::try_from(n).unwrap_or(u8::MAX),
+                };
+                of_one_kind(s, t, o, base, has_changes, removed)
+            }
+        }
     }
 }
 
@@ -124,6 +215,7 @@ fn of_one_kind<L: Layout>(
     o: &Outlet<L>,
     base: ManaSet,
     has_changes: bool,
+    removed: Bitboard<L::Slot>,
 ) -> Result<OutletProduct, Full> {
     if !has_changes || !is_changed(s, t, o) {
         return Ok(OutletProduct {
@@ -134,7 +226,8 @@ fn of_one_kind<L: Layout>(
             outcomes: Search::<L>::add_mana(base, &RichSupply::NONE),
         });
     }
-    let changes = changes::of_cost(s, t, (s.controller(o.slot), o.slot), o.taps_self)?;
+    let changes =
+        changes::of_cost_without(s, t, (s.controller(o.slot), o.slot), o.taps_self, removed)?;
     let products = if changes.can_replace() {
         changes.products((u64::from(base.amount), base.colors))
     } else {
@@ -241,6 +334,7 @@ fn of_units<L: Layout>(
     o: &Outlet<L>,
     units: &[(u8, u64)],
     has_changes: bool,
+    removed: Bitboard<L::Slot>,
 ) -> Result<OutletProduct, Full> {
     let signed = |n: u64| i64::try_from(n).map_err(|_| Full::here());
     let total = units
@@ -270,7 +364,8 @@ fn of_units<L: Layout>(
             outcomes: vec![all],
         });
     }
-    let changes = changes::of_cost(s, t, (s.controller(o.slot), o.slot), o.taps_self)?;
+    let changes =
+        changes::of_cost_without(s, t, (s.controller(o.slot), o.slot), o.taps_self, removed)?;
     let products = if changes.can_replace() {
         changes.products((total, most_kinds))
     } else {

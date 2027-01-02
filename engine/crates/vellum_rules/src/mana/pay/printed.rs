@@ -243,7 +243,12 @@ pub(super) fn changes_to<L: Layout>(
     if !cost_has_changes(s, t, slot, ability, tapped) {
         return Ok(None);
     }
-    let changes = changes::of_cost(s, t, (player, slot), tapped)?;
+    let removed = if crate::table::is_consumed(ability) {
+        crate::bitboard::Bitboard::single(slot)
+    } else {
+        crate::bitboard::Bitboard::EMPTY
+    };
+    let changes = changes::of_cost_without(s, t, (player, slot), tapped, removed)?;
     let product = if ability.mana_unless().is_some() {
         None
     } else {

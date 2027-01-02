@@ -165,7 +165,8 @@ impl<L: Layout> Search<'_, L> {
             if o.sacrifices_self {
                 next_gone.insert(o.slot);
             }
-            for delta in &self.products[i].most().outcomes {
+            let outcomes = self.products[i].outcomes_most(self.s, self.t, o, next_gone)?;
+            for delta in outcomes.iter() {
                 let (p, r) = self.adding(i, pool, restricted, delta);
                 if self.dfs(next_gone, next, &p, &r, seen)? {
                     return Ok(true);

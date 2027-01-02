@@ -17828,3 +17828,21 @@ was not found and fixed in the same session. Newest first.
   functioned in, and cleans it up if declined. Guard: the
   `the exiled card is still copied after leaving exile` scenario in
   `engine/cards/cards_2026_q4/trk/q_stacking_the_deck.rs`.
+- **A triggered mana ability on a creature still added mana when that creature
+  was sacrificed as the cost of the mana ability** (CR 106.12a, CR 605.4a).
+  `activate_outlet_whole` in `engine/crates/vellum_rules/src/mana/outlet.rs`
+  read `changes::of_cost` before `pay_parts` moved the sacrificed permanent off
+  the battlefield, and `Products::of` in
+  `engine/crates/vellum_rules/src/mana/rich/outlets/products.rs` planned outlet
+  mana without excluding permanents removed by the cost. Sacrificing a tapped
+  Barbflare Gremlin to Phyrexian Tower added {B}{B}{B} instead of {B}{B}, and
+  payment planning thought it could pay for three mana.
+  `changes::of_cost_without` now drops triggered mana-adding abilities (while
+  keeping replacement effects) whose source permanent is removed by the cost,
+  `Products` recomputes outcomes when `gone` removes an addition source,
+  `plain_groups` keeps addition sources distinct from other fodder, and
+  `floats_first` allows floating mana from a permanent before an outlet
+  sacrifices an addition source. Guard:
+  `engine/crates/vellum_rules_tests/tests/all/damage_after_mana.rs` and the
+  Phyrexian Tower scenario in
+  `engine/crates/vellum_cards/src/library/land_mana.rs`.

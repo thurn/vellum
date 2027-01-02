@@ -255,7 +255,9 @@ impl<L: Layout> Resolving<L> {
         // Mana abilities trigger on a tap for mana only when it produces some (see CR 106.12a).
         if total > 0 {
             for one in self.additions.into_iter().filter(|_| heard(t)) {
-                if (one.produced).is_none_or(|color| kinds & (1 << color.index()) != 0) {
+                if s.is_current(one.source)
+                    && (one.produced).is_none_or(|color| kinds & (1 << color.index()) != 0)
+                {
                     crate::stack::trigger::mana_ability_resolved(s, t, one.source, one.amount)?;
                 }
             }

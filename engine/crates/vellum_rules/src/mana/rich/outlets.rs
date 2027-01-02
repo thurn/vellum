@@ -266,7 +266,7 @@ fn pays_unstacked<L: Layout>(
         return Ok(false);
     }
     let has_changes = t.can(Capability::ManaChanges) && s.has_mana_changes();
-    let products: Vec<Products> = outlets
+    let products: Vec<Products<L::Slot>> = outlets
         .iter()
         .map(|o| Products::of(s, t, o, has_changes))
         .collect::<Result<_, _>>()?;
@@ -329,7 +329,7 @@ struct Search<'a, L: Layout> {
     sources: Sources<L>,
     outlets: &'a [Outlet<L>],
     /// What each outlet in `outlets` adds when activated, parallel to `outlets`.
-    products: &'a [Products],
+    products: &'a [Products<L::Slot>],
     /// The permanents the outlets could take that add nothing to a payment but what an outlet
     /// makes of them, grouped by the outlets that could take them ([`Search::plain_groups`]).
     plain: Vec<Bitboard<L::Slot>>,
@@ -498,7 +498,10 @@ impl<L: Layout> Search<'_, L> {
         let evidence = (self.outlets.iter())
             .filter(|o| o.evidence().is_some())
             .fold(Bitboard::EMPTY, |all, o| all | o.fodder);
-        for slot in (fodder & !sources & !outlets & !untappers & !evidence)
+        // Sacrificing a permanent that adds mana to an outlet drops its addition.
+        let addition_sources =
+            (self.products.iter()).fold(Bitboard::EMPTY, |all, p| all | p.addition_sources);
+        for slot in (fodder & !sources & !outlets & !untappers & !evidence & !addition_sources)
             .one_per_stack()
             .sorted(|slot| slot)
         {
@@ -750,9 +753,16 @@ impl<L: Layout> Search<'_, L> {
                 }
                 self.own_repeated_mana(one, &mut starts)?;
             }
+            let outcomes = self.products[i].outcomes_for(
+                self.s,
+                self.t,
+                o,
+                o.value(self.s, self.t, x),
+                next_gone,
+            )?;
             for (p, r) in starts {
                 let mut found = false;
-                for delta in &self.products[i].at(o.value(self.s, self.t, x)).outcomes {
+                for delta in outcomes.iter() {
                     let (p, r) = self.adding(i, &p, &r, delta);
                     if self.dfs(next_gone, next_tapped, &p, &r, seen)? {
                         found = true;

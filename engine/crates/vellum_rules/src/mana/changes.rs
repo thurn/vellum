@@ -32,7 +32,8 @@ mod kinds;
 mod reserved;
 mod then;
 pub(in crate::mana) use added::{
-    ANY_COLOR_KINDS, add_extra, added_as, additions, append_extra_mana, ask_any_color, of_cost,
+    ANY_COLOR_KINDS, add_extra, added_as, addition_sources, additions, append_extra_mana,
+    ask_any_color, of_cost, of_cost_without,
 };
 pub(in crate::mana) use becomes::colored_becomes;
 pub(crate) use becomes::{recolored, recolored_kinds};
@@ -49,6 +50,21 @@ pub(in crate::mana) use then::{Then, thens};
 
 use super::KINDS;
 use super::remembered::Paying;
+
+/// Whether `change` is a triggered mana ability that adds mana rather than a replacement effect
+/// modifying the mana produced ([CR 106.12a], [CR 106.12b]).
+///
+/// [CR 106.12a]: https://yawgatog.com/resources/magic-rules/#R10612a
+/// [CR 106.12b]: https://yawgatog.com/resources/magic-rules/#R10612b
+pub(super) fn is_addition(change: &ManaChange) -> bool {
+    matches!(
+        change,
+        ManaChange::Adds { .. }
+            | ManaChange::AddsChosenColor { .. }
+            | ManaChange::AddsWhenTappedForChosenColor { .. }
+            | ManaChange::MayAddRestricted { .. }
+    )
+}
 
 /// Maximum mana amount or multiplier tracked in [`MatchingChanges`], matching `Large::ManaSupply`'s
 /// `i64::MAX` cap.

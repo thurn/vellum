@@ -4,6 +4,7 @@
 //!
 //! Implements: none. `mana::changes` declares the rules of CR 106.12 and CR 605.
 
+use crate::bitboard::Bitboard;
 use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -246,6 +247,66 @@ pub(in crate::mana) fn of_cost<L: Layout>(
             )
         })
     })
+}
+
+/// [`of_cost`], dropping triggered mana-adding abilities whose source permanent is in `removed`,
+/// because paying the cost moves those permanents off the battlefield before the mana ability
+/// resolves and produces mana ([CR 106.12a], [CR 605.4a]). Replacement effects from those
+/// permanents are kept.
+///
+/// [CR 106.12a]: https://yawgatog.com/resources/magic-rules/#R10612a
+/// [CR 605.4a]: https://yawgatog.com/resources/magic-rules/#R6054a
+#[cold]
+#[inline(never)]
+pub(in crate::mana) fn of_cost_without<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    (player, slot): (Seat, L::Slot),
+    tapped: bool,
+    removed: Bitboard<L::Slot>,
+) -> Result<MatchingChanges<L::Slot>, Full> {
+    if removed.is_empty() {
+        return of_cost(s, t, (player, slot), tapped);
+    }
+    let keep = move |active: &super::ActiveChange<L>| {
+        if active.source.is_some_and(|src| removed.contains(src))
+            && super::is_addition(active.change)
+        {
+            return false;
+        }
+        if tapped {
+            player == s.controller(slot) || !active.change.adds_for_its_controller()
+        } else {
+            matches!(
+                active.change,
+                ManaChange::AddsChosenColor { .. } | ManaChange::ColoredBecomes(_)
+            )
+        }
+    };
+    super::apply(s, t, (player, slot), || {
+        super::active(s, t, None).filter(keep)
+    })
+}
+
+/// The permanents on the battlefield whose triggered mana-adding ability matches `slot` when
+/// `player` activates a mana ability of it (`tapped` says whether the cost includes {T}).
+#[cold]
+#[inline(never)]
+pub(in crate::mana) fn addition_sources<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    (player, slot): (Seat, L::Slot),
+    tapped: bool,
+) -> Bitboard<L::Slot> {
+    super::active(s, t, None)
+        .filter(|active| {
+            super::is_addition(active.change)
+                && (tapped || matches!(active.change, ManaChange::AddsChosenColor { .. }))
+                && (player == s.controller(slot) || !active.change.adds_for_its_controller())
+                && active.matches_source(s, t, slot, player)
+        })
+        .filter_map(|active| active.source)
+        .collect()
 }
 
 /// The triggered mana abilities of permanents ([`ManaChange::Adds`]) that tapping `slot` for mana

@@ -70,6 +70,20 @@ pub(crate) fn floats_first<L: Layout>(
         })
         || mana_from_effect(s, t, slot) && gives_effects(s, t, fodder)
         || counts_others(s, t, slot)
+        || adds_from_fodder(s, t, slot, fodder)
+}
+
+/// Whether one of `fodder` has a triggered mana-adding ability that matches tapping `slot` for
+/// mana, so `slot` may have to tap before an outlet sacrifices that permanent.
+fn adds_from_fodder<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    fodder: Bitboard<L::Slot>,
+) -> bool {
+    s.has_mana_changes()
+        && !(super::changes::addition_sources(s, t, (s.controller(slot), slot), true) & fodder)
+            .is_empty()
 }
 
 /// Whether tapping the permanent in `slot` adds mana for each of some permanents, such as those with
@@ -648,6 +662,53 @@ pub(super) fn keep_waiting_sources<L: Layout>(
     Ok(())
 }
 
+/// Permanents that paying the outlet's cost moves off the battlefield before the ability resolves.
+fn removed_by_cost<S: crate::ids::SlotId>(
+    slot: S,
+    printed: &Ability,
+    taken: Bitboard<S>,
+    (action, chosen): &(CostAction, Chosen),
+) -> Bitboard<S> {
+    let mut removed = if removes_a_permanent(*action, chosen) {
+        taken
+    } else {
+        Bitboard::EMPTY
+    };
+    if printed.cost().does(CostAction::Sacrifice) {
+        removed.insert(slot);
+    }
+    removed
+}
+
+/// Live mana changes and replacement product for activating an outlet, dropping triggered
+/// mana-adding abilities whose source permanent the cost moves off the battlefield.
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+fn outlet_changes<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    (controller, slot): (Seat, L::Slot),
+    printed: &'static Ability,
+    taken: Bitboard<L::Slot>,
+    way: &(CostAction, Chosen),
+    amount: u64,
+    tapped: bool,
+    product: Option<Product>,
+) -> Result<Option<(super::changes::MatchingChanges<L::Slot>, Product)>, Full> {
+    if !(t.can(Capability::ManaChanges) && s.has_mana_changes()) {
+        return Ok(None);
+    }
+    let removed = removed_by_cost(slot, printed, taken, way);
+    let changes = super::changes::of_cost_without(s, t, (controller, slot), tapped, removed)?;
+    let product = if let Some(product) = product {
+        product
+    } else {
+        let kinds = kinds_taking(s, t, printed, taken);
+        changes.choose(s, t, sink, (controller, slot), (amount, kinds))?
+    };
+    Ok(Some((changes, product)))
+}
+
 #[allow(clippy::too_many_arguments)]
 fn activate_outlet_whole<L: Layout>(
     s: &mut State<L>,
@@ -684,19 +745,18 @@ fn activate_outlet_whole<L: Layout>(
     // Read before a sacrifice moves the source (see CR 106.6).
     let restricted = super::borrowed::restricted(s, t, (controller, slot), printed, &words)?;
     let tapped = printed.cost().does(CostAction::Tap);
-    let has_changes = t.can(Capability::ManaChanges) && s.has_mana_changes();
-    let changed = if has_changes {
-        let changes = super::changes::of_cost(s, t, (controller, slot), tapped)?;
-        let product = if let Some(product) = product {
-            product
-        } else {
-            let kinds = kinds_taking(s, t, printed, taken);
-            changes.choose(s, t, sink, (controller, slot), (amount, kinds))?
-        };
-        Some((changes, product))
-    } else {
-        None
-    };
+    let changed = outlet_changes(
+        s,
+        t,
+        sink,
+        (controller, slot),
+        printed,
+        taken,
+        &way,
+        amount,
+        tapped,
+        product,
+    )?;
     let mut watched = resolved::begin(s, t, controller, slot, tapped)?;
     if tapped {
         event::tap_together(s, t, sink, permanent)?;

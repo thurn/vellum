@@ -60,7 +60,7 @@ pub(super) fn activate_product<L: Layout>(
     // Effects that change what a source makes apply when it is tapped for mana.
     let tapped = printed.cost().does(CostAction::Tap);
     let changes = if t.can(Capability::ManaChanges) && s.has_mana_changes() {
-        changes::of_cost(s, t, (player, slot), tapped)?
+        changes::of_cost_without(s, t, (player, slot), tapped, consumed_slot(slot, printed))?
     } else {
         MatchingChanges::default()
     };
@@ -341,6 +341,15 @@ pub(super) fn add_untapped<L: Layout>(
         recolored: recolored.map_or(0, |color| changes::recoloring(1 << color.index())),
     };
     continue_product(s, t, sink, source, player, production, None)
+}
+
+/// The permanent in `slot` if its mana ability `printed` sacrifices or exiles it as a cost.
+fn consumed_slot<S: crate::ids::SlotId>(slot: S, printed: &Ability) -> Bitboard<S> {
+    if crate::table::is_consumed(printed) {
+        Bitboard::single(slot)
+    } else {
+        Bitboard::EMPTY
+    }
 }
 
 /// Moves the permanent in `slot` off the battlefield as the cost of its mana ability `printed`
