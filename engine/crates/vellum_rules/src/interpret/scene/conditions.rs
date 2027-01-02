@@ -264,7 +264,14 @@ impl<L: Layout> Scene<'_, L> {
             Condition::WasBlockingAtDeath => self
                 .departed_triggered_on_row()
                 .is_some_and(vellum_kernel::state::LastKnown::was_blocking),
-            // A permanent stays monstrous until it leaves the battlefield (see CR 701.37b).
+            // A permanent stays monstrous until it leaves the battlefield (see CR 701.37b). A
+            // source that has left is asked of its last known information (see CR 608.2h).
+            Condition::Monstrous(Objects::This) if self.source().is_none() => (self
+                .subject
+                .of
+                .source)
+                .and_then(|source| self.s.last_known(source))
+                .is_some_and(vellum_kernel::state::LastKnown::is_monstrous),
             Condition::Monstrous(names) => {
                 let objects = self.objects(names);
                 !objects.is_empty() && objects.all(|slot| self.s.is_monstrous(slot))

@@ -35,6 +35,7 @@ pub(super) const MARKED_SOURCES: Capabilities = Capabilities::any_of([
     Capability::AttackedThisCombat,
     Capability::ReadsTappedSource,
     Capability::ReadsControlTurn,
+    Capability::ReadsMonstrous,
 ]);
 
 /// Keeps the rows of `phasing`, the permanents about to phase out, that an ability of this game
@@ -708,6 +709,7 @@ fn keep_marked_sources<L: Layout>(
             continue;
         };
         let declared = t.can(Capability::CombatDeclarations) && s.declared_this_combat(slot);
+        let monstrous = t.can(Capability::ReadsMonstrous) && s.is_monstrous(slot);
         if !s.was_cast_by_anyone(slot)
             && s.cast_from(slot).is_none()
             && s.crewers(slot) == 0
@@ -716,6 +718,7 @@ fn keep_marked_sources<L: Layout>(
             && (!t.can(Capability::ReadsDamagedThisGame)
                 || s.players_damaged_this_game(slot).is_empty())
             && !declared
+            && !monstrous
             && !s.attacked_this_turn(slot)
             && !s.came_under_control_this_turn(slot)
             && !(tapped && s.object(slot).is_tapped())

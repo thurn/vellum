@@ -208,3 +208,52 @@ fn a_copy_of_a_monstrous_permanent_is_not_monstrous() {
     assert_eq!(game.s.power(&game.t, bear), 2);
     assert!(!game.s.keywords(&game.t, bear).contains(Keywords::HEXPROOF));
 }
+
+/// CR 603.4 and CR 608.2h: a triggered ability with "if this creature is monstrous" checks last
+/// known information when its source leaves the battlefield before the ability resolves.
+#[test]
+fn intervening_if_monstrous_resolves_after_source_leaves() {
+    static CONDITIONAL_MONSTER: CardDef = card(
+        "Test Conditional Monster",
+        &[Face::EMPTY
+            .cost(vellum_card::ManaCost::NONE)
+            .types(Types::CREATURE)
+            .power_toughness(2, 2)
+            .abilities(&[
+                Ability::activated(Cost::NONE).effect(&monstrosity(2)),
+                Ability::triggered(&Trigger::BECOMES_MONSTROUS)
+                    .only_if(&Condition::Monstrous(Objects::This))
+                    .effect(&Effect::GainLife {
+                        player: you(),
+                        amount: Amount::Fixed(3),
+                    }),
+            ])],
+    );
+    static COND_CARDS: CardTable = CardTable::new(&[&LAND, &CONDITIONAL_MONSTER]);
+    const COND_DECK: &[(u8, &str)] = &[(30, LAND.name), (2, CONDITIONAL_MONSTER.name)];
+
+    let mut game = Game::with(&COND_CARDS, COND_DECK, Profile::EXACT);
+    let monster = game.give(game.me, CONDITIONAL_MONSTER.name, Zone::Battlefield);
+    let before = life(&game);
+    activate(&mut game, monster);
+    // Resolve monstrosity; its "if this creature is monstrous" trigger is now on the stack.
+    game.pass_both();
+    assert!(game.s.is_monstrous(monster));
+    // Remove the source in response to the trigger.
+    move_one(
+        &mut game.s,
+        &game.t,
+        &mut game.x.events,
+        monster,
+        Zone::Graveyard,
+        Reason::Effect,
+    )
+    .unwrap();
+    game.pass_both();
+
+    assert_eq!(
+        life(&game),
+        before + 3,
+        "intervening if should read last known monstrous status after the source leaves"
+    );
+}

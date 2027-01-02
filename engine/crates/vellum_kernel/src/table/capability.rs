@@ -663,4 +663,8 @@ with_first_capabilities! {
     /// CR 603.8), a sacrifice is owed ([`Capability::OwesSacrifices`]), or a source that stayed is
     /// forgotten ([`Capability::ReadsSourceStats`]). One test asks for all three.
     AfterInstruction = 420,
+    /// An ability asks whether its source is monstrous
+    /// ([`vellum_card::Condition::Monstrous`]), so a monstrous source that leaves while its
+    /// ability waits or is on the stack keeps its row (see CR 603.4, CR 608.2h).
+    ReadsMonstrous = 416,
 }

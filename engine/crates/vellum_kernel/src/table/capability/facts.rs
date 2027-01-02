@@ -695,6 +695,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::Suspected) => Capability::ReadsSuspected.bit(),
         Node::Filter(Filter::Modified) => Capability::ReadsModified.bit(),
         Node::Condition(Condition::WasBlockingAtDeath) => Capability::ReadsBlockingAtDeath.bit(),
+        Node::Condition(Condition::Monstrous(Objects::This)) => Capability::ReadsMonstrous.bit(),
         Node::Condition(Condition::Is(
             Objects::This,
             Filter::Tapped | Filter::Not(Filter::Tapped),

@@ -335,6 +335,12 @@ impl<L: Layout> LastKnown<L> {
         self.flags.contains(KnownFlags::SADDLED)
     }
 
+    /// Whether it was monstrous (see CR 701.37b).
+    #[inline]
+    pub fn is_monstrous(&self) -> bool {
+        self.flags.contains(KnownFlags::MONSTROUS)
+    }
+
     /// Whether it had entered the battlefield in the turn it left.
     #[inline]
     pub fn entered_this_turn(&self) -> bool {
@@ -565,12 +571,14 @@ impl<L: Layout> State<L> {
             .contains(crate::memos::ObjectMarks::SADDLED);
         let entered = self.tracked(Tracker::EnteredThisTurn, slot);
         let came = self.came_under_control_this_turn(slot);
+        let monstrous = self.is_monstrous(slot);
         let known = KnownFlags::when(saddled, KnownFlags::SADDLED)
             .union(KnownFlags::when(entered, KnownFlags::ENTERED_THIS_TURN))
             .union(KnownFlags::when(
                 came,
                 KnownFlags::CAME_UNDER_CONTROL_THIS_TURN,
             ))
+            .union(KnownFlags::when(monstrous, KnownFlags::MONSTROUS))
             .union(KnownFlags::when(self.was_cast(slot), KnownFlags::CAST))
             .union(KnownFlags::when(
                 !self.was_cast(slot) && self.was_cast_by_anyone(slot),
