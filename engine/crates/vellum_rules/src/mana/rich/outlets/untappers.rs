@@ -54,9 +54,11 @@ pub(super) fn untappers<L: Layout>(
     let tapped = (outlets.iter())
         .filter(|o| o.action == CostAction::Tap)
         .fold(Bitboard::EMPTY, |all, o| all | o.fodder);
+    let locked = super::super::super::sources::locked(s, t, player);
     for (slot, d) in controlled(s, player) {
         if !tapped.contains(slot)
             || exclude.contains(slot)
+            || locked.stops(slot, d)
             || !has_untap_ability(s, t, slot)
             || crate::continuous::rule_change::too_new_to_tap(s, t, slot, d)
         {

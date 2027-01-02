@@ -240,6 +240,10 @@ pub(super) fn mana_locked<L: Layout>(
         return true;
     }
     s.battlefield().iter().any(|&maker| {
+        // A player may have paid to ignore it (see CR 116.2d).
+        if crate::game::ignoring::ignores(s, t, maker, player) {
+            return false;
+        }
         let controller = s.controller(maker);
         s.abilities(t, maker).any(|(ability, a)| {
             // One that says when it applies, as "During your turn, your opponents can't ..." does,

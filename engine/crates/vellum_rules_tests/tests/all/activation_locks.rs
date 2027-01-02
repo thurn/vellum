@@ -590,3 +590,131 @@ fn an_outlet_taps_an_artifact_whose_own_mana_ability_is_stopped() {
     assert_eq!(expected, Some(true));
     crate::facade::reference::check_references(&g.s, &g.t).unwrap();
 }
+
+/// Under "Activated abilities of artifacts can't be activated", an outlet that taps an artifact
+/// can still tap a Pili-Pala-like artifact creature, but the outlet prefilter must not then let
+/// that artifact untap with `{2}, {Q}` for mana of any color.
+#[test]
+fn locked_untapper_cannot_pay_through_outlet() {
+    static UNTAPPER: CardDef = vellum_card::definition::card(
+        "Test Untapper",
+        &[Face {
+            types: Types::ARTIFACT.union(Types::CREATURE),
+            power: Some(1),
+            toughness: Some(1),
+            abilities: &[Ability::mana(
+                Cost::of(vellum_card::mana("{2}"), &[CostPart::UNTAP]),
+                ManaSet::any_color(1),
+            )],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+    );
+    static CARDS_LOCAL: CardTable = CardTable::new(&[&LAND, &SILENCE, &ARTIFICER, &UNTAPPER]);
+    let deck = &[
+        (20, LAND.name),
+        (2, SILENCE.name),
+        (2, ARTIFICER.name),
+        (2, UNTAPPER.name),
+    ];
+    let mut g = Game::with(&CARDS_LOCAL, deck, Profile::EXACT);
+    g.give(g.me, LAND.name, Zone::Hand);
+    // Three untapped colorless-producing lands give {2} to pay the untap cost plus one spare.
+    for _ in 0..3 {
+        g.give(g.me, LAND.name, Zone::Battlefield);
+    }
+    g.give(g.me, SILENCE.name, Zone::Battlefield);
+    g.give(g.me, ARTIFICER.name, Zone::Battlefield);
+    let untapper = g.give(g.me, UNTAPPER.name, Zone::Battlefield);
+    g.s.board().set_sick(untapper, false);
+    refresh(&mut g);
+    let green = vellum_card::mana("{G}");
+    let nothing = crate::facade::mana::Paying::NOTHING;
+    let scan = crate::facade::mana::payable(
+        &g.s,
+        &g.t,
+        g.me,
+        green,
+        crate::facade::bitboard::Bitboard::EMPTY,
+        nothing,
+    )
+    .unwrap();
+    let expected = crate::facade::reference::reference_outlets(&g.s, &g.t, g.me, green, nothing);
+    assert_eq!(expected, Some(false));
+    assert!(!scan);
+    crate::facade::reference::check_references(&g.s, &g.t).unwrap();
+}
+
+/// After a player pays to ignore an Aura's mana-ability lock (as Lost in Thought allows), the
+/// sequence reference agrees that the enchanted creature's mana ability is unlocked.
+#[test]
+fn ignored_mana_lock_matches_sequence_reference() {
+    static DORK: CardDef = vellum_card::definition::card(
+        "Test Dork",
+        &[Face {
+            types: Types::CREATURE,
+            power: Some(0),
+            toughness: Some(1),
+            abilities: &[Ability::mana(Cost::TAP, ManaSet::one(ManaColor::Green))],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+    );
+    static SHACKLE: CardDef = vellum_card::definition::card(
+        "Test Shackle",
+        &[Face {
+            types: Types::ENCHANTMENT,
+            abilities: &[
+                Ability::spell().target(&vellum_card::TargetSpec::creature()),
+                Ability::rule_change(&RuleChange {
+                    players: Players::EachPlayer,
+                    what: Governed::ActivateAbilities {
+                        sources: AbilitySources::AttachedTo,
+                        mana_abilities: true,
+                    },
+                    when: When::Never,
+                }),
+                Ability::pay_to_ignore_as_enchanted(Cost::of_parts(&[CostPart::exile(
+                    1,
+                    Zone::Graveyard,
+                    Filter::Any,
+                )])),
+            ],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+    );
+    static CARDS_LOCAL: CardTable = CardTable::new(&[&LAND, &DORK, &SHACKLE]);
+    let deck = &[(20, LAND.name), (2, DORK.name), (2, SHACKLE.name)];
+    let mut g = Game::with(&CARDS_LOCAL, deck, Profile::EXACT);
+    g.give(g.me, LAND.name, Zone::Hand);
+    let dork = g.give(g.me, DORK.name, Zone::Battlefield);
+    g.s.board().set_sick(dork, false);
+    let shackle = g.give(g.them, SHACKLE.name, Zone::Battlefield);
+    let shackle_perm = g.s.permanent_at(shackle).unwrap();
+    let dork_perm = g.s.permanent_at(dork).unwrap();
+    g.s.attach(shackle_perm, dork_perm);
+    g.give(g.me, LAND.name, Zone::Graveyard);
+    refresh(&mut g);
+    crate::facade::reference::check_references(&g.s, &g.t).unwrap();
+    // Activate the Aura's pay-to-ignore ability from the enchanted creature's controller.
+    g.pick(Opt::Activate {
+        slot: shackle,
+        ability: ObjectAbility::own(2),
+    });
+    g.pass_both();
+    refresh(&mut g);
+    crate::facade::reference::check_references(&g.s, &g.t).unwrap();
+    let green = vellum_card::mana("{G}");
+    let nothing = crate::facade::mana::Paying::NOTHING;
+    let scan = crate::facade::mana::payable(
+        &g.s,
+        &g.t,
+        g.me,
+        green,
+        crate::facade::bitboard::Bitboard::EMPTY,
+        nothing,
+    )
+    .unwrap();
+    assert!(scan);
+}

@@ -277,3 +277,81 @@ fn reflexive_intervening_if_renders_after_the_reflexive_event() {
         "{text}"
     );
 }
+
+/// A permanent entering as a copy with a "When you do" reflexive ability beside an effect that
+/// makes triggered abilities trigger an additional time refreshes layers before enqueueing the
+/// reflexive trigger.
+#[test]
+fn entering_as_copy_when_you_do_beside_extra_triggers() {
+    use vellum_card::effect::build::{gain_life, you};
+    use vellum_card::{
+        AbilityIx, Duration, Governed, Players, Replacement, Rewrite, RuleChange, TriggerCause,
+        TriggerSources, When,
+    };
+    static COPIER: CardDef = CardDef {
+        name: "Test Copier",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::CREATURE,
+            power: Some(0),
+            toughness: Some(0),
+            has_mana_cost: true,
+            abilities: &[
+                Ability::replacing(&Replacement::this_enters(Rewrite::EnterAsCopy {
+                    of: &Filter::Types(Types::CREATURE),
+                    zone: Zone::Battlefield,
+                    tapped: false,
+                    except: None,
+                    when_you_do: Some(AbilityIx::new(1)),
+                    duration: Duration::Indefinite,
+                    type_counters: &[],
+                })),
+                Ability::triggered(&Trigger::REFLEXIVE).effect(&gain_life(you(), 1)),
+            ],
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static DOUBLER: CardDef = CardDef {
+        name: "Test Doubler",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::ARTIFACT,
+            has_mana_cost: true,
+            abilities: &[Ability::rule_change(&RuleChange {
+                players: Players::You,
+                what: Governed::TriggersAgain {
+                    sources: TriggerSources::Permanents(Filter::Whose(&Players::You)),
+                    cause: TriggerCause::PermanentEntering(&Filter::Types(Types::CREATURE)),
+                    spells: false,
+                    another: false,
+                },
+                when: When::AsUsual,
+            })],
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static LOCAL_CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &COPIER, &DOUBLER]);
+    const LOCAL_DECK: &Decklist = &[
+        (10, "Test Land"),
+        (10, "Test Bear"),
+        (10, "Test Copier"),
+        (10, "Test Doubler"),
+    ];
+    let mut g = Game::with(&LOCAL_CARDS, LOCAL_DECK, Profile::EXACT);
+    g.give(g.me, LAND.name, Zone::Hand);
+    g.give(g.me, DOUBLER.name, Zone::Battlefield);
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    let copier = g.give(g.me, COPIER.name, Zone::Hand);
+    g.pick(super::cast::cast(copier));
+    while g.current().kind == DecisionKind::Priority && !g.s.stack().is_empty() {
+        g.choose(crate::facade::Choice(0));
+    }
+    assert_eq!(g.current().kind, DecisionKind::ChooseUpTo);
+    g.pick(Opt::Object(bear));
+    while !g.s.stack().is_empty() {
+        g.pass_both();
+    }
+    assert!(g.s.player(g.me).life() >= 21);
+}

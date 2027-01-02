@@ -470,3 +470,37 @@ fn a_land_survives_one_destruction_for_each_effect() {
     cast_at(&mut g, RAZE.name, Some(land));
     assert_eq!(g.s.object(land).zone(), Zone::Graveyard);
 }
+
+/// Recording damage dealt by an artifact while a static ability reads whether a creature was dealt
+/// damage this turn refreshes layers before the damage-total filter inspects the source.
+#[test]
+fn damage_total_reads_source_after_static_ability_reads_damage_counts() {
+    use vellum_card::{Condition, LayerSpec, Modification};
+    static BRUISER: CardDef = vellum_card::definition::card(
+        "Test Bruiser",
+        &[Face {
+            abilities: &[Ability::static_ability(&LayerSpec {
+                affected: Objects::This,
+                condition: Some(Condition::DealtDamageThisTurn(Players::EachOpponent)),
+                modifications: &[Modification::ModifyPt(1, 1)],
+            })],
+            ..creature("Test Bruiser", 2, 4, &[])
+        }],
+    );
+    static CARDS_LOCAL: CardTable = CardTable::new(&[&LAND, &GOLEM, &ABSORB, &BRUISER]);
+    const DECK_LOCAL: &Decklist = &[
+        (10, "Test Land"),
+        (10, "Test Golem"),
+        (10, "Test Absorb"),
+        (10, "Test Bruiser"),
+    ];
+    let mut g = Game::with(&CARDS_LOCAL, DECK_LOCAL, Profile::EXACT);
+    let golem = on_battlefield(&mut g, false, GOLEM.name);
+    let bruiser = on_battlefield(&mut g, true, BRUISER.name);
+    g.give(g.me, LAND.name, Zone::Hand);
+    let them = Recipient::Player(g.them);
+    deal(&mut g, golem, them, 2);
+    assert_eq!(g.s.player(g.them).life(), 18);
+    assert_eq!(g.s.derived(bruiser).power, 3);
+    assert_eq!(g.s.derived(bruiser).toughness, 5);
+}

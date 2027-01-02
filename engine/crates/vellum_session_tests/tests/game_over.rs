@@ -166,6 +166,64 @@ fn zero_life_names_the_damage_source() {
     );
 }
 
+#[test]
+fn combat_damage_to_zero_builds_the_final_view() {
+    static COMBAT_TO_ZERO: Scenario = Scenario::new("combat damage takes the last 2 life")
+        .at(1, P0, TurnStep::BeginningOfCombat)
+        .life(P1, 2)
+        .permanents(P0, &[Permanent::new(names::GRIZZLY_BEARS)]);
+    let (t, mut s) =
+        vellum_scenario::position(&CARDS, &COMBAT_TO_ZERO).unwrap_or_else(|e| panic!("{e}"));
+    let mut x = Scratch::recording();
+    let outcome = loop {
+        let d = match next(&mut s, &t, &mut x, &mut Replay) {
+            Step::Decide(d) => d,
+            Step::Over(o) => break o,
+        };
+        let c = (0..d.len() as u16)
+            .map(Choice)
+            .find(|&c| {
+                d.kind == vellum_engine::DecisionKind::Attacker
+                    && d.candidates.option(c) != Some(Opt::Done)
+            })
+            .or_else(|| {
+                (0..d.len() as u16)
+                    .map(Choice)
+                    .find(|&c| d.candidates.option(c) == Some(Opt::Pass))
+            })
+            .unwrap_or(Choice(0));
+        apply(&mut s, &t, &mut x, &mut Replay, c);
+    };
+    assert_eq!(outcome, Outcome::Win(P0));
+    let events = x.events.events();
+    let cause = events.iter().find_map(|e| match *e {
+        Event::Lose { player, cause } if player == P1 => Some(cause),
+        _ => None,
+    });
+    let hurt_by = events.iter().rev().find_map(|e| match *e {
+        Event::Damage {
+            source,
+            to: Recipient::Player(p),
+            ..
+        } if p == P1 => Some(source),
+        _ => None,
+    });
+    // Building the finished game's view refreshes layers after lethal combat damage rather than
+    // panicking on stale layers.
+    let view = player_view(
+        &t,
+        Observation::new(&s, P0),
+        Moment::Over {
+            outcome,
+            cause,
+            hurt_by,
+        },
+        StopsSetting::SMART,
+        &[],
+    );
+    assert!(matches!(view.status, Status::Over { .. }));
+}
+
 mod best_of_three {
     use super::*;
     use vellum_engine::Outcome::{Draw, Win};
