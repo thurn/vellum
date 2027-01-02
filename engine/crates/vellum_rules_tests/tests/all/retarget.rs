@@ -462,11 +462,12 @@ fn choose_new_targets_can_keep_an_illegal_target_and_change_another() {
     g.pass_both();
     assert_eq!(zone(&g, first), Zone::Graveyard);
     g.pass_both();
-    // The first target, now illegal, is offered to be kept as the first option.
+    // The first target, now illegal after leaving the battlefield, is offered to be kept as
+    // the first option (`Opt::Done` so a non-current object ref cannot collide with its slot).
     let d = g.current();
     assert_eq!(d.prompt.purpose, Purpose::Retarget);
     assert_eq!(d.prompt.part, Part::Pick);
-    assert_eq!(index_of(&d, Opt::Object(first)), Some(Choice(0)));
+    assert_eq!(index_of(&d, Opt::Done), Some(Choice(0)));
     g.choose(Choice(0));
     let d = g.current();
     assert_eq!(index_of(&d, Opt::Object(second)), Some(Choice(0)));
