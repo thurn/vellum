@@ -128,3 +128,94 @@ fn a_listener_that_died_hears_each_token_of_the_stack() {
         assert_eq!(s.player(Seat::P1).life(), 23, "{}", token.name);
     }
 }
+
+/// "When this creature enters, choose one — • This creature gets +1/+1 until end of turn.
+/// • You gain 1 life."
+static MODAL_TOKEN: CardDef = creature_card!(
+    "Test Modal Token",
+    &[Ability::triggered(&Trigger::ENTERS).choosing(&vellum_card::Modal::choose_one(&[
+        vellum_card::Mode::new(
+            &Effect::Modify {
+                objects: Objects::This,
+                modifications: &[Modification::ModifyPt(1, 1)],
+                duration: vellum_card::Duration::EndOfTurn,
+            },
+            &[],
+        ),
+        vellum_card::Mode::new(&gain_life(you(), 1), &[]),
+    ]))]
+);
+/// "When this creature enters, you may gain 1 life."
+static ASKING_TOKEN: CardDef = creature_card!(
+    "Test Asking Token",
+    &[Ability::triggered(&Trigger::ENTERS).effect(&Effect::May {
+        player: you(),
+        effect: &gain_life(you(), 1),
+    })]
+);
+/// A plain 1/1 creature placed after a token stack on the battlefield.
+static LATER_CREATURE: CardDef =
+    creature_card!("Test Later Creature", &[]).creating(&[&MODAL_TOKEN, &ASKING_TOKEN]);
+
+static SPLIT_ORDER_CARDS: CardTable =
+    CardTable::new(&[&LAND, &MODAL_TOKEN, &ASKING_TOKEN, &LATER_CREATURE]);
+
+#[test]
+fn modal_triggered_ability_splits_one_token_per_copy() {
+    let deck: &Decklist = &[(56, "Test Land"), (4, LATER_CREATURE.name)];
+    let (t, mut s) = large_game_of(&SPLIT_ORDER_CARDS, deck);
+    create_tokens_via_rules(&t, &mut s, Seat::P0, &MODAL_TOKEN, 3);
+    // Choose mode 0 (+1/+1) for the first trigger and mode 1 (gain 1 life) for the other two.
+    let mut modes = [0usize, 1, 1].into_iter();
+    let mut x = Scratch::new();
+    while !s.stack().is_empty() || !s.triggers().is_empty() {
+        match next(&mut s, &t, &mut x, &mut Replay) {
+            Step::Decide(d) => {
+                let choice = if d.kind == DecisionKind::Mode {
+                    let pick = modes.next().expect("three mode choices");
+                    options(&d)
+                        .position(|opt| opt == Opt::numbered(pick as u16))
+                        .expect("mode option")
+                } else {
+                    0
+                };
+                apply(&mut s, &t, &mut x, &mut Replay, Choice(choice as u16));
+            }
+            Step::Over(o) => panic!("unexpected end of the game: {o:?}"),
+        }
+    }
+    let _ = decide(&t, &mut s);
+    let mut powers: Vec<i64> = s
+        .battlefield()
+        .iter()
+        .filter(|&&sl| s.definition_name(&t, sl) == MODAL_TOKEN.name)
+        .flat_map(|&sl| std::iter::repeat_n(i64::from(s.power(&t, sl)), s.multiplicity(sl) as usize))
+        .collect();
+    powers.sort();
+    assert_eq!(powers, vec![1, 1, 2]);
+    assert_eq!(s.player(Seat::P0).life(), 22);
+}
+
+#[test]
+fn part_one_token_keeps_battlefield_order_before_later_creatures() {
+    let deck: &Decklist = &[(56, "Test Land"), (4, LATER_CREATURE.name)];
+    let (t, mut s) = large_game_of(&SPLIT_ORDER_CARDS, deck);
+    create_tokens_via_rules(&t, &mut s, Seat::P0, &ASKING_TOKEN, 2);
+    let later = put_card(&t, &mut s, Seat::P0, &LATER_CREATURE, Zone::Battlefield);
+    // Resolve the first trigger so `part_one_token` splits one token off the stack.
+    let mut x = Scratch::new();
+    loop {
+        match next(&mut s, &t, &mut x, &mut Replay) {
+            Step::Decide(d) => {
+                if d.kind == DecisionKind::YesNo {
+                    let no = options(&d).position(|opt| opt == Opt::No).expect("No option");
+                    apply(&mut s, &t, &mut x, &mut Replay, Choice(no as u16));
+                    break;
+                }
+                apply(&mut s, &t, &mut x, &mut Replay, Choice(0));
+            }
+            Step::Over(o) => panic!("unexpected end of the game: {o:?}"),
+        }
+    }
+    assert_eq!(s.battlefield().last().copied(), Some(later));
+}

@@ -17246,6 +17246,7 @@ was not found and fixed in the same session. Newest first.
   `State::count_by` when `s.note_visited` records a new visit for the stack.
   Guard: paired games (`just card pairs`) and removing Storybook Ride from
   `data/token-stack-differences.txt`.
+
 - **`DistributeMovedCounters` stopped asking about remaining tokens in a stack
   when the player gave 0 counters to earlier ones** (CR 608.2d). With Forgotten
   Ancient holding one +1/+1 counter and three Grizzly Bears tokens sharing one
@@ -17285,3 +17286,26 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_cards/tests/stacked_payers.rs`, paired games
   (`just card pairs`), and removing Tayam, Luminous Enigma from
   `data/token-stack-differences.txt`.
+- **Modal triggered abilities on stacked tokens did not split off one token**
+  (CR 603.2c). With three Djinn of the Fountain tokens in one stack, its modal
+  triggered ability stores its behavior in `modal.modes` and leaves
+  `ability.body()` as an empty `Effect::Sequence(&[])`. `ignores_its_source` in
+  `stack/batch/members.rs` only checked `ability.body()`, so it returned `true`
+  and `part_one_token` applied the chosen mode to the whole stack instead of
+  one token. `ignores_its_source` now checks `modal.shared` and every mode's
+  effect when `ability.modes()` is `Some`. Guard: `modal_triggered_ability_splits_one_token_per_copy` in
+  `batched_triggers/own_entries.rs`, paired games (`just card pairs`), and
+  removing Djinn of the Fountain from `data/token-stack-differences.txt`.
+
+- **Splitting a token in `part_one_token` moved it to the end of the
+  battlefield**. With three Anointer of Valor tokens in one stack beside
+  Wetland Sambar, `split_off` in `stack/batch/members.rs` called
+  `State::split_token_stack` instead of `State::split_token_first`, appending
+  the split-off token after Wetland Sambar. When the creatures later attacked
+  together, the attack triggers were ordered differently than when the tokens
+  started in separate slots, so the player's `YesNo` answers targeted different
+  creatures. `split_off` now calls `State::split_token_first` so the split-off
+  token stays immediately before the rest of its stack. Guard:
+  `part_one_token_keeps_battlefield_order_before_later_creatures` in
+  `batched_triggers/own_entries.rs`, paired games (`just card pairs`), and
+  removing Anointer of Valor from `data/token-stack-differences.txt`.

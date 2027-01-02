@@ -242,7 +242,7 @@ fn split_off<L: Layout>(
     if !L::Slot::pool().any(|slot| s.object(slot).zone() == Zone::Nowhere) {
         crate::zones::tokens::reclaim_token_slots(s, t, sink, Bitboard::single(stack.slot))?;
     }
-    let one = s.split_token_stack(sink, stack.slot, 1)?;
+    let one = s.split_token_first(sink, stack.slot, 1)?;
     Ok(s.object_ref(one))
 }
 

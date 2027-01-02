@@ -16,8 +16,6 @@ cards_2016/kld/fumigate
 # Alike abilities of stacked tokens that each ask for an answer or act on their own source act on one token more than once, and on another not at all.
 cards_2002/ons/risky_move
 cards_2005/sok/measure_of_wickedness
-cards_2020_h2/cmr/anointer_of_valor
-cards_2022_h2/dmu/djinn_of_the_fountain
 
 # Mana abilities that remove a charge counter from a stacked token differ in affordability or auto-payment.
 
