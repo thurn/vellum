@@ -29352,5 +29352,32 @@
       "\"For each generic mana in this spell's total cost, you may tap an ",
       "untapped creature you control rather than pay that mana.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Vesuvan Shapeshifter",
+    "scenario": [
+      "Clone copying a Vesuvan Shapeshifter then Serra Angel stays a Vesuvan ",
+      "Shapeshifter when turned face down"
+    ],
+    "reason": [
+      "Card.getAllPossibleAbilities reads the card's printed original state ",
+      "(getOriginalState(CardStateName.Original)) instead of its copied ",
+      "face-up state when offering turn-face-up abilities on a face-down ",
+      "permanent, so Forge offers no morph action to turn a face-down Clone ",
+      "copying Vesuvan Shapeshifter face up. XMage agrees with Vellum."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/card/Card.java#Card",
+      ".getAllPossibleAbilities"
+    ],
+    "cr": [
+      "CR 702.37e (https://yawgatog.com/resources/magic-rules/#R70237e): ",
+      "\"Any time you have priority, you may turn a face-down permanent you ",
+      "control with a morph ability face up. This is a special action; it ",
+      "doesn't use the stack (see rule 116). To do this, show all players ",
+      "what the permanent's morph cost would be if it were face up, pay that ",
+      "cost, then turn the permanent face up.\""
+    ]
   }
 ]
