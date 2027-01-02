@@ -29071,10 +29071,10 @@
     "scenario": "Generated 2134072718536488",
     "reason": [
       "Armor Wars chapter I lets you draw a card for each artifact you ",
-      "control and, if you do, each opponent draws a card. Forge encodes ",
-      "that with UnlessCost Draw<X/You> and UnlessSwitched True, so when ",
-      "the controller has zero artifacts Forge still makes each opponent ",
-      "draw a card. XMage and Vellum draw nothing."
+      "control and, if you do, each opponent draws a card. Forge encodes that ",
+      "with UnlessCost Draw<X/You> and UnlessSwitched True, so when the ",
+      "controller has zero artifacts Forge still makes each opponent draw a ",
+      "card. XMage and Vellum draw nothing."
     ],
     "code": "forge-gui/res/cardsfolder/a/armor_wars.txt#DBDraw",
     "cr": [
@@ -29088,8 +29088,8 @@
     "card": "Generated",
     "scenario": "Pair 2134072718540073",
     "reason": [
-      "White Sun's Twilight destroys all other creatures when X is 5 or ",
-      "more, but XMage passes source.getSourceId() instead of ",
+      "White Sun's Twilight destroys all other creatures when X is 5 or more, ",
+      "but XMage passes source.getSourceId() instead of ",
       "source.getControllerId() to Battlefield.getActivePermanents, so ",
       "range-of-influence checks find no players and no creatures are ",
       "destroyed. Forge agrees with Vellum."
