@@ -151,8 +151,7 @@ impl Linear {
                 EventKind::PutIntoGraveyard,
             ]),
             Linear::CreateTokens => kinds(&[
-                // A stack that enters says how many tokens it holds. "One or more" and targeted
-                // enters triggers are checked in `hears_entries_together` below.
+                // A stack that enters says how many tokens it holds. "One or more" is asked about below.
                 EventKind::Enters,
                 EventKind::Damage,
                 EventKind::Draw,

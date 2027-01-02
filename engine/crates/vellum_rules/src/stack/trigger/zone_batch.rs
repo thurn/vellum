@@ -252,30 +252,14 @@ pub(crate) fn names_the_batch(ability: &Ability) -> bool {
 
 /// Whether an ability that may trigger says "one or more permanents enter", so that permanents
 /// that enter together are another event than permanents that enter in turn.
-/// Whether any permanent listens for "one or more permanents enter", or has a targeted enters
-/// trigger that may resolve between copies (so creating tokens in one batch would let players
-/// target before earlier triggers tap or remove permanents).
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads the printed ability referenced by the trigger"
-)]
 pub(crate) fn hears_entries_together<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
 ) -> Result<bool, Full> {
     let mut hears = false;
     if t.listens_anywhere().hears(EventKind::Enters) {
-        visit_kind(s, t, EventKind::Enters, &mut |_, trigger, of, _| {
-            let targeted = match of.ability.face_ability() {
-                Some(vellum_card::FaceAbility::Own(index)) => t
-                    .def(of.card)
-                    .face(of.face)
-                    .abilities
-                    .get(index.index())
-                    .is_some_and(|ability| !ability.targets().is_empty()),
-                _ => false,
-            };
-            hears |= trigger.is_batched_entry() || targeted;
+        visit_kind(s, t, EventKind::Enters, &mut |_, trigger, _, _| {
+            hears |= trigger.is_batched_entry();
             Ok(())
         })?;
     }

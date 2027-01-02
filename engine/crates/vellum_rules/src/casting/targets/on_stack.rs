@@ -12,7 +12,6 @@ use crate::layout::Layout;
 use crate::state::{ObjectRef, StackEntry, StackItem, State, Zone};
 use crate::table::GameTable;
 use vellum_card::{Colors, Types};
-use vellum_kernel::stacks::TriggerBatch as _;
 
 /// What a spec that targets abilities of `kinds` chooses from, for `itself`: out of line, so
 /// that a game without such a spec runs the object and player paths as before.
@@ -191,22 +190,6 @@ pub(super) fn aimed_abilities<L: Layout>(
         }
     }
     places
-}
-
-/// How many spells or abilities `abilities` names, counting every copy of a batched entry.
-#[inline]
-pub(super) fn count_abilities<L: Layout>(s: &State<L>, mut abilities: u64) -> u64 {
-    if !L::Batch::SUPPORTED {
-        return u64::from(abilities.count_ones());
-    }
-    let mut total = 0u64;
-    let stack = s.stack();
-    while abilities != 0 {
-        let place = abilities.trailing_zeros() as usize;
-        abilities &= abilities - 1;
-        total = total.saturating_add(stack[place].batch.count());
-    }
-    total
 }
 
 /// The spells that have entries in the stack list, as objects.

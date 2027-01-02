@@ -17,20 +17,17 @@
 //! An ability whose source could pay for it is never picked, since the automatic payment may tap
 //! a different one of the alike tokens.
 
-mod look;
-
-use look::{damages, differ, options, sight, undamaged};
 use std::fmt::Write as _;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use vellum_engine::card::{AbilityKind, CostPart, FaceIx, Supertypes, Types};
+use vellum_engine::card::{AbilityKind, CostPart, FaceIx, ObjectAbility, Supertypes, Types};
 use vellum_engine::event::Sink;
 use vellum_engine::stacks::TriggerBatch as _;
-use vellum_engine::state::{Flag, Pending};
+use vellum_engine::state::Flag;
 use vellum_engine::zone::Place;
 use vellum_engine::{
     CardTable, Choice, Decision, DecisionKind, GameTable, Large, LargeSlot, Opt, Outcome, Profile,
-    Seat, SlotId as _, StallReason, State, Step, Zone,
+    Seat, SlotId as _, StallReason, State, Step, Zone, ZoneKey,
 };
 
 use super::answer::asked_position;
@@ -249,6 +246,207 @@ fn crowded(
     Some(s)
 }
 
+/// What a player sees of the object in `slot`.
+fn look(runner: &Runner<Large>, slot: LargeSlot) -> String {
+    let s = &runner.s;
+    let object = s.object(slot);
+    if object.zone() != Zone::Battlefield {
+        return format!("{} in {:?}", runner.name(slot), object.zone());
+    }
+    let mut state = runner.permanent_state(slot);
+    if let Some(host) = &mut state.attached_to {
+        host.index = 0;
+    }
+    let mut counters: Vec<_> = s.counters(slot).iter().map(|c| format!("{c:?}")).collect();
+    counters.sort_unstable();
+    let mut look = format!("{} of {:?}", runner.name(slot), s.controller(slot));
+    if object.flags().has(Flag::Tapped) {
+        look.push_str(", tapped");
+    }
+    if object.is_attacking() {
+        look.push_str(", attacking");
+    }
+    if let Some((power, toughness)) = state.pt {
+        let _ = write!(look, ", {power}/{toughness}");
+    }
+    if state.damage > 0 {
+        let _ = write!(look, ", damage {}", state.damage);
+    }
+    if !counters.is_empty() {
+        let _ = write!(look, ", {}", counters.join(" "));
+    }
+    if !state.keywords.is_empty() {
+        let _ = write!(look, ", {:?}", state.keywords);
+    }
+    if let Some(host) = state.attached_to {
+        let _ = write!(look, ", on {:?}", host.name);
+    }
+    format!("<{look}>")
+}
+
+/// The option or object at `choice`, with what each object in it looks like for its slot.
+fn read(runner: &Runner<Large>, d: &Decision<Large>, choice: Choice) -> String {
+    let Some(option) = d.candidates.option(choice) else {
+        return match d.candidates.object(choice) {
+            Some(slot) => look(runner, slot),
+            None => format!("{choice:?}"),
+        };
+    };
+    match option {
+        // A waiting trigger is named by its ability and, where its source is still on the
+        // battlefield, what that source looks like. Its index says only how many wait.
+        Opt::Trigger(i) => match runner.s.triggers().get(Into::<usize>::into(i)) {
+            Some(trigger) => {
+                let name = runner.t.def(trigger.of.card).face_name(trigger.of.face);
+                match trigger.of.source {
+                    Some(source) if runner.s.permanent(source).is_some() => format!(
+                        "trigger {:?} of {name} from {}",
+                        trigger.of.ability,
+                        look(runner, source.slot)
+                    ),
+                    _ => format!("trigger {:?} of {name}", trigger.of.ability),
+                }
+            }
+            None => format!("{option:?}"),
+        },
+        // An ability on the stack is named likewise: a batch is one entry where alike
+        // abilities are several.
+        Opt::Ability(i) => match runner.s.stack().get(Into::<usize>::into(i)) {
+            Some(entry) => format!(
+                "{:?}'s ability {:?} of {} on the stack",
+                entry.controller(),
+                entry.ability_in(&runner.t),
+                runner.t.def(entry.card()).face_name(entry.face())
+            ),
+            None => format!("{option:?}"),
+        },
+        // Each of several alike lenders gives the same ability under a number of its own.
+        Opt::Activate {
+            slot,
+            ability: ability @ ObjectAbility::Lent(..),
+        } => {
+            let lent = runner
+                .s
+                .abilities(&runner.t, slot)
+                .find(|(of, _)| *of == ability)
+                .map(|(_, ability)| format!("{ability:?}"));
+            format!(
+                "activate on {} the lent ability {}",
+                look(runner, slot),
+                lent.unwrap_or_default()
+            )
+        }
+        _ => {
+            let text = format!("{option:?}");
+            let mut out = String::new();
+            let mut rest = text.as_str();
+            while let Some((before, after)) = rest.split_once("Slot(") {
+                let Some((index, after)) = after.split_once(')') else {
+                    break;
+                };
+                out.push_str(before);
+                match index.parse() {
+                    Ok(index) => out.push_str(&look(runner, LargeSlot::from_index(index))),
+                    Err(_) => out.push_str(index),
+                }
+                rest = after;
+            }
+            out.push_str(rest);
+            out
+        }
+    }
+}
+
+/// [`read`]s each option of `d`. A resolution that stops at a question leaves the state as it was
+/// before it began, so the options are read in the position the question is asked in: a token that
+/// left its stack for an earlier answer is an object only there.
+fn options(runner: &mut Runner<Large>, d: &Decision<Large>) -> Vec<String> {
+    let committed =
+        asked_position(&runner.t, &runner.s).map(|shown| std::mem::replace(&mut runner.s, *shown));
+    let options = (0..d.len())
+        .map(|i| read(runner, d, Choice::at(i)))
+        .collect();
+    if let Some(committed) = committed {
+        runner.s = committed;
+    }
+    options
+}
+
+/// The permanents and the numbers that the games must agree on, in an order that says nothing
+/// of slots. A token stack counts as that many permanents.
+fn sight(runner: &Runner<Large>) -> Vec<String> {
+    let s = &runner.s;
+    let mut facts = Vec::new();
+    for &slot in s.battlefield() {
+        let fact = look(runner, slot);
+        for _ in 0..s.multiplicity(slot) {
+            facts.push(fact.clone());
+        }
+    }
+    for player in s.seated().in_seat_order() {
+        facts.push(format!("{player:?} life {:?}", s.player(player).life()));
+        for zone in [Zone::Library, Zone::Hand, Zone::Graveyard, Zone::Exile] {
+            let cards = s.zone(ZoneKey::Of(player, zone)).count();
+            facts.push(format!("{player:?} {zone:?} holds {cards}"));
+        }
+    }
+    facts.sort_unstable();
+    facts
+}
+
+/// `facts` without the damage on each permanent. Over a whole game, combat damage that no one
+/// is asked to divide, or that is divided one creature at a time, follows the order of the
+/// slots, which the two games number differently. So a difference in damage alone ends the
+/// games there as a random pick does.
+fn undamaged(facts: &[String]) -> Vec<String> {
+    let mut facts: Vec<String> = facts
+        .iter()
+        .map(|fact| match fact.split_once(", damage ") {
+            Some((before, after)) => {
+                let end = after.find([',', '>']).unwrap_or(after.len());
+                format!("{before}{}", &after[end..])
+            }
+            None => fact.clone(),
+        })
+        .collect();
+    facts.sort_unstable();
+    facts
+}
+
+/// The entries of `list` that `other` lacks, each as often as it is extra.
+/// The amounts of damage marked on the permanents of `facts`, least first. Where no player is
+/// asked, which of two alike blockers an attacker damages goes by slot (see CR 510.1c), so games
+/// that agree on the amounts and on all else are alike after a block.
+fn damages(facts: &[String]) -> Vec<&str> {
+    let mut amounts: Vec<&str> = (facts.iter())
+        .filter_map(|fact| fact.split_once(", damage "))
+        .map(|(_, rest)| rest.split([',', '>']).next().unwrap_or(rest))
+        .collect();
+    amounts.sort_unstable();
+    amounts
+}
+
+fn extra(list: &[String], other: &[String]) -> String {
+    let mut unmatched = other.to_vec();
+    let mut extra = list.to_vec();
+    extra.retain(|entry| match unmatched.iter().position(|u| u == entry) {
+        Some(i) => {
+            unmatched.swap_remove(i);
+            false
+        }
+        None => true,
+    });
+    extra.join("; ")
+}
+
+fn differ(kind: &str, stacked: &[String], apart: &[String]) -> String {
+    format!(
+        "{kind} differ. Only with a shared slot: [{}]. Only with a slot each: [{}]",
+        extra(stacked, apart),
+        extra(apart, stacked)
+    )
+}
+
 /// The instances of spells and abilities on the stack and of triggers waiting to go on it.
 fn waiting(runner: &Runner<Large>) -> u64 {
     let stack = runner.s.stack().iter().map(|entry| entry.batch.count());
@@ -314,20 +512,16 @@ impl Game {
 
     /// Answers this game's question `mine`, if it is not what the other game asks and every
     /// answer to it reads the same.
-    fn takes_alike(&mut self, other: &Step<Large>, mine: &Step<Large>, ahead: bool) -> bool {
+    fn takes_alike(&mut self, other: &Step<Large>, mine: &Step<Large>) -> bool {
         let Step::Decide(d) = mine else {
             return false;
         };
         let same = matches!(other, Step::Decide(o) if (o.kind, o.player) == (d.kind, d.player));
-        if same && !ahead {
-            return false;
-        }
-        if d.kind == DecisionKind::Priority {
+        if same || d.kind == DecisionKind::Priority {
             return false;
         }
         let options = options(&mut self.0, d);
-        let alike =
-            (!same || options.len() > 1) && options.iter().all(|o| Some(o) == options.first());
+        let alike = options.iter().all(|o| Some(o) == options.first());
         if alike {
             // When `State::share_triggers` parts a token off the stack in the other game, it
             // gives that token the copy nearest the top of the stack. Pick the alike candidate
@@ -491,20 +685,8 @@ fn both_ask(
             .map_err(|e| format!("error with a slot each: {e}"))?;
         // A choice among permanents that read the same, such as which of three to tap, is
         // asked only where they are apart. A stack leaves one answer, which is given
-        // silently, so it is given here too. The same holds when a shared slot auto-answered an
-        // earlier target spec and moved on to the next.
-        let ahead = match (a.0.s.pending(), b.0.s.pending()) {
-            (Pending::Casting(ca), Pending::Casting(cb)) => {
-                ca.spec.index() > cb.spec.index() || ca.step != cb.step
-            }
-            _ => matches!(
-                (&x, &y),
-                (Step::Decide(dx), Step::Decide(dy))
-                    if dx.kind == DecisionKind::ChooseObject
-                        && dy.kind == DecisionKind::ChooseObject
-            ),
-        };
-        if passed <= CATCH_UP && b.takes_alike(&x, &y, ahead) {
+        // silently, so it is given here too.
+        if passed <= CATCH_UP && b.takes_alike(&x, &y) {
             passed += 1;
             continue;
         }

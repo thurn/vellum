@@ -61,7 +61,7 @@ pub(in crate::casting) fn enough_candidates<L: Layout>(
         let set = candidates_through(s, t, spec, you, itself, x, source, words());
         return set.count(s) >= spec.required_at(x);
     }
-    let found = u64::from(players.count()) + super::on_stack::count_abilities(s, abilities);
+    let found = players.count() + abilities.count_ones();
     let Some(need) = usize::try_from(spec.required_at(x))
         .unwrap_or(usize::MAX)
         .checked_sub(usize::try_from(found).expect("at most the players and stack abilities"))

@@ -41,35 +41,6 @@ was not found and fixed in the same session. Newest first.
   paired-game checks for Hallowed Burial and Terminus (removed from
   `data/token-stack-differences.txt`).
 
-- **Visiting a stack of alike Attraction tokens counted it as one Attraction
-  visited** (CR 701.52a). When a roll visited a stack holding several copies of
-  an Attraction token, `zones::attractions::visit` called `State::count` instead
-  of `State::count_by` with the stack's multiplicity, so tallies such as
-  `Black Hole`'s `AttractionsVisited` undercounted. It now adds
-  `s.multiplicity(object.slot)` when recording a newly visited stack. Guard:
-  paired-game check for Black Hole (removed from
-  `data/token-stack-differences.txt`).
-
-- **Targeting spells and abilities on the stack counted a batched entry as one
-  target** (CR 115.1, CR 601.2c). `TargetSet::count` and `enough_candidates`
-  used `abilities.count_ones()`, so a spell such as `Katara's Reversal`
-  ("Counter up to four target spells and/or abilities") offered at most two
-  targets when one spell and a batch of three alike triggers were on the stack,
-  even though `peel_stack_entry` separates each copy when chosen. Both now call
-  `on_stack::count_abilities`, which sums `entry.batch.count()` when
-  `L::Batch::SUPPORTED`. Guard: paired-game check for Katara's Reversal (removed
-  from `data/token-stack-differences.txt`).
-
-- **Creating tokens in a batch did not stop for targeted enters triggers** (CR
-  603.2c). `Linear::CreateTokens::safe_beside` allowed batching while
-  `EventKind::Enters` listeners were present, and `hears_entries_together` only
-  checked `is_batched_entry()`. A card such as `Lossarnach Captain` could batch
-  its upkeep token creations and queue all enters triggers before earlier
-  triggers resolved and tapped a creature. `hears_entries_together` now also
-  returns true when an `Enters` listener has targets, leaving non-targeted
-  listeners such as Soul Warden batched. Guard: paired-game check for Lossarnach
-  Captain and the `million_tokens` tests.
-
 - **Paying a cost or making mana with one of several alike tokens picked a
   different twin or offered a different choice depending on whether the tokens
   shared a slot** (CR 601.2g, CR 602.2a). Four bugs caused stacked tokens to
@@ -17087,7 +17058,6 @@ was not found and fixed in the same session. Newest first.
   `modal.choose.unchosen` trigger on the stack. Guard: paired games
   (`just card pairs`) and the removal of those cards from
   `data/token-stack-differences.txt`.
-
 - **A total-power "other" cost counted a stacked token toward its own saddle
   cost** (CR 702.171a). With three 1/1 Brightfield Glider tokens (Saddle 3) or
   two 2/2 Seraphic Steed tokens (Saddle 4) in one stack, the engine offered to
@@ -17100,7 +17070,6 @@ was not found and fixed in the same session. Newest first.
   `stacked_mounts_do_not_count_themselves_toward_saddle_with_crew_rules` in
   `saddle.rs`, paired games (`just card pairs`), and removing both cards from
   `data/token-stack-differences.txt`.
-
 - **Tokens whose self-only static ability granted an anthem stacked into one
   slot** (CR 711.2a, CR 722.2a). Levelers and Spacecraft such as Coralhelm
   Commander, Kabira Vindicator, Lumen-Class Frigate, and Class-4 Tactical Cube
@@ -17123,7 +17092,6 @@ was not found and fixed in the same session. Newest first.
   permanent. It now reads `State::counters_of`. Guard:
   `each_creature_counts_its_own_counters_in_a_stack` in `counter_each.rs`, and
   Clamavus's paired games.
-
 - **Token stacks that left the battlefield together were counted as one object**
   (CR 111.1, CR 608.2h). Hellfire, Reign of Terror, Mogg Infestation, Join the
   Collective and Seeds of Innocence counted fewer deaths or destructions when
@@ -17142,7 +17110,6 @@ was not found and fixed in the same session. Newest first.
   `for_each_object_repeats_for_each_token_of_a_destroyed_stack` in
   `stack_departures.rs`, plus paired games (`just card pairs`) and the removal
   of the eight agreeing cards from `data/token-stack-differences.txt`.
-
 - **A batched triggered ability skipped its intervening "if" check on later
   copies** (CR 603.4). With three Spirit Mirror, Demonic Rising or Ophiomancer
   tokens in one stack, all three resolved as one batch and created three tokens

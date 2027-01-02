@@ -195,9 +195,7 @@ pub fn visit<L: Layout>(
     {
         for &object in &visited {
             if s.note_visited(player, object)? {
-                let count =
-                    L::Count::try_from_u64(s.multiplicity(object.slot)).ok_or(Full::here())?;
-                s.count_by(t, Count::AttractionsVisited, player, count)?;
+                s.count(t, Count::AttractionsVisited, player)?;
             }
         }
         // A static ability may read the count.
