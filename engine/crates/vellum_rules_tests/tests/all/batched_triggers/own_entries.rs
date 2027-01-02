@@ -159,8 +159,55 @@ static ASKING_TOKEN: CardDef = creature_card!(
 static LATER_CREATURE: CardDef =
     creature_card!("Test Later Creature", &[]).creating(&[&MODAL_TOKEN, &ASKING_TOKEN]);
 
-static SPLIT_ORDER_CARDS: CardTable =
-    CardTable::new(&[&LAND, &MODAL_TOKEN, &ASKING_TOKEN, &LATER_CREATURE]);
+/// "When this enchantment enters, target opponent gains control of this enchantment."
+/// Models a targeted self-control-change trigger that `put_on_stack` peels one copy at a time.
+static TARGETED_GIVE_TOKEN: CardDef = ench_card!(
+    "Test Targeted Give Token",
+    &[Ability::triggered(&Trigger::ENTERS)
+        .target(&TargetSpec::opponent())
+        .effect(&Effect::Modify {
+            objects: Objects::This,
+            modifications: &[Modification::ControlBy(
+                &vellum_card::effect::build::target_player(),
+            )],
+            duration: Duration::Indefinite,
+        })]
+);
+
+/// "When this enchantment enters, an opponent gains control of this enchantment.
+/// When you gain control of this enchantment from another player, you may gain 1 life."
+static LISTENED_GIVE_TOKEN: CardDef = ench_card!(
+    "Test Listened Give Token",
+    &[
+        Ability::triggered(&Trigger::ENTERS).effect(&Effect::Modify {
+            objects: Objects::This,
+            modifications: &[Modification::ControlBy(&Players::EachOpponent)],
+            duration: Duration::Indefinite,
+        }),
+        Ability::triggered(&Trigger::control_changes(
+            vellum_card::Subject::This,
+            Players::You,
+            Players::EachOpponent,
+        ))
+        .effect(&Effect::May {
+            player: you(),
+            effect: &gain_life(you(), 1),
+        }),
+    ]
+);
+
+static GIVE_CREATOR: CardDef = creature_card!("Test Give Creator", &[])
+    .creating(&[&TARGETED_GIVE_TOKEN, &LISTENED_GIVE_TOKEN]);
+
+static SPLIT_ORDER_CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &MODAL_TOKEN,
+    &ASKING_TOKEN,
+    &LATER_CREATURE,
+    &TARGETED_GIVE_TOKEN,
+    &LISTENED_GIVE_TOKEN,
+    &GIVE_CREATOR,
+]);
 
 #[test]
 fn modal_triggered_ability_splits_one_token_per_copy() {
@@ -222,4 +269,74 @@ fn part_one_token_keeps_battlefield_order_before_later_creatures() {
         }
     }
     assert_eq!(s.battlefield().last().copied(), Some(later));
+}
+
+#[test]
+fn targeted_self_control_trigger_moves_every_stacked_token() {
+    let deck: &Decklist = &[(56, "Test Land"), (4, GIVE_CREATOR.name)];
+    let (t, mut s) = large_game_of(&SPLIT_ORDER_CARDS, deck);
+    create_tokens_via_rules(&t, &mut s, Seat::P0, &TARGETED_GIVE_TOKEN, 3);
+    let mut x = Scratch::new();
+    while !s.stack().is_empty() || !s.triggers().is_empty() {
+        match next(&mut s, &t, &mut x, &mut Replay) {
+            Step::Decide(_) => apply(&mut s, &t, &mut x, &mut Replay, Choice(0)),
+            Step::Over(o) => panic!("unexpected end of the game: {o:?}"),
+        }
+    }
+    let _ = decide(&t, &mut s);
+    let p1_count: u64 = s
+        .battlefield()
+        .iter()
+        .filter(|&&sl| {
+            s.definition_name(&t, sl) == TARGETED_GIVE_TOKEN.name && s.controller(sl) == Seat::P1
+        })
+        .map(|&sl| s.multiplicity(sl))
+        .sum();
+    assert_eq!(p1_count, 3);
+}
+
+#[test]
+fn control_change_trigger_splits_self_control_batch() {
+    let deck: &Decklist = &[(56, "Test Land"), (4, GIVE_CREATOR.name)];
+    let (t, mut s) = large_game_of(&SPLIT_ORDER_CARDS, deck);
+    create_tokens_via_rules(&t, &mut s, Seat::P0, &LISTENED_GIVE_TOKEN, 3);
+    let mut x = Scratch::new();
+    let mut p0_counts_at_prompts = Vec::new();
+    while !s.stack().is_empty() || !s.triggers().is_empty() {
+        match next(&mut s, &t, &mut x, &mut Replay) {
+            Step::Decide(d) => {
+                if d.kind == DecisionKind::YesNo {
+                    let p0_count: u64 = s
+                        .battlefield()
+                        .iter()
+                        .filter(|&&sl| {
+                            s.definition_name(&t, sl) == LISTENED_GIVE_TOKEN.name
+                                && s.controller(sl) == Seat::P0
+                        })
+                        .map(|&sl| s.multiplicity(sl))
+                        .sum();
+                    p0_counts_at_prompts.push(p0_count);
+                    let yes = options(&d)
+                        .position(|opt| opt == Opt::Yes)
+                        .expect("Yes option");
+                    apply(&mut s, &t, &mut x, &mut Replay, Choice(yes as u16));
+                } else {
+                    apply(&mut s, &t, &mut x, &mut Replay, Choice(0));
+                }
+            }
+            Step::Over(o) => panic!("unexpected end of the game: {o:?}"),
+        }
+    }
+    let _ = decide(&t, &mut s);
+    assert_eq!(p0_counts_at_prompts, vec![2, 1, 0]);
+    assert_eq!(s.player(Seat::P1).life(), 23);
+    let p1_count: u64 = s
+        .battlefield()
+        .iter()
+        .filter(|&&sl| {
+            s.definition_name(&t, sl) == LISTENED_GIVE_TOKEN.name && s.controller(sl) == Seat::P1
+        })
+        .map(|&sl| s.multiplicity(sl))
+        .sum();
+    assert_eq!(p1_count, 3);
 }

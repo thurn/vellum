@@ -53,10 +53,24 @@ impl<L: Layout> State<L> {
         slot: L::Slot,
         of: AbilityRef<L, TriggeredAbility>,
     ) -> Result<L::Slot, Full> {
-        self.split_apart(sink, slot, 1, Some(of), false)
+        self.split_apart(sink, slot, 1, Some((of, 1)), false)
     }
 
-    /// [`State::split_token_stack`], where the first of the tokens has had its copy of `had` already.
+    /// Splits `take` tokens off the stack `slot` after their `take` copies of the triggered
+    /// ability `of` have already left the stack, placing them immediately before the rest of their
+    /// stack on the battlefield. Remaining copies of `of` stay with the tokens that stay.
+    pub fn split_tokens_without(
+        &mut self,
+        sink: &mut Sink<L>,
+        slot: L::Slot,
+        take: u64,
+        of: AbilityRef<L, TriggeredAbility>,
+    ) -> Result<L::Slot, Full> {
+        self.split_apart(sink, slot, take, Some((of, take)), true)
+    }
+
+    /// [`State::split_token_stack`], where the split-off tokens have already had `count` copies of
+    /// `had` leave the stack.
     /// When `place_before` is true, the split-off tokens are placed immediately before `slot` on
     /// the battlefield; otherwise they are appended at the end.
     fn split_apart(
@@ -64,7 +78,7 @@ impl<L: Layout> State<L> {
         sink: &mut Sink<L>,
         slot: L::Slot,
         take: u64,
-        had: Option<AbilityRef<L, TriggeredAbility>>,
+        had: Option<(AbilityRef<L, TriggeredAbility>, u64)>,
         place_before: bool,
     ) -> Result<L::Slot, Full> {
         let current = self.multiplicity(slot);

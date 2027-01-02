@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Resolves the batches its parent module declares.
 
-use vellum_card::{Ability, Behavior, Effect, Subject, TriggerEvent};
+use vellum_card::{Ability, Behavior, Effect, Modification, Subject, TriggerEvent};
 use vellum_kernel::event::Listens;
 use vellum_kernel::ids::SlotId as _;
 use vellum_kernel::stacks::TriggerBatch as _;
@@ -80,6 +80,7 @@ fn comes_once(trigger: &vellum_card::Trigger) -> bool {
 ///   counter, and the first gave the second none.
 /// - A permanent sees the others that leave together with it, and not those that left before.
 /// - "One or more permanents become tapped" is once for a stack, and once for each token in turn.
+/// - A control-change trigger resolves after each token changes control (see [CR 405.5]).
 ///
 /// [CR 405.5]: https://yawgatog.com/resources/magic-rules/#R4055
 pub(super) fn changes_apart(t: &GameTable, effect: &Effect) -> bool {
@@ -89,6 +90,15 @@ pub(super) fn changes_apart(t: &GameTable, effect: &Effect) -> bool {
         && (counters::listened(t) || heard.hears(EventKind::State))
         || any(&|part| matches!(part, Effect::Tap(_) | Effect::Untap(_)))
             && (heard.hears(EventKind::TappedTogether) || heard.hears(EventKind::State))
+        || any(&|part| {
+            matches!(
+                part,
+                Effect::Modify { modifications, .. }
+                    if modifications.iter().any(|m| {
+                        matches!(m, Modification::Control | Modification::ControlBy(_))
+                    })
+            )
+        }) && (heard.hears(EventKind::ControlChanged) || heard.hears(EventKind::State))
         || effect.removes_a_permanent()
             && (heard.intersects(Listens::LOOKING_BACK) || heard.hears(EventKind::State))
 }
@@ -368,7 +378,13 @@ fn resolve_once<L: Layout>(
         && copies < s.multiplicity(stack.slot)
         && let StackItem::Triggered { of, info } = &mut entry.item
     {
-        let part = s.split_token_stack(sink, stack.slot, copies)?;
+        // When resolving a popped entry of the stack's own ability, those `copies` tokens have
+        // already had their copies of `of` leave the stack, so remaining copies stay with the rest.
+        let part = if popped && of.source == acts_on {
+            s.split_tokens_without(sink, stack.slot, copies, *of)?
+        } else {
+            s.split_token_stack(sink, stack.slot, copies)?
+        };
         let part = Some(s.object_ref(part));
         if of.source == acts_on {
             of.source = part;

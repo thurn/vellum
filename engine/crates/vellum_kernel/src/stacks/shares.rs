@@ -111,17 +111,18 @@ impl<L: Layout> State<L> {
     /// all resolve for the tokens that stay, some of them twice.
     ///
     /// The copies nearest to the top of the stack are shared out first, so that the next one to
-    /// resolve is that of a token that left. One of those tokens has had its copy of `had` already.
+    /// resolve is that of a token that left. The split-off tokens have already had the copies in
+    /// `had` leave the stack.
     pub(super) fn share_triggers(
         &mut self,
         from: ObjectRef<L>,
         to: ObjectRef<L>,
         take: u64,
         tokens: u64,
-        had: Option<AbilityRef<L, TriggeredAbility>>,
+        had: Option<(AbilityRef<L, TriggeredAbility>, u64)>,
     ) -> Result<(), Full> {
         // The copies met so far of each ability of the stack.
-        let mut met: Vec<_> = had.map(|of| (of, 1)).into_iter().collect();
+        let mut met: Vec<_> = had.into_iter().collect();
         for place in (0..self.stack.len()).rev() {
             let entry = &self.stack.as_slice()[place];
             let StackItem::Triggered { of, .. } = entry.item else {
