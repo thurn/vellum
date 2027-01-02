@@ -408,18 +408,19 @@ fn claude_rechecks_a_held_plan_until_usage_falls_with_the_same_reset() {
 /// reset time stays the same and only the remaining share changes.
 #[test]
 fn an_early_agy_reset_ends_the_hold_within_a_minute() {
-    let (mut ctx, clock, hub) = context();
+    let (ctx, clock, hub) = context();
     let launcher = Arc::new(ProbeLauncher {
         scripted: ScriptedLauncher::default(),
         clock: clock.clone(),
     });
-    ctx.launcher = launcher.clone();
     let pool = Arc::new(Pool::new(ignite_store::local::open_in_memory().unwrap()));
     let home = ignite_core::test_files::temp_dir()
         .join(format!("ignite-quota-agy-{}", std::process::id()));
     let peer = Health::new(pool.clone(), home.clone(), "peer".to_owned());
     assert!(Quota::for_launcher(&peer, &ctx, "agy-claude").is_none());
-    let health = Health::new(pool, home.clone(), "launch-host".to_owned());
+    // Only the probe launcher, which never waits for cores, knows the usage command's reply.
+    let health = Health::new(pool, home.clone(), "launch-host".to_owned())
+        .with_probe_launcher(launcher.clone());
     assert!(Quota::for_launcher(&health, &ctx, "agy-gemini").is_none());
     let mut quota = Quota::for_launcher(&health, &ctx, "agy-claude").unwrap();
     let mut db = open_in_memory().unwrap();

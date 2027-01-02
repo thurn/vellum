@@ -71,7 +71,10 @@ impl Health {
         let program = ctx.config.cli_program(provider)?;
         let cwd = self.home.join("probe");
         std::fs::create_dir_all(&cwd).ok()?;
-        let result = ctx.launcher.run(&CommandSpec {
+        // The command uses almost no CPU, so like a probe turn it does not wait for cores that
+        // builds hold.
+        let launcher = self.probe_launcher.as_ref().unwrap_or(&ctx.launcher);
+        let result = launcher.run(&CommandSpec {
             args: vec![
                 program.program.clone(),
                 "-p".to_owned(),
