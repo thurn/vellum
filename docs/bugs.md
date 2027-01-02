@@ -19,8 +19,8 @@ was not found and fixed in the same session. Newest first.
   Guard: `shield_counter_and_ability_on_the_same_permanent_ask_which_applies` in
   `engine/crates/vellum_rules_tests/tests/all/prevented_source_draws.rs`.
 
-- **`name_in_others` double-shared triggers referencing a split token stack
-  via `info.object`**. After `State::share_triggers` began splitting
+- **`name_in_others` double-shared triggers referencing a split token stack via
+  `info.object`**. After `State::share_triggers` began splitting
   non-`per_member` batches with `info.object == Some(from)` and
   `batch.count() >= tokens`, `part_one_token` called `split_off` (which invokes
   `share_triggers`) and then `name_in_others`, which saw only the remaining
