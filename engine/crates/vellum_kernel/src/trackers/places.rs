@@ -297,24 +297,9 @@ impl Tallies {
         entered: Vec<&'static Filter>,
     ) -> Tallies {
         let mut tallies = Tallies::NONE;
+        let mut history = history;
         tallies.layers = layers;
-        tallies.cast_filters = history.cast;
-        tallies.attack_filters = history.attack;
-        tallies.damager_filters = history.damager;
-        tallies.unnamed_damager = history.unnamed_damager;
-        tallies.entry_filters = history.entry;
-        tallies.sacrifice_filters = history.sacrifice;
-        tallies.crewer_filters = history.crewer;
-        tallies.countered_filters = history.countered;
-        tallies.met = history.met;
-        tallies.cycled = history.cycled;
-        tallies.named_casts = history.named_casts;
-        tallies.combat_victims = history.combat_victims;
-        tallies.ranks_entries = history.ranks_entries;
-        tallies.first_casts = history.first_casts;
-        tallies.ranks_casts = history.ranks_casts;
-        tallies.cast_another = history.cast_another;
-        tallies.as_cast = history.as_cast;
+        tallies.take_history(&mut history);
         for count in Count::ALL {
             if count.capability().is_some_and(&can) {
                 tallies.places[2 * count.index()] = Some(place(count.index()));
@@ -398,6 +383,26 @@ impl Tallies {
         tallies.departures |= !history.power_died.is_empty();
         tallies.place_power_died(history.power_died);
         tallies
+    }
+
+    fn take_history(&mut self, history: &mut HistoryFilters) {
+        self.cast_filters = std::mem::take(&mut history.cast);
+        self.attack_filters = std::mem::take(&mut history.attack);
+        self.damager_filters = std::mem::take(&mut history.damager);
+        self.unnamed_damager = history.unnamed_damager;
+        self.entry_filters = std::mem::take(&mut history.entry);
+        self.sacrifice_filters = std::mem::take(&mut history.sacrifice);
+        self.crewer_filters = std::mem::take(&mut history.crewer);
+        self.countered_filters = std::mem::take(&mut history.countered);
+        self.met = std::mem::take(&mut history.met);
+        self.cycled = std::mem::take(&mut history.cycled);
+        self.named_casts = std::mem::take(&mut history.named_casts);
+        self.combat_victims = std::mem::take(&mut history.combat_victims);
+        self.ranks_entries = history.ranks_entries;
+        self.first_casts = history.first_casts;
+        self.ranks_casts = history.ranks_casts;
+        self.cast_another = history.cast_another;
+        self.as_cast = std::mem::take(&mut history.as_cast);
     }
 
     /// The lowest place no count has.

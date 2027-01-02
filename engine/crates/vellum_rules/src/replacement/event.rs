@@ -587,14 +587,7 @@ fn move_ordered<L: Layout, const N: usize>(
         let down = (from == Zone::Stack && entry.face.is_face_down()).then(|| face_down(s, slot));
         // The zone a spell was cast from, which the permanent it becomes remembers too.
         let cast_from = origin::cast_from(s, t, slot, from);
-        let caster = (from == Zone::Stack)
-            .then(|| origin::caster(s, t, slot))
-            .flatten();
-        let cast_filters = if caster.is_some() {
-            origin::cast_filters(s, t, slot)
-        } else {
-            0
-        };
+        let cast_info = origin::cast_info(s, t, slot, from);
         let held = origin::held_as_cast(s, t, slot, from);
         let host = if follows_hosts {
             former_host::to_keep(s, moves.as_slice(), slot, from, dest)
@@ -628,7 +621,7 @@ fn move_ordered<L: Layout, const N: usize>(
             if let Some(memos) = down {
                 memos.remember(s, slot)?;
             }
-            origin::remember(s, t, slot, from, cast_from, caster, cast_filters)?;
+            origin::remember(s, t, slot, from, cast_from, cast_info)?;
             if !sink.copies.is_empty() {
                 start_copy(s, t, sink, permanent)?;
             }

@@ -113,7 +113,7 @@
   "engine/crates/vellum_rules/src/replacement/damage/lasting.rs::instruction": 105,
   "engine/crates/vellum_rules/src/replacement/entering.rs::entering": 113,
   "engine/crates/vellum_rules/src/replacement/entry_choice.rs::for_each": 106,
-  "engine/crates/vellum_rules/src/replacement/event.rs::move_ordered": 391,
+  "engine/crates/vellum_rules/src/replacement/event.rs::move_ordered": 389,
   "engine/crates/vellum_rules/src/replacement/mod.rs::moving_with_replacements": 114,
   "engine/crates/vellum_rules/src/stack/batch/mod.rs::resolve_linear": 383,
   "engine/crates/vellum_rules/src/stack/delayed_triggers.rs::instruction": 113,

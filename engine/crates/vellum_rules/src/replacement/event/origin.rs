@@ -42,15 +42,26 @@ pub(super) fn caster<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> O
     })
 }
 
-/// Which of the game's counted cast filters accepted the resolving spell in `slot` as it became
-/// cast ([`Memo::Cast`]). Read before the move, which ends the spell's memos.
+/// The caster and counted-cast-filter mask of the resolving spell in `slot`, if it moves from the
+/// stack in a game whose permanents remember it. Read before the move, which ends the spell's
+/// memos.
 #[inline]
-pub(super) fn cast_filters<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> u8 {
-    if t.tallies().asks_cast_another() {
+pub(super) fn cast_info<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    from: Zone,
+) -> Option<(Seat, u8)> {
+    if from != Zone::Stack {
+        return None;
+    }
+    let caster = caster(s, t, slot)?;
+    let filters = if t.tallies().asks_cast_another() {
         s.cast_filters(slot).unwrap_or(0)
     } else {
         0
-    }
+    };
+    Some((caster, filters))
 }
 
 /// What held as the spell in `slot` became cast, for an enters ability that asks "if you cast it
@@ -107,11 +118,10 @@ pub(super) fn remember<L: Layout>(
     slot: L::Slot,
     from: Zone,
     cast_from: Option<Zone>,
-    caster: Option<Seat>,
-    cast_filters: u8,
+    cast_info: Option<(Seat, u8)>,
 ) -> Result<(), Full> {
     // A permanent spell that resolves becomes the permanent (see CR 608.3).
-    if let Some(caster) = caster {
+    if let Some((caster, cast_filters)) = cast_info {
         s.remember_caster(slot, caster, cast_filters)?;
     }
     if let Some(zone) = cast_from {
