@@ -421,6 +421,8 @@ pub struct Frame {
     pub menu_faces: Vec<MenuFace>,
     /// The local light shared by the visible menu surfaces.
     pub menu_light: Option<MenuLight>,
+    /// Elapsed menu animation time in seconds, for shader-driven surface motion.
+    pub menu_time: f32,
     /// Parallel to `draws`: whether each record came from a tier-only layer (`baseline_only` or
     /// `enhanced_only`) so cross-tier parity checks can compare only shared records.
     pub tier_only: Vec<bool>,
@@ -555,6 +557,7 @@ impl Frame {
             draws: Vec::with_capacity(draws),
             menu_faces: Vec::with_capacity(elements.min(LAYER_ELEMENTS)),
             menu_light: None,
+            menu_time: 0.0,
             tier_only: Vec::with_capacity(draws),
             opaque: 0,
             layer: 0,

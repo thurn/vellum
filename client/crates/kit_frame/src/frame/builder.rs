@@ -40,6 +40,7 @@ impl<'a> FrameBuilder<'a> {
         frame.draws.clear();
         frame.menu_faces.clear();
         frame.menu_light = None;
+        frame.menu_time = 0.0;
         frame.tier_only.clear();
         frame.opaque = 0;
         frame.layer = 0;

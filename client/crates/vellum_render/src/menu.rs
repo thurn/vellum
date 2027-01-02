@@ -59,11 +59,15 @@ impl Menu {
         let light = frame.menu_light.map_or([0.0; 3], |light| {
             [light.position.x, light.position.y, light.intensity]
         });
+        let variant = nebula_variant();
+        let time = frame.menu_time.rem_euclid(1000.0);
         let faces = frame.menu_faces.iter().zip(frame.menu_seats());
         for (slot, (face, seat)) in self.instances.iter_mut().zip(faces) {
-            let next = instance(face, display, light, seat);
+            let next = instance(face, display, light, seat, time, variant);
             self.has_shadow_casters |= !face.bare;
-            self.has_emission |= next[3][0] > 0.0 || light[2] > 0.0;
+            let nebula_primary = variant > 0 && next[2][2] == 1.0 && next[3][2] < 0.5;
+            let rippling = variant > 0 && next[7][2] >= 0.0;
+            self.has_emission |= next[3][0] > 0.0 || light[2] > 0.0 || nebula_primary || rippling;
             if bytemuck::bytes_of(slot) != bytemuck::bytes_of(&next) {
                 *slot = next;
                 changed = true;
@@ -183,7 +187,25 @@ pub(crate) fn pipeline(
     })
 }
 
-fn instance(face: &MenuFace, display: [u32; 2], light: [f32; 3], seat: f32) -> Instance {
+fn nebula_variant() -> u32 {
+    static VARIANT: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *VARIANT.get_or_init(|| {
+        std::env::var("VELLUM_NEBULA")
+            .ok()
+            .and_then(|value| value.parse::<u32>().ok())
+            .filter(|&v| v <= 4)
+            .unwrap_or(1)
+    })
+}
+
+fn instance(
+    face: &MenuFace,
+    display: [u32; 2],
+    light: [f32; 3],
+    seat: f32,
+    time: f32,
+    variant: u32,
+) -> Instance {
     let [width, height] = display.map(|pixels| pixels as f32 / face.scale);
     let rect = face.rect;
     let clip = face.clip.map_or([0.0, 0.0, width, height], |clip| {
@@ -208,7 +230,7 @@ fn instance(face: &MenuFace, display: [u32; 2], light: [f32; 3], seat: f32) -> I
     let (kind, base) = match face.material {
         MenuSurface::Panel => (0.0, color::CARD_PANEL),
         MenuSurface::Button if primary => (1.0, color::PRIMARY),
-        MenuSurface::Button => (1.0, color::SECONDARY),
+        MenuSurface::Button => (4.0, color::SECONDARY),
         MenuSurface::Field => (2.0, color::FIELD),
         MenuSurface::Popup => (3.0, color::CARD_PANEL),
     };
@@ -242,11 +264,11 @@ fn instance(face: &MenuFace, display: [u32; 2], light: [f32; 3], seat: f32) -> I
             f32::from(u8::from(disabled)),
             compression,
         ],
-        [r, g, b, f32::from(u8::from(face.bare))],
+        [r, g, b, f32::from(u8::from(face.bare)) + (variant as f32) * 2.0],
         [2.0 / width, -2.0 / height, -1.0, 1.0],
         [light[0], light[1], light[2], seat],
-        face.ripple.map_or([0.0, 0.0, -1.0, 0.0], |ripple| {
-            [ripple.origin.x, ripple.origin.y, ripple.progress, 0.0]
+        face.ripple.map_or([0.0, 0.0, -1.0, time], |ripple| {
+            [ripple.origin.x, ripple.origin.y, ripple.progress, time]
         }),
     ]
 }

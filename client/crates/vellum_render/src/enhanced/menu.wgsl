@@ -43,7 +43,7 @@ fn cast_shadow(s: Surface) {
 // a flat surface from darkening itself.
 fn visibility(s: Surface, z: f32, grain: f32) -> f32 {
     // Bare faces float over the table with no panel beneath them and skip the shadow map.
-    if s.base.w > 0.5 {
+    if nebula_is_bare(s.base.w) {
         return 1.0;
     }
     let uv = s.uv + fall * z * s.texel;
@@ -87,7 +87,7 @@ fn raised(s: Surface) -> f32 {
 // How much of the pointer's light a surface takes. A panel or popup takes all of it, and a
 // control only while it is lit, so hovering one button never tints the button beside it.
 fn reached(s: Surface) -> f32 {
-    return select(1.0, s.state.x * s.state.x, s.shape.z == 1.0 || s.shape.z == 2.0);
+    return select(1.0, s.state.x * s.state.x, s.shape.z == 1.0 || s.shape.z == 4.0 || s.shape.z == 2.0);
 }
 
 // The hue of the pointer's light on `s`: silver on a lit button that is not the primary.
@@ -111,8 +111,24 @@ fn catches(s: Surface, d: f32) -> f32 {
 // covered emission, even when the popup has no light of its own.
 @fragment
 fn emit(s: Surface) -> @location(0) vec4<f32> {
-    let d = edge(s);
+    let variant = nebula_variant(s.base.w);
+    let is_primary = s.shape.z == 1.0;
+    let is_secondary = s.shape.z == 4.0;
     let pixel = max(fwidth(s.point.x), 0.001);
+
+    let is_nebula_btn = is_primary || (is_secondary && s.extent.x > s.extent.y * 1.45);
+    if variant > 0 && is_nebula_btn && s.state.z < 0.5 {
+        let neb = nebula_evaluate(s, is_primary, variant);
+        let radius = min(s.shape.x, min(s.extent.x, s.extent.y));
+        let d = distance_to_edge(s.point - neb.border_warp, s.extent, radius);
+        let cover = clamp(0.5 - d / pixel, 0.0, 1.0);
+        let rim = clamp(0.5 + (d + 2.5) / pixel, 0.0, 1.0);
+        let rim_light = neb.rim_color * (select(0.08, 0.36, is_primary) + emphasis(s) * 0.25 + neb.wave_energy * 0.95) * rim;
+        let light = neb.emission * 0.65 + rim_light + vec3<f32>(0.84, 0.78, 1.0) * catches(s, d);
+        return vec4<f32>(light, 1.0) * cover * s.shape.w;
+    }
+
+    let d = edge(s);
     let cover = clamp(0.5 - d / pixel, 0.0, 1.0);
     let rim = clamp(0.5 + (d + 2.4 - 0.9 * s.state.w) / pixel, 0.0, 1.0);
     let power = emphasis(s) * (0.40 - 0.26 * s.state.w);
@@ -143,8 +159,57 @@ fn srgb(linear: vec3<f32>) -> vec3<f32> {
 
 @fragment
 fn shade(s: Surface) -> @location(0) vec4<f32> {
-    let d = edge(s);
+    let variant = nebula_variant(s.base.w);
+    let is_primary = s.shape.z == 1.0;
+    let is_secondary = s.shape.z == 4.0;
     let pixel = max(fwidth(s.point.x), 0.001);
+    let grain = fract(52.982 * fract(dot(s.position.xy, vec2<f32>(0.06711, 0.00584))));
+    let radius = min(s.shape.x, min(s.extent.x, s.extent.y));
+
+    let is_nebula_btn = is_primary || (is_secondary && s.extent.x > s.extent.y * 1.45);
+    if variant > 0 && is_nebula_btn && s.state.z < 0.5 {
+        let neb = nebula_evaluate(s, is_primary, variant);
+        let d = distance_to_edge(s.point - neb.border_warp, s.extent, radius);
+        let inside = clamp(0.5 - d / pixel, 0.0, 1.0);
+        let rim_width = 1.55 + 0.50 * s.state.y;
+        let rim = clamp(0.5 + (d + rim_width) / pixel, 0.0, 1.0);
+        let n = normal(s, d);
+        let key = normalize(vec3<f32>(-fall, 1.0));
+        let diffuse = max(0.0, dot(n, key));
+        let local = contact(s);
+        let local_spec = reflectance(n, normalize(light_vector(s)), 35.0);
+
+        let inner_vig = smoothstep(-11.0, 0.0, d);
+        var ink = neb.color * mix(1.0, 0.78, inner_vig * select(0.45, 0.82, variant == 2));
+        let rim_spec = vec3<f32>(0.88, 0.84, 1.0) * local * (0.18 + 1.35 * local_spec);
+        let rim_lit = neb.rim_color * (0.65 + 0.45 * diffuse) * neb.rim_boost + rim_spec;
+        ink = mix(ink, rim_lit + ink * 0.25, rim * clamp(neb.rim_boost, 0.0, 1.0));
+
+        // Real multi-pass GPU bloom sampled from the `emit` pass, hugging the button rim cleanly.
+        let spread = textureSampleLevel(blurred, linear_sampler, s.uv, 0.0).rgb * bloom.strength;
+        let spark = catches(s, d);
+        let rim_falloff = exp2(-max(d, 0.0) / 4.2);
+        let reach = clamp(2.6 + 0.50 * s.shape.y + neb.wave_energy * 2.4, 2.2, 6.2);
+        let tight_halo = mix(violet, vec3<f32>(0.76, 0.52, 1.0), neb.wave_energy)
+            * (select(0.015, 0.11, is_primary) + emphasis(s) * 0.07 + neb.wave_energy * 0.28 * rim_falloff)
+            * exp2(-abs(d) / reach);
+        let bloom_gain = select(0.38, 0.85, is_primary) + neb.wave_energy * 0.45 * rim_falloff;
+        let glow = tight_halo + spread * bloom_gain + vec3<f32>(spark * 0.64);
+        let lit_in = ink + glow * 0.22;
+        let tone_mapped = lit_in / (vec3<f32>(1.0) + lit_in * 0.18);
+        let color = srgb(tone_mapped) + 0.008 * (grain - 0.5);
+
+        let contact_shadow = select(
+            0.34 * exp2(-max(0.0, d) / 2.4),
+            lifted_shadow(s.point, s.extent, radius, d, s.shape.y),
+            nebula_is_bare(s.base.w),
+        );
+        let fade = 1.0 - smoothstep(10.0, 20.0, d);
+        let spill = srgb(glow) * 0.72;
+        return mix(vec4<f32>(spill, min(0.74, contact_shadow)), vec4<f32>(color, 1.0), inside) * s.shape.w * fade;
+    }
+
+    let d = edge(s);
     let inside = clamp(0.5 - d / pixel, 0.0, 1.0);
     let panel = s.shape.z == 0.0;
     let field = s.shape.z == 2.0;
@@ -153,7 +218,6 @@ fn shade(s: Surface) -> @location(0) vec4<f32> {
     let n = normal(s, d);
     let key = normalize(vec3<f32>(-fall, 1));
     let z = s.shape.y + s.light.w;
-    let grain = fract(52.982 * fract(dot(s.position.xy, vec2<f32>(0.06711, 0.00584))));
     // The bevel and the floor share one shadow lookup. Outside the
     // panel only the floor receives the shadow.
     let floor = panel && inside < 0.5;
@@ -171,7 +235,7 @@ fn shade(s: Surface) -> @location(0) vec4<f32> {
     ink += silver * 0.024 * exp2(-abs(d + 2.0) / 3.4);
     // A soft pool of the pointer's light on a control's face, not only its
     // rim. A panel or popup behind the controls takes no pool.
-    let control = select(0.0, 1.0, s.shape.z == 1.0 || field);
+    let control = select(0.0, 1.0, s.shape.z == 1.0 || s.shape.z == 4.0 || field);
     let pool = s.light.z * spot(s.point - s.light.xy, vec2<f32>(80.0)) * (1.0 - s.state.z)
         * control;
     let lift = raised(s);
@@ -200,9 +264,8 @@ fn shade(s: Surface) -> @location(0) vec4<f32> {
     let floor_shadow = select(0.0, 0.30 * (1.0 - light), floor);
     // A bare face floats over the table with no panel to receive its shadow in the map, so it
     // draws the Baseline shader's analytic shadow, which widens with its elevation.
-    let radius = min(s.shape.x, min(s.extent.x, s.extent.y));
     let contact_shadow = select(0.32 * exp2(-max(0.0, d) / select(2.2, 14.0, panel)),
-        lifted_shadow(s.point, s.extent, radius, d, s.shape.y), s.base.w > 0.5);
+        lifted_shadow(s.point, s.extent, radius, d, s.shape.y), nebula_is_bare(s.base.w));
     let shadow = min(0.74, floor_shadow + contact_shadow);
     let fade = 1.0 - smoothstep(10.0, select(20.0, 45.0, panel), d);
     let spill = srgb(glow) * 0.57;

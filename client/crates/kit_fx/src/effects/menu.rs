@@ -23,7 +23,7 @@ const APPROACH: u64 = 120 * MS;
 const FOLLOW: u64 = 52 * MS;
 const FOCUS: u64 = 100 * MS;
 /// How long the light of a press takes to spread across a control and fade.
-const RIPPLE: u64 = 650 * MS;
+const RIPPLE: u64 = 950 * MS;
 /// The pointer's light over a hovered control, below a press's full contact.
 const HOVER_LIGHT: f32 = 0.5;
 
@@ -189,6 +189,11 @@ impl Motion {
             self.pause();
             return;
         }
+        let has_nebula_button = faces.iter().any(|face| {
+            face.material == MenuSurface::Button
+                && face.state.has(StateBits::PRIMARY)
+                && !face.state.has(StateBits::DISABLED)
+        });
         let reduced = builder.reduced_motion();
         if reduced {
             self.pause();
@@ -196,10 +201,11 @@ impl Motion {
             if let Some(previous) = self.previous.replace(now) {
                 self.elapsed = self.elapsed.saturating_add(now.saturating_sub(previous));
             }
-            if panel.is_some() {
+            if panel.is_some() || has_nebula_button {
                 builder.animate_ambient();
             }
         }
+        builder.menu_time(seconds(self.elapsed));
         let position = match focus {
             Some(id) => builder.menu_center(id),
             None => pointer,

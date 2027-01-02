@@ -168,6 +168,11 @@ impl FrameBuilder<'_> {
         self.frame.menu_light = Some(light);
     }
 
+    /// Set the elapsed menu clock in seconds for shader-driven menu surfaces.
+    pub fn menu_time(&mut self, time: f32) {
+        self.frame.menu_time = time;
+    }
+
     /// Starts a new sheet of menu faces for a modal overlay. The overlay's own box paint, such
     /// as a flat panel, is not a face, so without the sheet the faces written after it would
     /// batch with the screen's faces beneath it and draw under that paint, and the screen's
