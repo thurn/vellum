@@ -297,7 +297,9 @@ pub(crate) fn distribute<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     let mut left = any::on(run.state(), source.slot(), Some(kind));
-    let mut recipients = run.state().others(run.permanents(to).slots(), source.slot());
+    let mut recipients = run
+        .state()
+        .others(run.permanents(to).slots(), source.slot());
     let mut shares: Vec<(L::Slot, u64)> = Vec::new();
     while left > 0
         && let Some(slot) = recipients.min(|slot| slot)

@@ -17180,30 +17180,30 @@ was not found and fixed in the same session. Newest first.
   `State::count_by` when `s.note_visited` records a new visit for the stack.
   Guard: paired games (`just card pairs`) and removing Storybook Ride from
   `data/token-stack-differences.txt`.
+
 - **`DistributeMovedCounters` stopped asking about remaining tokens in a stack
   when the player gave 0 counters to earlier ones** (CR 608.2d). With Forgotten
   Ancient holding one +1/+1 counter and three Grizzly Bears tokens sharing one
   slot, `distribute` in `zones/counters/moved.rs` eagerly called
-  `stack::apart(named, left)` and removed `source.slot()` with `Bitboard::remove`.
-  When the player answered 0, `left` stayed 1 and no other tokens had been split
-  off, so the shared-slot game stopped asking `Mode` while the slot-each game
-  kept asking. `distribute` now uses `State::others` to preserve twins of
-  `source`, checks `permanent_cant_get_counters` before splitting, and splits
-  one token off at a time inside the `while left > 0` loop, skipping `source`
-  once its multiplicity drops to 1. Guard:
+  `stack::apart(named, left)` and removed `source.slot()` with
+  `Bitboard::remove`. When the player answered 0, `left` stayed 1 and no other
+  tokens had been split off, so the shared-slot game stopped asking `Mode` while
+  the slot-each game kept asking. `distribute` now uses `State::others` to
+  preserve twins of `source`, checks `permanent_cant_get_counters` before
+  splitting, and splits one token off at a time inside the `while left > 0`
+  loop, skipping `source` once its multiplicity drops to 1. Guard:
   `forgotten_ancient_asks_about_each_token_when_given_zero` in
-  `others_in_stack.rs`, paired games (`just card pairs`), and removing
-  Forgotten Ancient from `data/token-stack-differences.txt`.
+  `others_in_stack.rs`, paired games (`just card pairs`), and removing Forgotten
+  Ancient from `data/token-stack-differences.txt`.
 
 - **Paired-game harness silently advanced the slot-each game on identical
   `ChooseObject` decisions**. On Beetle-Headed Merchants with Wetland Sambar
   tokens, both games asked the exact same `ChooseObject` decision (same prompt,
   filter, and identical option strings). `both_ask` in
-  `vellum_scenario/src/run/pairs.rs` set `ahead = true` whenever both steps
-  were `ChooseObject`, so `takes_alike` answered the slot-each game and moved
-  it to `Blocker` while leaving the shared-slot game at `ChooseObject`.
-  `both_ask` now treats `(ChooseObject, ChooseObject)` as `ahead` only when
-  the prompt, filter, or rendered options differ. Guard: paired games
-  (`just card pairs`) on Beetle-Headed Merchants, Daring Thief, Puca's
-  Mischief, and Phyrexian Altar, and removing Beetle-Headed Merchants from
-  `data/token-stack-differences.txt`.
+  `vellum_scenario/src/run/pairs.rs` set `ahead = true` whenever both steps were
+  `ChooseObject`, so `takes_alike` answered the slot-each game and moved it to
+  `Blocker` while leaving the shared-slot game at `ChooseObject`. `both_ask` now
+  treats `(ChooseObject, ChooseObject)` as `ahead` only when the prompt, filter,
+  or rendered options differ. Guard: paired games (`just card pairs`) on
+  Beetle-Headed Merchants, Daring Thief, Puca's Mischief, and Phyrexian Altar,
+  and removing Beetle-Headed Merchants from `data/token-stack-differences.txt`.
