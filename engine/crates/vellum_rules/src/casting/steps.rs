@@ -661,8 +661,9 @@ pub(super) fn finish<L: Layout>(
     if t.can(Capability::RemembersCast)
         && let Some(spell) = top(s).object().filter(|_| top(s).spell().is_some())
         && s.object(spell.slot).is_token()
+        && !s.was_cast(spell.slot)
     {
-        s.remember(spell.slot, Memo::Cast)?;
+        s.remember(spell.slot, Memo::Cast(0))?;
     }
     let entry = top(s);
     if let StackItem::Spell {

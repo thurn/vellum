@@ -557,12 +557,28 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// The bitmask of counted spell filters that accepted the spell in `slot`, or the spell that
+    /// became the permanent in `slot`, as it became cast ([`Memo::Cast`]), or `None` if no
+    /// [`Memo::Cast`] is remembered for `slot`. With no object in the game that remembers one,
+    /// one AND.
+    #[inline]
+    pub fn cast_filters(&self, slot: L::Slot) -> Option<u8> {
+        let matched = |memo| {
+            if let Memo::Cast(matched) = memo {
+                Some(matched)
+            } else {
+                None
+            }
+        };
+        self.memos.find(Kinds::CAST, slot, matched)
+    }
+
     /// Whether the permanent in `slot` was a spell its controller cast, or the spell in `slot`
     /// is a copy of a card that was cast ([`Memo::Cast`]). With no object in the game that
     /// remembers one, one AND.
     #[inline]
     pub fn was_cast(&self, slot: L::Slot) -> bool {
-        self.memos.has(Kinds::CAST, slot, Memo::Cast)
+        self.cast_filters(slot).is_some()
     }
 
     /// Whether tribute was paid as the permanent in `slot` entered ([`Memo::TributePaid`], see

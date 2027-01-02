@@ -22,7 +22,7 @@ pub(super) fn restore<L: Layout>(
 ) -> Result<(), String> {
     let full = |_| "a zone is full".to_owned();
     if saved.cast {
-        s.board().remember(slot, Memo::Cast).map_err(full)?;
+        s.board().remember(slot, Memo::Cast(0)).map_err(full)?;
     }
     if let Some(seat) = saved.cast_by {
         let player = Seat::try_new(seat).ok_or_else(|| format!("no player {seat}"))?;

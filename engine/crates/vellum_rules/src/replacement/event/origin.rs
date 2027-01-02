@@ -42,6 +42,17 @@ pub(super) fn caster<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> O
     })
 }
 
+/// Which of the game's counted cast filters accepted the resolving spell in `slot` as it became
+/// cast ([`Memo::Cast`]). Read before the move, which ends the spell's memos.
+#[inline]
+pub(super) fn cast_filters<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> u8 {
+    if t.tallies().asks_cast_another() {
+        s.cast_filters(slot).unwrap_or(0)
+    } else {
+        0
+    }
+}
+
 /// What held as the spell in `slot` became cast, for an enters ability that asks "if you cast it
 /// during your main phase" ([`Memo::HeldAsCast`]): nothing for an object that is no spell, and for
 /// a spell another player took, which its controller did not cast. Read before the move, which ends
@@ -97,10 +108,11 @@ pub(super) fn remember<L: Layout>(
     from: Zone,
     cast_from: Option<Zone>,
     caster: Option<Seat>,
+    cast_filters: u8,
 ) -> Result<(), Full> {
     // A permanent spell that resolves becomes the permanent (see CR 608.3).
     if let Some(caster) = caster {
-        s.remember_caster(slot, caster)?;
+        s.remember_caster(slot, caster, cast_filters)?;
     }
     if let Some(zone) = cast_from {
         s.remember(slot, Memo::CastFrom(zone))?;

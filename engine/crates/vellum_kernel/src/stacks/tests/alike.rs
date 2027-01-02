@@ -40,7 +40,7 @@ fn a_split_token_has_each_kind_of_memo_counter_effect_and_tracker() {
     let two = 2;
     for memo in [
         Memo::X(two),
-        Memo::Cast,
+        Memo::Cast(0),
         Memo::Damaged,
         Memo::DamageTaken(two),
         Memo::Monstrous,

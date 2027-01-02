@@ -75,8 +75,11 @@ pub enum Memo<L: Layout = Small> {
     /// `CastFace::DownTurnedUpWhenUsed`), kept by the spell and then by the permanent.
     TurnsUpWhenUsed,
     /// This permanent was a spell that its controller cast, which became it as it resolved: what
-    /// "if you cast it" asks ([`vellum_card::Condition::Cast`]). [Rules](super::memo_docs#cast).
-    Cast,
+    /// "if you cast it" asks ([`vellum_card::Condition::Cast`]). Its byte is a bitmask of the
+    /// game's counted cast filters that accepted the spell as it became cast (in games with a card
+    /// that asks [`vellum_card::Condition::CastAnother`], `0` otherwise).
+    /// [Rules](super::memo_docs#cast).
+    Cast(u8),
     /// A Class level (see [CR 717.2b]): "A level is a designation that any permanent can
     /// have." The memo stays with the same object through copy and type changes.
     ///

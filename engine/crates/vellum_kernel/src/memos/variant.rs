@@ -120,7 +120,7 @@ impl<L: Layout> Memo<L> {
             | Memo::NotedMana(_)
             | Memo::LinkedPlayer(_)
             | Memo::CastFromGraveyard(_)
-            | Memo::Cast
+            | Memo::Cast(_)
             | Memo::HadFlashback
             | Memo::Solved
             | Memo::Attraction(_)
@@ -242,7 +242,7 @@ impl<L: Layout> Memo<L> {
                     | Memo::EmergeToughness(_)
                     | Memo::DelvedKeywords(_)
                     | Memo::DelvedHexproof(_)
-                    | Memo::Cast
+                    | Memo::Cast(_)
                     | Memo::CastFrom(_)
                     | Memo::HadFlashback
                     | Memo::HeldAsCast(_)
@@ -457,7 +457,7 @@ impl<L: Layout> Memo<L> {
             Memo::ExileViewers(viewers) => Memo::ExileViewers(viewers),
             Memo::Morphed => Memo::Morphed,
             Memo::TurnsUpWhenUsed => Memo::TurnsUpWhenUsed,
-            Memo::Cast => Memo::Cast,
+            Memo::Cast(matched) => Memo::Cast(matched),
             Memo::HadFlashback => Memo::HadFlashback,
             Memo::ClassLevel(level) => Memo::ClassLevel(level),
             Memo::Solved => Memo::Solved,
@@ -672,7 +672,7 @@ impl<L: Layout> Memo<L> {
             | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityTriggered { .. }
             | Memo::CastFromGraveyard(_)
-            | Memo::Cast
+            | Memo::Cast(_)
             | Memo::HadFlashback
             | Memo::ClassLevel(_)
             | Memo::CombatBand(_)

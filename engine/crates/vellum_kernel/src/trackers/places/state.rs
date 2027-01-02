@@ -13,6 +13,7 @@ use crate::filter::{Evaluate as _, matches_outside};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
+use crate::memos::Memo;
 use crate::state::State;
 use crate::table::GameTable;
 use crate::trackers::Count;
@@ -90,15 +91,27 @@ impl<L: Layout> State<L> {
         player: Seat,
         slot: L::Slot,
     ) -> Result<(), Full> {
-        for &(filter, place) in &t.tallies().counted_casts {
+        let mut matched: u8 = 0;
+        for (bit, &(filter, place)) in t.tallies().counted_casts.iter().enumerate() {
             if filter.matches(self, t, slot, player, &Words::NONE) {
                 let row = self.trackers.counts[player.index()].as_mut();
                 let n = row.get_mut(usize::from(place)).ok_or(Full::here())?;
                 *n = n.checked_add(L::Count::ONE).ok_or(Full::here())?;
+                matched |= 1 << bit;
             }
+        }
+        if t.tallies().asks_cast_another() && matched != 0 {
+            self.remember(slot, Memo::Cast(matched))?;
         }
         self.tally_changed(t);
         Ok(())
+    }
+
+    /// Whether the spell in `slot`, or the spell that became the permanent in `slot`, was
+    /// accepted by `filter` as it became cast ([`State::count_cast_filters`]).
+    pub fn cast_matched(&self, t: &GameTable, slot: L::Slot, filter: &Filter) -> bool {
+        let bit = t.tallies().cast_filter_bit(filter);
+        bit != 0 && self.cast_filters(slot).unwrap_or(0) & bit != 0
     }
 
     /// How many spells `filter` accepts `player` cast this turn, each judged as it became

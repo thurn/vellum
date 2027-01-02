@@ -216,6 +216,9 @@ pub struct Tallies {
     /// Whether some card asks that without counting the spell it was
     /// ([`Tallies::ranks_casts`]).
     ranks_casts: bool,
+    /// Whether some card asks whether a player cast another spell matching a filter
+    /// ([`Tallies::asks_cast_another`]).
+    cast_another: bool,
     /// What the cards of the game ask as their spells become cast
     /// ([`GameTable::asked_as_cast`]).
     pub(super) as_cast: Vec<AsCast>,
@@ -272,6 +275,7 @@ impl Tallies {
         ranks_entries: false,
         first_casts: false,
         ranks_casts: false,
+        cast_another: false,
         as_cast: Vec::new(),
     };
 
@@ -309,6 +313,7 @@ impl Tallies {
         tallies.ranks_entries = history.ranks_entries;
         tallies.first_casts = history.first_casts;
         tallies.ranks_casts = history.ranks_casts;
+        tallies.cast_another = history.cast_another;
         tallies.as_cast = history.as_cast;
         for count in Count::ALL {
             if count.capability().is_some_and(&can) {
@@ -751,5 +756,21 @@ impl Tallies {
     #[inline]
     pub const fn ranks_casts(&self) -> bool {
         self.ranks_casts
+    }
+
+    /// Whether a card of the game asks whether a player cast another spell matching a filter
+    /// ([`vellum_card::Condition::CastAnother`]), so that each spell remembers which counted
+    /// filters accepted it as it became cast.
+    #[inline]
+    pub const fn asks_cast_another(&self) -> bool {
+        self.cast_another
+    }
+
+    /// The bit for `filter` in the mask a spell keeps of which counted filters accepted it as it
+    /// became cast ([`crate::State::count_cast_filters`]), or `0` if `filter` is not counted.
+    pub fn cast_filter_bit(&self, filter: &Filter) -> u8 {
+        (self.counted_casts.iter().enumerate())
+            .find(|(_, (counted, _))| counted == filter)
+            .map_or(0, |(bit, _)| 1 << bit)
     }
 }

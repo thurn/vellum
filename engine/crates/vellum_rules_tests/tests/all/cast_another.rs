@@ -109,6 +109,32 @@ static CLONE: CardDef = card(
             &const { Replacement::enter_as_copy(&Filter::Types(Types::CREATURE), None) },
         )])],
 );
+/// "All cards that aren't on the battlefield, spells, and permanents are blue in addition to
+/// their other colors."
+static PAINTER: CardDef = card(
+    "Test Painter",
+    &[free(Colors::NONE)
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: Objects::Everywhere(Filter::Any),
+            condition: None,
+            modifications: &[Modification::AddColors(Colors::BLUE)],
+        })])],
+);
+/// "Creature spells are colorless."
+static BLEACH: CardDef = card(
+    "Test Bleach",
+    &[free(Colors::NONE)
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: Objects::Everywhere(Filter::All(&[
+                Filter::InZone(Zone::Stack),
+                Filter::Types(Types::CREATURE),
+            ])),
+            condition: None,
+            modifications: &[Modification::SetColors(Colors::NONE)],
+        })])],
+);
 
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
@@ -123,6 +149,8 @@ static CARDS: CardTable = CardTable::new(&[
     &KILL,
     &ECHO,
     &CLONE,
+    &PAINTER,
+    &BLEACH,
 ]);
 const DECK: &Decklist = &[
     (20, LAND.name),
@@ -137,6 +165,8 @@ const DECK: &Decklist = &[
     (1, KILL.name),
     (1, ECHO.name),
     (1, CLONE.name),
+    (1, PAINTER.name),
+    (1, BLEACH.name),
 ];
 
 /// I hold a land, so that I am asked for priority in my main phase and the turn does not go on.
@@ -333,5 +363,81 @@ fn a_copy_is_judged_by_the_card_that_was_cast() {
         }
         assert_eq!(g.s.permanent_name(&g.t, clone), THIEF.name);
         assert_eq!(life(&g) - before, gained);
+    }
+}
+
+/// A color added to a red Clone on the stack makes it count among the blue spells you cast, so
+/// copying Giant or Thief does not see it as another blue spell, even after it leaves.
+#[test]
+fn a_color_added_as_cast_counts_the_clone_as_its_own_cast() {
+    for (other_blue, expected_power) in [(false, 2), (true, 4)] {
+        let mut g = game();
+        g.give(g.me, PAINTER.name, Zone::Battlefield);
+        g.give(g.me, GIANT.name, Zone::Battlefield);
+        if other_blue {
+            casts(&mut g, &BLUE_SPELL);
+        }
+        let clone = g.give(g.me, CLONE.name, Zone::Hand);
+        g.pick(cast(clone));
+        while !(g.s.stack().is_empty() && g.s.object(clone).on_battlefield()) {
+            let d = g.decide();
+            if d.kind == DecisionKind::Priority {
+                g.pick(Opt::Pass);
+            } else {
+                g.choose(Choice::at(d.len() - 1));
+            }
+        }
+        assert_eq!(g.s.permanent_name(&g.t, clone), GIANT.name);
+        assert_eq!(i64::from(g.s.power(&g.t, clone)), expected_power);
+    }
+
+    // The same for an enters trigger whose source leaves before the trigger resolves.
+    for (other_blue, gained) in [(false, 0), (true, 1)] {
+        let mut g = game();
+        g.give(g.me, PAINTER.name, Zone::Battlefield);
+        g.give(g.me, THIEF.name, Zone::Battlefield);
+        let kill = g.give(g.them, KILL.name, Zone::Hand);
+        if other_blue {
+            casts(&mut g, &BLUE_SPELL);
+        }
+        let clone = g.give(g.me, CLONE.name, Zone::Hand);
+        let before = life(&g);
+        g.pick(cast(clone));
+        while !g.s.object(clone).on_battlefield() {
+            let d = g.decide();
+            if d.kind == DecisionKind::Priority {
+                g.pick(Opt::Pass);
+            } else {
+                g.choose(Choice::at(d.len() - 1));
+            }
+        }
+        // The opponent gets priority while the enters trigger is on the stack and destroys Clone.
+        g.pick(cast(kill));
+        g.pick_object(clone);
+        resolve_all(&g.t, &mut g.s, &mut g.x);
+        assert_eq!(g.s.object(clone).zone(), Zone::Graveyard);
+        assert_eq!(life(&g) - before, gained);
+    }
+}
+
+/// A color removed from a blue spell on the stack keeps it from counting among the blue spells you
+/// cast, so an earlier blue spell counts as another.
+#[test]
+fn a_color_removed_as_cast_keeps_the_spell_from_counting_as_its_own() {
+    for (other_blue, expected_power) in [(false, 2), (true, 4)] {
+        let mut g = game();
+        g.give(g.me, BLEACH.name, Zone::Battlefield);
+        if other_blue {
+            casts(&mut g, &BLUE_SPELL);
+        }
+        assert_eq!(power(&mut g, &GIANT), expected_power);
+    }
+    for (other_blue, gained) in [(false, 0), (true, 1)] {
+        let mut g = game();
+        g.give(g.me, BLEACH.name, Zone::Battlefield);
+        if other_blue {
+            casts(&mut g, &BLUE_SPELL);
+        }
+        assert_eq!(gains(&mut g, &THIEF), gained);
     }
 }

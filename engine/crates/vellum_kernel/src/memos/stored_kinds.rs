@@ -59,7 +59,7 @@ impl<L: Layout> Memo<L> {
                 Kinds::MORPHED
             }
             Memo::TurnsUpWhenUsed | Memo::Holds(_) => Kinds::TURNS_UP,
-            Memo::Cast
+            Memo::Cast(_)
             | Memo::CastFrom(_)
             | Memo::HadFlashback
             | Memo::EnteredFrom(_)

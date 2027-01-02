@@ -272,7 +272,7 @@ impl<L: Layout> State<L> {
                 | Memo::Holds(_)
                 | Memo::TributePaid
                 | Memo::Doors(_)
-                | Memo::Cast
+                | Memo::Cast(_)
                 | Memo::ClassLevel(_)
                 | Memo::Solved
                 | Memo::Sector(_)

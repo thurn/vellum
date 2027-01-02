@@ -139,23 +139,6 @@ impl<L: Layout> State<L> {
         Copiable::of_card(self.card_really_is(slot)).with_other_half()
     }
 
-    /// The face that the object in `slot`, which was cast and has the copiable values `values`, had
-    /// as it became cast (see CR 601.2i): the one up, or the front face of the card itself if it has
-    /// entered as a copy of another card since.
-    pub fn face_as_cast(
-        &self,
-        t: &GameTable,
-        slot: L::Slot,
-        values: Copiable<L>,
-    ) -> &'static vellum_card::Face {
-        let card = self.card_really_is(slot);
-        if values.card() == card {
-            values.face(t)
-        } else {
-            t.def(card).front()
-        }
-    }
-
     /// The name of the permanent in `slot`: the one an effect sets ([`State::name_set`]), or else
     /// the one among its copiable values ([`Copiable::name`]), which is its face's unless a copy
     /// effect's exception changes it. A game with neither costs two tests more than its face.

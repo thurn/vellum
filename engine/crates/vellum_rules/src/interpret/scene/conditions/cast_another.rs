@@ -2,10 +2,9 @@
 //!
 //! Implements: none. Reads the trackers of the spells cast (see CR 601.2i).
 
-use vellum_card::{Filter, Objects, Words};
+use vellum_card::{Filter, Objects};
 use vellum_kernel::UnsignedNumber as _;
 
-use crate::filter::matches_cast_face;
 use crate::layout::Layout;
 
 use super::Scene;
@@ -29,24 +28,18 @@ impl<L: Layout> Scene<'_, L> {
     }
 
     /// Whether this object, a spell or a permanent that has just entered, is a spell you cast that
-    /// `filter` accepts. It is read as it was cast, not as effects have changed it since. A
-    /// permanent that has left is read as it last existed (see
+    /// `filter` accepts. It is judged by the filters that accepted it as it became cast (see
+    /// [CR 601.2i](https://yawgatog.com/resources/magic-rules/#R6012i)), not by what effects have
+    /// changed since. A permanent that has left is read as it last existed (see
     /// [CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "the effect uses the
     /// object's last known information."
     fn is_among_your_casts(&self, filter: &Filter) -> bool {
-        let (slot, values) = if let Some(source) = self.source() {
-            if !self.was_cast(source.slot) {
-                return false;
-            }
-            (source.slot, self.s.copiable(source.slot))
+        if let Some(source) = self.source() {
+            self.was_cast(source.slot) && self.s.cast_matched(self.t, source.slot, filter)
         } else {
-            let known = (self.subject.of.source).and_then(|source| self.s.last_known(source));
-            let Some(known) = known.filter(|known| known.was_cast()) else {
-                return false;
-            };
-            (known.object().slot, known.copiable)
-        };
-        let face = self.s.face_as_cast(self.t, slot, values);
-        matches_cast_face(filter, face, self.you(), &Words::NONE, 0)
+            (self.subject.of.source)
+                .and_then(|source| self.s.last_known(source))
+                .is_some_and(|known| known.was_cast() && known.cast_matched(self.t, filter))
+        }
     }
 }

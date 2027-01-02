@@ -113,6 +113,9 @@ pub struct LastKnown<L: Layout = Small> {
     /// waiting triggers of that ability choose among the others and add theirs
     /// ([`State::modes_chosen_before`]).
     pub modes_chosen: u8,
+    /// Which of the game's counted cast filters accepted the spell it was as it became cast
+    /// ([`crate::memos::Memo::Cast`]), read with [`LastKnown::cast_matched`].
+    pub(crate) cast_filters: u8,
     /// The values it had chosen as it entered ([`State::all_chosen`]), read with
     /// [`State::chosen_by`].
     pub(crate) chosen: choice::KnownChoices<L>,
@@ -300,6 +303,10 @@ impl<L: Layout> std::hash::Hash for LastKnown<L> {
             4u8.hash(h);
             more_flags.hash(h);
         }
+        if self.cast_filters != 0 {
+            5u8.hash(h);
+            self.cast_filters.hash(h);
+        }
     }
 }
 
@@ -390,6 +397,7 @@ impl<L: Layout> LastKnown<L> {
             && self.damaged_and_bearer == other.damaged_and_bearer
             && self.combat_history == other.combat_history
             && self.modes_chosen == other.modes_chosen
+            && self.cast_filters == other.cast_filters
             && self.chosen == other.chosen
             && self.other_names == other.other_names
             && self.copiable == other.copiable
@@ -551,6 +559,7 @@ impl<L: Layout> State<L> {
             ),
             combat_history: self.combat_history(slot),
             modes_chosen: 0,
+            cast_filters: self.cast_filters(slot).unwrap_or(0),
             chosen: choice::KnownChoices::of(self.all_chosen(slot)),
             other_names: self.other_names(slot)?,
             paid: self.costs_paid(slot),

@@ -189,6 +189,7 @@ impl<L: Layout> Relayout for LastKnown<L> {
             damaged_and_bearer: self.damaged_and_bearer.relayout(),
             combat_history: self.combat_history,
             modes_chosen: self.modes_chosen,
+            cast_filters: self.cast_filters,
             changed_names: relayout_changed(self.changed_names),
             chosen: self.chosen.relayout(),
             other_names: crate::last_known::relayout_names(&self.other_names),

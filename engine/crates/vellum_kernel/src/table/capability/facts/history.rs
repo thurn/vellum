@@ -318,6 +318,9 @@ pub(in crate::table) fn history_filters(
                 found.first_casts = true;
                 found.ranks_casts |= besides_this;
             }
+            Node::Condition(&Condition::CastAnother(_)) => {
+                found.cast_another = true;
+            }
             Node::Amount(_)
             | Node::Condition(_)
             | Node::Objects(_)

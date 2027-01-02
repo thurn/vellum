@@ -269,7 +269,7 @@ impl<L: Layout> Memo<L> {
             | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityTriggered { .. }
             | Memo::CastFromGraveyard(_)
-            | Memo::Cast
+            | Memo::Cast(_)
             | Memo::ClassLevel(_)
             | Memo::CombatBand(_)
             | Memo::LeftRight(_)

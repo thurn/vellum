@@ -37,13 +37,19 @@ impl<L: Layout> State<L> {
         noted.unwrap_or_else(|| self.object(slot).base_controller)
     }
 
-    /// Has the permanent that just entered in `slot` remember that `caster` cast its spell.
+    /// Has the permanent that just entered in `slot` remember that `caster` cast its spell, and
+    /// which counted filters accepted the spell as it became cast (`cast_filters`).
     /// "If you cast it" asks about the player it entered under the control of ([`Memo::Cast`]),
     /// who did not cast it where they took the spell or a replacement effect gave them the
     /// permanent ([`Memo::SpellTakenFrom`]).
-    pub fn remember_caster(&mut self, slot: L::Slot, caster: Seat) -> Result<(), Full> {
+    pub fn remember_caster(
+        &mut self,
+        slot: L::Slot,
+        caster: Seat,
+        cast_filters: u8,
+    ) -> Result<(), Full> {
         let memo = if caster == self.object(slot).base_controller {
-            Memo::Cast
+            Memo::Cast(cast_filters)
         } else {
             Memo::SpellTakenFrom(caster)
         };

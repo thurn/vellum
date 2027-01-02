@@ -17662,3 +17662,18 @@ was not found and fixed in the same session. Newest first.
   that group. Guard: `modal_x_cards_come_from_a_graveyard_that_holds_x` and
   `spliced_x_cards_come_from_a_graveyard_that_holds_x` in
   `engine/crates/vellum_rules_tests/tests/all/graveyard_targets.rs`.
+- **`Condition::CastAnother` misjudged whether the asking object was among its
+  controller's counted casts after a color change on the stack** (CR 601.2i, CR
+  608.2h). `count_counted_casts` counted a spell with the colors continuous
+  effects gave it as it became cast, while `is_among_your_casts` checked the
+  printed face from `State::face_as_cast`. A Clone made red by Painter's Servant
+  and entering as a copy of Hotheaded Giant counted as a red spell when cast,
+  was not subtracted because Clone's printed face is blue, and entered without
+  its two -1/-1 counters; removing a color from a spell on the stack failed the
+  other way. `count_counted_casts` now records the bitmask of matching counted
+  filters in `Memo::Cast(u8)` (only in games with a card asking `CastAnother`),
+  `origin::remember` carries it to the permanent, `LastKnown` preserves it, and
+  `State::face_as_cast` is deleted. Guard:
+  `a_color_added_as_cast_counts_the_clone_as_its_own_cast` and
+  `a_color_removed_as_cast_keeps_the_spell_from_counting_as_its_own` in
+  `engine/crates/vellum_rules_tests/tests/all/cast_another.rs`.

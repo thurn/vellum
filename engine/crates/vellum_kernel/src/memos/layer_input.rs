@@ -14,7 +14,7 @@ impl<L: Layout> Memo<L> {
     pub(super) fn layer_input(self) -> bool {
         match self {
             Memo::Paid(_)
-            | Memo::Cast
+            | Memo::Cast(_)
             | Memo::ClassLevel(_)
             | Memo::Solved
             | Memo::Monstrous

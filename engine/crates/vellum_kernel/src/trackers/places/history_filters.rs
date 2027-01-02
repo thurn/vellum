@@ -81,6 +81,9 @@ pub(crate) struct HistoryFilters {
     pub(crate) first_casts: bool,
     /// Whether some card asks that without counting the spell it was.
     pub(crate) ranks_casts: bool,
+    /// Whether some card asks whether a player cast another spell matching a filter
+    /// ([`vellum_card::Condition::CastAnother`]).
+    pub(crate) cast_another: bool,
     /// What each face asks as its spell becomes cast.
     pub(crate) as_cast: Vec<AsCast>,
 }
