@@ -108,7 +108,8 @@ impl<L: Layout> Pending<L> {
         | Pending::TurnStart(r)
         | Pending::ReplacingLoss(r)
         | Pending::Returning(r)
-        | Pending::PlayingLand { paused: r, .. } = self
+        | Pending::PlayingLand { paused: r, .. }
+        | Pending::ApplyingLegendRule { paused: r, .. } = self
         {
             Some(r)
         } else {

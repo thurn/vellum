@@ -46,7 +46,8 @@ fn replay_paused<'a, L: Layout>(
         | Pending::TurnStart(_)
         | Pending::ReplacingLoss(_)
         | Pending::Returning(_)
-        | Pending::PlayingLand { .. } => paused_step::replay_to_question(s, t, x, seen).ok(),
+        | Pending::PlayingLand { .. }
+        | Pending::ApplyingLegendRule { .. } => paused_step::replay_to_question(s, t, x, seen).ok(),
         Pending::None
         | Pending::PlayOrDraw { .. }
         | Pending::Mulligans

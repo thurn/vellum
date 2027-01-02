@@ -104,6 +104,7 @@ impl<L: Layout> Before<L> {
             | Pending::ReplacingLoss(_)
             | Pending::Returning(_)
             | Pending::PlayingLand { .. }
+            | Pending::ApplyingLegendRule { .. }
             | Pending::ExactCombatDamage(_)
             | Pending::Companion { .. }
             | Pending::CommanderColor { .. }
@@ -254,6 +255,9 @@ pub(super) fn settle<L: Layout>(
         }
         Pending::LegendRule { kept } => {
             if sba::unresolved_legends(s, t, kept).is_none() {
+                if sba::moves::may_ask_moving(s, t, sink)? {
+                    return crate::turn::paused_step::start_legend_rule(s, t, sink, kept);
+                }
                 return sba::apply_legend_rule(s, t, sink, kept);
             }
             Ok(())
@@ -327,6 +331,7 @@ pub(super) fn settle<L: Layout>(
         Pending::StepActions(_)
         | Pending::TurnStart(_)
         | Pending::ReplacingLoss(_)
+        | Pending::ApplyingLegendRule { .. }
         | Pending::Returning(_) => {
             s.forget_answers();
             Ok(())

@@ -29,8 +29,38 @@ pub(crate) fn may_ask<L: Layout>(
     moves(s, t, sink)
 }
 
-/// [`may_ask`] in a game with such a card. Deathtouch damage, finished Sagas and the world rule are
-/// read only by the check itself, so in a game with any of them it is taken to have something to move.
+/// Whether a move to a graveyard that is already known to happen (such as the legend rule) may
+/// stop at a replacement question ([`ReplacementKind::MoveChoice`]). One AND of the table in a
+/// game with no such card.
+#[inline]
+pub(crate) fn may_ask_moving<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<bool, Full> {
+    if !t.replaces_any().replaces(ReplacementKind::MoveChoice) {
+        return Ok(false);
+    }
+    has_choice(s, t, sink)
+}
+
+/// [`may_ask_moving`] in a game with such a card.
+#[cold]
+#[inline(never)]
+fn has_choice<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<bool, Full> {
+    layers::refresh(s, t, sink)?;
+    // Or a lasting effect may compete with one that exiles the permanent for good.
+    Ok(s.has_lasting_replacements()
+        || (s.replacing()).is_some_and(|r| r.replaces(ReplacementKind::MoveChoice)))
+}
+
+/// [`may_ask`] in a game with such a card. Deathtouch damage, finished Sagas, the world rule,
+/// defeated battles and superseded Roles are read only by the check itself, so in a game with any
+/// of them it is taken to have something to move.
 #[cold]
 #[inline(never)]
 fn moves<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> Result<bool, Full> {
@@ -38,12 +68,10 @@ fn moves<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> Resu
         Capability::Deathtouch,
         Capability::Saga,
         Capability::WorldRule,
+        Capability::Battles,
+        Capability::AttachmentStateChecks,
     ]);
-    layers::refresh(s, t, sink)?;
-    // Or a lasting effect may compete with one that exiles the permanent for good.
-    if !s.has_lasting_replacements()
-        && !(s.replacing()).is_some_and(|r| r.replaces(ReplacementKind::MoveChoice))
-    {
+    if !has_choice(s, t, sink)? {
         return Ok(false);
     }
     Ok(t.can_any(READ_LATER) || !doomed(s, t).0.is_empty())

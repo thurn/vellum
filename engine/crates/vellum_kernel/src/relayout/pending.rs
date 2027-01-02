@@ -432,6 +432,10 @@ impl<L: Layout> Relayout for Pending<L> {
                 face,
                 pay_life,
             },
+            &Pending::ApplyingLegendRule { ref paused, kept } => Pending::ApplyingLegendRule {
+                paused: paused.relayout(),
+                kept: bits(kept),
+            },
             &Pending::PlayingUnder {
                 player,
                 slot: s,

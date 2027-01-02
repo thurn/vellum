@@ -697,6 +697,7 @@ was not found and fixed in the same session. Newest first.
   ordinary ability's colors. Guard: a test in `waterbend.rs` with a printed and
   a granted ability, paying as a spell is cast and as one resolves. No type or
   check makes a list of mana options cover every ability of a source.
+
 - **A spell was offered that only its own reveal could pay for.** Casting
   Arahbo, Roar of the World with Sacellum Godspeaker counted Arahbo among the
   creature cards to reveal for mana, but it has left the hand by then (CR
@@ -17134,6 +17135,7 @@ was not found and fixed in the same session. Newest first.
   it now counts a player only if their action did something, and every accepted
   search. Guard: a scenario on Tempt with Immortality. No type or check makes an
   instruction that counts players read what each one's action did.
+
 - **A player with two permissions to play a card from their graveyard was never
   asked which one they used** (CR 601.3). With Lurrus of the Dream-Den and Serra
   Paragon, a spell always used Lurrus's permission and so could not gain Serra
@@ -17143,6 +17145,7 @@ was not found and fixed in the same session. Newest first.
   where the open permissions differ. Guard: scenarios in `graveyard_plays.rs`
   and the tests in `graveyard_types.rs`. No check can tell a fixed order from a
   choice the rules leave to the player.
+
 - **An activated ability forgot how often it had resolved once its source left**
   (CR 113.7a). With Bronze Cudgels' "+X/+0, where X is the number of times this
   ability has resolved this turn" activated three times, destroying the Cudgels
@@ -17153,6 +17156,7 @@ was not found and fixed in the same session. Newest first.
   `StackEntry::resolutions_mut`. Guard: two scenarios on Bronze Cudgels, and the
   card table refuses an activated ability that asks for the count and also uses
   that X (`keeps_resolutions`).
+
 - **Breathless Knight counted a creature that another player cast from a
   graveyard** (CR 601.2). Its controller got the +1/+1 counter for "you cast it
   from a graveyard" after taking the spell with Aethersnatch, or the creature
@@ -17165,6 +17169,7 @@ was not found and fixed in the same session. Newest first.
   file, and the card's text now renders as its Oracle text with no entry in
   `data/card-text-allowlist.json`. No check can tell which player an entry in
   that list leaves out.
+
 - **A copy of Vecna had none of the triggered abilities of the exiled cards**
   (CR 707.2). The token that The Book of Vile Darkness creates reads those
   abilities from the cards linked to it, and a Clone or a token copy had no
@@ -17175,6 +17180,7 @@ was not found and fixed in the same session. Newest first.
   tests in `vecna.rs` copy the token as a card enters, as a token and as a
   creature becomes a copy of a copy. Every way to make a copy passes an
   `Inherited`, so a new one can't leave the link out.
+
 - **A player with two permissions to cast one spell each turn from the top of
   their library was never asked which one a cast used** (CR 601.3, CR 607.2a).
   With two Cemetery Illuminators that had exiled cards of different types, the
@@ -17186,6 +17192,7 @@ was not found and fixed in the same session. Newest first.
   tests in `shared_card_types.rs` and `once_each_turn_plays.rs`, and scenarios
   on The Fourth Doctor. No check can tell a fixed order from a choice the rules
   leave to the player.
+
 - **Coin flips that nobody wins were told as won or lost** (CR 705.2). Rakdos,
   the Showstopper flips a coin for each creature, and the log and the banner
   said "You lost the flip" for tails without naming the creature. Instructions
@@ -17193,6 +17200,7 @@ was not found and fixed in the same session. Newest first.
   lost. They now note `Event::CoinFace`, which says heads or tails and the
   permanent the coin was for. Guard: no trigger matches the new event, and
   `each_coin_of_rakdos_names_its_creature` reads what both players are shown.
+
 - **Whirlwind Denial did not say which ability a payment saved** (CR 118.12a).
   Two triggers of one creature were asked about with the same card named, and an
   ability whose source was in a hidden zone with no card at all. A question
@@ -17202,6 +17210,7 @@ was not found and fixed in the same session. Newest first.
   `whirlwind_denial_says_which_ability_of_a_creature_it_asks_about` and the
   card's scenario, whose spec moments stop at each question. No type makes a new
   question about an ability name its place.
+
 - **Rewinding a game lost a waiting control of a player** (CR 724.1b). After a
   rewind to a turn's beginning, or a rebuild where a replay stopped, a player
   under Mindslaver decided for themselves in the turn that should have been
@@ -17211,6 +17220,7 @@ was not found and fixed in the same session. Newest first.
   and `an_old_save_with_a_waiting_mindslaver_still_loads`. Nothing makes a new
   `Payload` that outlasts a turn name its loss: `Effects::lingering` lets an
   effect on a player be unsaid.
+
 - **A state trigger of stacked tokens triggered once instead of once for each
   token** (CR 603.8). With three Barbarian Outcast, Covetous Dragon, Last Laugh
   or Tethered Griffin tokens in one stack, meeting the state condition
@@ -17221,6 +17231,7 @@ was not found and fixed in the same session. Newest first.
   for battlefield sources, so `State::share_triggers` and `part_one_token` give
   each token its own resolution. Guard: paired games (`just card pairs`) and the
   removal of those cards from `data/token-stack-differences.txt`.
+
 - **A modal triggered ability that remembers chosen modes recorded them on the
   shared stack** (CR 700.2b, CR 603.3c). With three alike tokens of Demonic
   Pact, Gala Greeters, Monument to Endurance, Parapet Thrasher, Kimoyo Beads or
@@ -17234,6 +17245,7 @@ was not found and fixed in the same session. Newest first.
   `modal.choose.unchosen` trigger on the stack. Guard: paired games
   (`just card pairs`) and the removal of those cards from
   `data/token-stack-differences.txt`.
+
 - **A total-power "other" cost counted a stacked token toward its own saddle
   cost** (CR 702.171a). With three 1/1 Brightfield Glider tokens (Saddle 3) or
   two 2/2 Seraphic Steed tokens (Saddle 4) in one stack, the engine offered to
@@ -17246,6 +17258,7 @@ was not found and fixed in the same session. Newest first.
   `stacked_mounts_do_not_count_themselves_toward_saddle_with_crew_rules` in
   `saddle.rs`, paired games (`just card pairs`), and removing both cards from
   `data/token-stack-differences.txt`.
+
 - **Tokens whose self-only static ability granted an anthem stacked into one
   slot** (CR 711.2a, CR 722.2a). Levelers and Spacecraft such as Coralhelm
   Commander, Kabira Vindicator, Lumen-Class Frigate, and Class-4 Tactical Cube
@@ -17268,6 +17281,7 @@ was not found and fixed in the same session. Newest first.
   permanent. It now reads `State::counters_of`. Guard:
   `each_creature_counts_its_own_counters_in_a_stack` in `counter_each.rs`, and
   Clamavus's paired games.
+
 - **Token stacks that left the battlefield together were counted as one object**
   (CR 111.1, CR 608.2h). Hellfire, Reign of Terror, Mogg Infestation, Join the
   Collective and Seeds of Innocence counted fewer deaths or destructions when
@@ -17286,6 +17300,7 @@ was not found and fixed in the same session. Newest first.
   `for_each_object_repeats_for_each_token_of_a_destroyed_stack` in
   `stack_departures.rs`, plus paired games (`just card pairs`) and the removal
   of the eight agreeing cards from `data/token-stack-differences.txt`.
+
 - **A batched triggered ability skipped its intervening "if" check on later
   copies** (CR 603.4). With three Spirit Mirror, Demonic Rising or Ophiomancer
   tokens in one stack, all three resolved as one batch and created three tokens
@@ -17407,3 +17422,20 @@ was not found and fixed in the same session. Newest first.
   `creator_token_restores_own_creator_when_temporary_copy_ends` in
   `engine/crates/vellum_rules_tests/tests/all/copy_durations.rs`, plus the
   `check_copies` invariant in `vellum_kernel/src/effects/copy.rs`.
+- **The legend rule did not ask which replacement effect applied when putting a
+  legendary permanent into a graveyard** (CR 616.1). Controlling Rest in Peace
+  and two Ugin's Nexuses let the legend rule exile the unkept Nexus under the
+  first replacement effect it found instead of asking its controller to choose
+  between Rest in Peace and Ugin's Nexus's own extra-turn replacement.
+  `perform_machine` in `vellum_rules/src/engine/answers.rs` called
+  `sba::apply_legend_rule` directly on the state without opening a pausing run,
+  so `replacement::answer` saw `asking.is_open() == false` and returned the
+  first candidate. When `sba::moves::may_ask_moving` sees a `MoveChoice`
+  replacement, `perform_machine` now runs `paused_step::apply_legend_rule`
+  (`Pending::ApplyingLegendRule` / `PausedRun::LegendRule`), which pauses for
+  the controller's choice and replays the move with the answer. Guard: both
+  legend-rule replacement-choice scenarios in
+  `engine/crates/vellum_cards/src/library/turn/skipped_extra_turns.rs` and both
+  lethal-damage replacement-choice scenarios in
+  `engine/crates/vellum_cards/src/library/again.rs`, checked against XMage and
+  Forge.

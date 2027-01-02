@@ -256,7 +256,8 @@ fn decision_of<L: Layout>(
         | Pending::TurnStart(ref r)
         | Pending::ReplacingLoss(ref r)
         | Pending::Returning(ref r)
-        | Pending::PlayingLand { paused: ref r, .. } => Ok(r.question.clone()),
+        | Pending::PlayingLand { paused: ref r, .. }
+        | Pending::ApplyingLegendRule { paused: ref r, .. } => Ok(r.question.clone()),
     }
 }
 

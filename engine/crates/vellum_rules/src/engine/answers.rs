@@ -48,7 +48,8 @@ pub(super) fn perform_machine<L: Layout>(
         | Pending::TurnStart(_)
         | Pending::ReplacingLoss(_)
         | Pending::Returning(_)
-        | Pending::PlayingLand { .. } => {
+        | Pending::PlayingLand { .. }
+        | Pending::ApplyingLegendRule { .. } => {
             crate::resolution::record_choice(d, c, false, |word| s.record_answer(word))
                 .and_then(|()| paused_step::run_again(s, t, x, a))
         }
@@ -379,7 +380,13 @@ pub(super) fn perform_machine<L: Layout>(
                 s.ask(Pending::LegendRule { kept });
                 Ok(())
             } else {
-                sba::apply_legend_rule(s, t, &mut x.events, kept)
+                sba::moves::may_ask_moving(s, t, &mut x.events).and_then(|asks| {
+                    if asks {
+                        paused_step::apply_legend_rule(s, t, x, a, kept)
+                    } else {
+                        sba::apply_legend_rule(s, t, &mut x.events, kept)
+                    }
+                })
             }
         }
         Pending::OrderEntered { group } => arrival_timestamps::pick(s, group, object()),

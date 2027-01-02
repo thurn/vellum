@@ -27,6 +27,7 @@ impl<L: Layout> State<L> {
                     | Pending::ReplacingLoss(_)
                     | Pending::Returning(_)
                     | Pending::PlayingLand { .. }
+                    | Pending::ApplyingLegendRule { .. }
             ),
             "a question to open"
         );
@@ -126,6 +127,7 @@ impl<L: Layout> State<L> {
                 face,
                 pay_life,
             },
+            PausedRun::LegendRule { kept } => Pending::ApplyingLegendRule { paused, kept },
         };
     }
 
@@ -160,7 +162,8 @@ impl<L: Layout> State<L> {
         | Pending::TurnStart(r)
         | Pending::ReplacingLoss(r)
         | Pending::Returning(r)
-        | Pending::PlayingLand { paused: r, .. } = &mut self.pending
+        | Pending::PlayingLand { paused: r, .. }
+        | Pending::ApplyingLegendRule { paused: r, .. } = &mut self.pending
         {
             r.record = Default::default();
             r.hidden = Default::default();
@@ -184,7 +187,8 @@ impl<L: Layout> State<L> {
         | Pending::TurnStart(r)
         | Pending::ReplacingLoss(r)
         | Pending::Returning(r)
-        | Pending::PlayingLand { paused: r, .. }) = &mut self.pending
+        | Pending::PlayingLand { paused: r, .. }
+        | Pending::ApplyingLegendRule { paused: r, .. }) = &mut self.pending
         else {
             unreachable!("a paused resolution or step");
         };

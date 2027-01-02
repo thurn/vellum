@@ -133,6 +133,7 @@ fn resolve_top<L: Layout>(
         | Pending::ReplacingLoss(_)
         | Pending::Returning(_)
         | Pending::PlayingLand { .. }
+        | Pending::ApplyingLegendRule { .. }
         | Pending::TurningFaceUp { .. }
         | Pending::OrderEntered { .. }
         | Pending::EnterChoosing { .. }

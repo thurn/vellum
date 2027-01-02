@@ -678,6 +678,13 @@ pub enum Pending<L: Layout = Small> {
         face: FaceIx,
         pay_life: bool,
     },
+    /// The legend rule putting the unkept legendary permanents into their owners' graveyards
+    /// ([`Pending::LegendRule`]), paused at a replacement choice for one of those moves
+    /// (see CR 616.1). `kept` is the legendary permanents their controllers chose to keep.
+    ApplyingLegendRule {
+        paused: Resolving<L>,
+        kept: Bitboard<L::Slot>,
+    },
     /// Which permission `player` plays the card in `slot`, still in a graveyard or on top of a library,
     /// under, where several that differ let them (see CR 601.3). It is asked before the card moves,
     /// since a permission may be for only some cards of the zone. `costs` are those the spell of its face `face` is
@@ -695,7 +702,7 @@ impl Copy for Pending<Small> {}
 /// A run outside a resolution that can pause at a question and run again from its start
 /// ([`State::pause_run`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PausedRun<S = ()> {
+pub enum PausedRun<S: crate::SlotId = crate::Slot> {
     /// [`Pending::StepActions`].
     StepActions,
     /// [`Pending::TurnStart`].
@@ -710,6 +717,8 @@ pub enum PausedRun<S = ()> {
         face: FaceIx,
         pay_life: bool,
     },
+    /// [`Pending::ApplyingLegendRule`].
+    LegendRule { kept: Bitboard<S> },
 }
 
 impl<L: Layout> Pending<L> {
@@ -722,7 +731,8 @@ impl<L: Layout> Pending<L> {
             | Pending::TurnStart(r)
             | Pending::ReplacingLoss(r)
             | Pending::Returning(r)
-            | Pending::PlayingLand { paused: r, .. } => Some(r),
+            | Pending::PlayingLand { paused: r, .. }
+            | Pending::ApplyingLegendRule { paused: r, .. } => Some(r),
             Pending::None
             | Pending::PlayOrDraw { .. }
             | Pending::Mulligans

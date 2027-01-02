@@ -30,6 +30,7 @@ const CLAMP: &str = names::SKULLCLAMP;
 const ARTIST: &str = names::BLOOD_ARTIST;
 const SEPHIROTH: &str = names::SEPHIROTH_FABLED_SOLDIER;
 const BOLT: &str = names::LIGHTNING_BOLT;
+const PEACE: &str = names::REST_IN_PEACE;
 const MURDER: &str = names::MURDER;
 const BEARS: &str = names::GRIZZLY_BEARS;
 const LIONS: &str = names::SAVANNAH_LIONS;
@@ -445,6 +446,36 @@ pub const EXILED_INSTEAD_OF_DYING: &[Scenario] = &[
             Resolve,
             THEM.has(Zone::Exile, BEARS, 2),
             ME.life(24),
+        ]),
+    // Lethal damage is a state-based action; the creature's controller chooses between The
+    // Darkness Crystal and Rest in Peace (CR 616.1).
+    Scenario::new("lethal damage beside Rest in Peace chooses The Darkness Crystal")
+        .interaction(&[BOLT, PEACE])
+        .battlefield(P0, &[CRYSTAL, PEACE, MOUNTAIN])
+        .hand(P0, &[BOLT])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            ME.casts(BOLT),
+            ME.targets(BEARS),
+            Resolve,
+            THEM.picks(CRYSTAL),
+            THEM.has(Zone::Exile, BEARS, 1),
+            THEM.has(Zone::Graveyard, BEARS, 0),
+            ME.life(22),
+        ]),
+    Scenario::new("lethal damage beside Rest in Peace chooses Rest in Peace")
+        .interaction(&[BOLT, PEACE])
+        .battlefield(P0, &[CRYSTAL, PEACE, MOUNTAIN])
+        .hand(P0, &[BOLT])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            ME.casts(BOLT),
+            ME.targets(BEARS),
+            Resolve,
+            THEM.picks(PEACE),
+            THEM.has(Zone::Exile, BEARS, 1),
+            THEM.has(Zone::Graveyard, BEARS, 0),
+            ME.life(20),
         ]),
 ];
 

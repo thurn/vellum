@@ -159,6 +159,20 @@ pub(crate) fn replacing_loss<L: Layout>(
     run_pausing(s, t, x, a, PausedRun::ReplacingLoss)
 }
 
+/// Applies the legend rule in a run that can stop at a replacement choice for a permanent it puts
+/// into a graveyard (see CR 616.1).
+#[cold]
+#[inline(never)]
+pub(crate) fn apply_legend_rule<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    x: &mut Scratch<L>,
+    a: &mut dyn Answers<L>,
+    kept: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    run_pausing(s, t, x, a, PausedRun::LegendRule { kept }).map(|_| ())
+}
+
 /// Runs the paused run of the open question again with its record.
 pub(crate) fn run_again<L: Layout>(
     s: &mut State<L>,
@@ -181,11 +195,40 @@ pub(crate) fn start_land<L: Layout>(
     sink: &mut Sink<L>,
     (slot, face, pay_life): (L::Slot, FaceIx, bool),
 ) -> Result<(), Full> {
-    let which = PausedRun::PlayingLand {
-        slot,
-        face,
-        pay_life,
-    };
+    start_pausing(
+        s,
+        t,
+        sink,
+        PausedRun::PlayingLand {
+            slot,
+            face,
+            pay_life,
+        },
+    )
+}
+
+/// Applies the legend rule from a caller without [`Scratch`] or [`Answers`] (such as when a
+/// player leaves the game), pausing at the first replacement choice
+/// ([`Pending::ApplyingLegendRule`]).
+#[cold]
+#[inline(never)]
+pub(crate) fn start_legend_rule<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    kept: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    start_pausing(s, t, sink, PausedRun::LegendRule { kept })
+}
+
+#[cold]
+#[inline(never)]
+fn start_pausing<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    which: PausedRun<L::Slot>,
+) -> Result<(), Full> {
     let mut before = s.clone();
     let mark = sink.len();
     let progress = run(s, t, sink, (&[], &L::EntryMask::default()), which);
@@ -225,6 +268,8 @@ fn which_paused<L: Layout>(s: &State<L>) -> PausedRun<L::Slot> {
             face,
             pay_life,
         }
+    } else if let Pending::ApplyingLegendRule { kept, .. } = *s.pending() {
+        PausedRun::LegendRule { kept }
     } else if matches!(s.pending(), Pending::TurnStart(_)) {
         PausedRun::TurnStart
     } else if matches!(s.pending(), Pending::ReplacingLoss(_)) {
@@ -373,6 +418,7 @@ fn run<L: Layout>(
             face,
             pay_life,
         } => casting::land::enter_asking(s, t, sink, slot, (face, pay_life)),
+        PausedRun::LegendRule { kept } => crate::sba::apply_legend_rule(s, t, sink, kept),
     };
     let stopped = sink.asking.end();
     sink.revealed = Bitboard::EMPTY;

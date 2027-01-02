@@ -303,6 +303,63 @@ pub const EXILED: &[Scenario] = &[
             ME.has_cards(Zone::Hand, 0),
             THEM.has_cards(Zone::Hand, 1),
         ]),
+    // The legend rule puts one Nexus into the graveyard; its controller still chooses between its
+    // own replacement and Rest in Peace (CR 616.1).
+    Scenario::new(
+        "the legend rule's Nexus exiled by its own ability beside Rest in Peace gives a turn",
+    )
+    .interaction(&[PEACE, SHATTER])
+    .battlefield(
+        P0,
+        &[
+            NEXUS, PEACE, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, MOUNTAIN, MOUNTAIN,
+        ],
+    )
+    .hand(P0, &[NEXUS, SHATTER])
+    .library(P0, &[PLAINS; 3])
+    .library(P1, &[PLAINS; 3])
+    .actions(&[
+        ME.casts(NEXUS),
+        Resolve,
+        ME.picks(NEXUS),
+        ME.picks(NEXUS),
+        ME.has(Zone::Exile, NEXUS, 1),
+        ME.casts(SHATTER),
+        Resolve,
+        ME.picks(PEACE),
+        ME.has(Zone::Exile, NEXUS, 2),
+        advance_to(2, MAIN),
+        ME.has_cards(Zone::Hand, 1),
+        THEM.has_cards(Zone::Hand, 0),
+        advance_to(3, MAIN),
+        ME.has_cards(Zone::Hand, 1),
+        THEM.has_cards(Zone::Hand, 1),
+    ]),
+    Scenario::new("the legend rule's Nexus exiled by Rest in Peace gives no turn")
+        .interaction(&[PEACE, SHATTER])
+        .battlefield(
+            P0,
+            &[
+                NEXUS, PEACE, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, MOUNTAIN, MOUNTAIN,
+            ],
+        )
+        .hand(P0, &[NEXUS, SHATTER])
+        .library(P0, &[PLAINS; 3])
+        .library(P1, &[PLAINS; 3])
+        .actions(&[
+            ME.casts(NEXUS),
+            Resolve,
+            ME.picks(NEXUS),
+            ME.picks(PEACE),
+            ME.has(Zone::Exile, NEXUS, 1),
+            ME.casts(SHATTER),
+            Resolve,
+            ME.picks(PEACE),
+            ME.has(Zone::Exile, NEXUS, 2),
+            advance_to(2, MAIN),
+            ME.has_cards(Zone::Hand, 0),
+            THEM.has_cards(Zone::Hand, 1),
+        ]),
     Scenario::new("a Nexus returned to its owner's hand gives no turn")
         .interaction(&[BOOMERANG])
         .battlefield(P0, &[NEXUS, ISLAND, ISLAND])

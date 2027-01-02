@@ -73,6 +73,7 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
                 face,
                 pay_life,
             } => (47_isize, paused, slot, face, pay_life).hash(state),
+            Self::ApplyingLegendRule { paused, kept } => (49_isize, paused, kept).hash(state),
             Self::TurningFaceUp {
                 slot,
                 cost,
