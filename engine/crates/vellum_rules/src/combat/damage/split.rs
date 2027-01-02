@@ -196,6 +196,8 @@ fn deal<L: Layout>(
     mut damaged: Bitboard<L::Slot>,
     preventable: Preventable,
 ) -> Result<Outcome<L>, Full> {
+    let split_hits = split_for_shared_shield(run, source, hits, preventable)?;
+    let hits = split_hits.as_ref().unwrap_or(hits);
     let mut to_players = PlayerSet::NOBODY;
     let mut gain = OneGain::new(run.game());
     let mut excess = excess::Excess::new(run.game().table);
@@ -222,6 +224,48 @@ fn deal<L: Layout>(
         did: !to_players.is_empty(),
         ..Outcome::of_count(damaged, dealt)
     })
+}
+
+/// Splits any stacked token permanent in `hits` (up to [`super::shared_shield::ASKED_APART`])
+/// when a shared prevention shield or redirection applies to it, so `Prevented::share_limited`
+/// asks how the shield is divided among the individual tokens (see CR 615.7).
+fn split_for_shared_shield<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    source: ObjectRef<L>,
+    hits: &Hits<L>,
+    preventable: Preventable,
+) -> Result<Option<Hits<L>>, Full> {
+    use vellum_kernel::stacks::TokenMultiplicity as _;
+    if !L::Multiplicity::SUPPORTED || !run.state().has_damage_effects() {
+        return Ok(None);
+    }
+    let needs_split = hits.as_slice().iter().flatten().any(|&(to, _)| {
+        let t = run.game().table;
+        let s = run.state();
+        super::shared_shield::needs_split(s, t, source, preventable, to)
+    });
+    if !needs_split {
+        return Ok(None);
+    }
+    let mut expanded = Hits::<L>::default();
+    for &(to, amount) in hits.as_slice().iter().flatten() {
+        let t = run.game().table;
+        let s = run.state();
+        if super::shared_shield::needs_split(s, t, source, preventable, to)
+            && let Recipient::Permanent(on) = to
+        {
+            let mut left = run.state().multiplicity(on.slot);
+            while left > 1 {
+                let game = run.game();
+                let one = crate::zones::tokens::stack::split_one(game.state, game.sink, on.slot)?;
+                let one = game.state().object_ref(one);
+                add::<L>(&mut expanded, Recipient::Permanent(one), amount)?;
+                left -= 1;
+            }
+        }
+        add::<L>(&mut expanded, to, amount)?;
+    }
+    Ok(Some(expanded))
 }
 
 /// [`DamageInstruction::DealDamageExcess`](vellum_card::DamageInstruction::DealDamageExcess): "This deals X damage to

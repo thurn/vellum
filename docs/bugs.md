@@ -26,6 +26,30 @@ was not found and fixed in the same session. Newest first.
   checks for `Gemstone Array` and `Druids' Repository` (removed from
   `data/token-stack-differences.txt`).
 
+- **Noncombat damage to a stacked token permanent skipped sharing a limited
+  shield across its tokens** (CR 615.7). When a shared prevention shield or
+  redirection (`ShieldScope::ToYours`, such as `Divine Deflection`) applied to
+  noncombat damage hitting a stack of identical tokens (`Pyroclasm` hitting two
+  Grizzly Bears tokens in one slot), `Prevented::share` saw a single `Part` with
+  multiplied damage and returned early without asking how to divide the shield
+  among the tokens. `shared_shield::split_targets` (called from
+  `combat::damage::deal_to` and `combat::damage::split::deal`) now splits
+  stacked permanents covered by a shared shield (up to `ASKED_APART`) before
+  `Prevented::share_limited` runs. Guard: paired-game check for
+  `Divine Deflection` (removed from `data/token-stack-differences.txt`).
+
+- **Prevention shields duplicated by splitting a token stack collided in
+  `Prevented::share`** (CR 615.7). When a per-permanent limited shield (such as
+  `Kitsune Palliator`'s next-1 shield on each creature) was placed on a token
+  stack and `Effects::split` duplicated it onto peeled tokens with the same
+  timestamp, `Key::Shield(timestamp)` merged those independent shields into one
+  entry in `replacement::damage::limited::Prevented::share` and `not_kept`,
+  asking the player to divide a single 1-damage shield across separate blockers.
+  Added `State::shield_on` and keyed `Prevented::share` and `Kept` by
+  `(key, shield_on(at))` so shields on different permanents stay distinct.
+  Guard: paired-game check for `Kitsune Palliator` (removed from
+  `data/token-stack-differences.txt`).
+
 - **Divided damage ordered untargeted recipients by raw slot index** (CR
   608.2d). In `interpret::run::choices::divided::deal`, the loop asked for each
   recipient's share in `slot` order
@@ -17110,6 +17134,7 @@ was not found and fixed in the same session. Newest first.
   for battlefield sources, so `State::share_triggers` and `part_one_token` give
   each token its own resolution. Guard: paired games (`just card pairs`) and the
   removal of those cards from `data/token-stack-differences.txt`.
+
 - **A modal triggered ability that remembers chosen modes recorded them on the
   shared stack** (CR 700.2b, CR 603.3c). With three alike tokens of Demonic
   Pact, Gala Greeters, Monument to Endurance, Parapet Thrasher, Kimoyo Beads or
@@ -17123,6 +17148,7 @@ was not found and fixed in the same session. Newest first.
   `modal.choose.unchosen` trigger on the stack. Guard: paired games
   (`just card pairs`) and the removal of those cards from
   `data/token-stack-differences.txt`.
+
 - **A total-power "other" cost counted a stacked token toward its own saddle
   cost** (CR 702.171a). With three 1/1 Brightfield Glider tokens (Saddle 3) or
   two 2/2 Seraphic Steed tokens (Saddle 4) in one stack, the engine offered to
@@ -17135,6 +17161,7 @@ was not found and fixed in the same session. Newest first.
   `stacked_mounts_do_not_count_themselves_toward_saddle_with_crew_rules` in
   `saddle.rs`, paired games (`just card pairs`), and removing both cards from
   `data/token-stack-differences.txt`.
+
 - **Tokens whose self-only static ability granted an anthem stacked into one
   slot** (CR 711.2a, CR 722.2a). Levelers and Spacecraft such as Coralhelm
   Commander, Kabira Vindicator, Lumen-Class Frigate, and Class-4 Tactical Cube
@@ -17157,6 +17184,7 @@ was not found and fixed in the same session. Newest first.
   permanent. It now reads `State::counters_of`. Guard:
   `each_creature_counts_its_own_counters_in_a_stack` in `counter_each.rs`, and
   Clamavus's paired games.
+
 - **Token stacks that left the battlefield together were counted as one object**
   (CR 111.1, CR 608.2h). Hellfire, Reign of Terror, Mogg Infestation, Join the
   Collective and Seeds of Innocence counted fewer deaths or destructions when
@@ -17175,6 +17203,7 @@ was not found and fixed in the same session. Newest first.
   `for_each_object_repeats_for_each_token_of_a_destroyed_stack` in
   `stack_departures.rs`, plus paired games (`just card pairs`) and the removal
   of the eight agreeing cards from `data/token-stack-differences.txt`.
+
 - **A batched triggered ability skipped its intervening "if" check on later
   copies** (CR 603.4). With three Spirit Mirror, Demonic Rising or Ophiomancer
   tokens in one stack, all three resolved as one batch and created three tokens
@@ -17195,6 +17224,7 @@ was not found and fixed in the same session. Newest first.
   `State::count_by` when `s.note_visited` records a new visit for the stack.
   Guard: paired games (`just card pairs`) and removing Storybook Ride from
   `data/token-stack-differences.txt`.
+
 - **`DistributeMovedCounters` stopped asking about remaining tokens in a stack
   when the player gave 0 counters to earlier ones** (CR 608.2d). With Forgotten
   Ancient holding one +1/+1 counter and three Grizzly Bears tokens sharing one

@@ -568,12 +568,8 @@ fn play_in_step(
             (Step::Decide(dx), Step::Decide(dy)) => (dx, dy),
             _ => return Err(format!("one game is over: {} / {}", asked(&x), asked(&y))),
         };
-        if (dx.kind, dx.player) != (dy.kind, dy.player) {
-            return Err(format!(
-                "the decisions differ. With a shared slot: {}. With a slot each: {}",
-                asked(&x),
-                asked(&y)
-            ));
+        if !same_decision(&x, &y, dx, dy)? {
+            return Ok(());
         }
         if waiting(&a.0) == waiting(&b.0) {
             let (seen, other) = (sight(&a.0), sight(&b.0));
@@ -666,6 +662,44 @@ fn outgrown(step: &Step<Large>) -> bool {
             StallReason::Capacity | StallReason::DecisionsPerTurn
         ))
     )
+}
+
+/// Returns `Ok(true)` when `dx` and `dy` ask the same decision, `Ok(false)` when they differ in
+/// an allowed equivalent way (such as `part_for_top` asking `Mode` of `0..=N` vs `YesNo`), and
+/// `Err` otherwise.
+fn same_decision(
+    x: &Step<Large>,
+    y: &Step<Large>,
+    dx: &Decision<Large>,
+    dy: &Decision<Large>,
+) -> Result<bool, String> {
+    if (dx.kind, dx.player) == (dy.kind, dy.player) {
+        return Ok(true);
+    }
+    if dx.player == dy.player && is_top_of_library_split(dx, dy) {
+        return Ok(false);
+    }
+    Err(format!(
+        "the decisions differ. With a shared slot: {}. With a slot each: {}",
+        asked(x),
+        asked(y)
+    ))
+}
+
+fn is_top_of_library_split(shared: &Decision<Large>, apart: &Decision<Large>) -> bool {
+    use vellum_card::{Place, Purpose};
+    shared.kind == DecisionKind::Mode
+        && shared.prompt.purpose == Purpose::ChooseNumber
+        && shared.candidates.len() >= 2
+        && (0..shared.candidates.len()).all(|i| {
+            matches!(
+                shared.candidates.option(Choice::at(i)),
+                Some(Opt::Number(_))
+            )
+        })
+        && apart.kind == DecisionKind::YesNo
+        && apart.prompt.purpose == Purpose::Move
+        && apart.prompt.places == [Place::Top, Place::Graveyard]
 }
 
 fn asked(step: &Step<Large>) -> String {

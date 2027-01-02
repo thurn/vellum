@@ -42,6 +42,9 @@ pub(crate) type Dealing<L> = (ObjectRef<L>, Recipient<L>, <L as Layout>::Count, 
 /// How much of a limited effect is kept for the damage of `source` to `to`.
 pub(super) struct Kept<L: Layout> {
     by: Key<L::Slot>,
+    /// The permanent the shield is on, if any, so two shields duplicated from a split token stack
+    /// (which share a timestamp) stay distinct.
+    on: Option<L::Slot>,
     source: ObjectRef<L>,
     to: Recipient<L>,
     amount: u64,
@@ -122,7 +125,8 @@ impl<L: Layout> Prevented<L> {
         if parts.len() < 2 {
             return Ok(());
         }
-        let mut limited: Vec<(Candidate<L::Slot>, u64)> = Vec::new();
+        type Limited<S> = (Candidate<S>, Option<S>, u64);
+        let mut limited: Vec<Limited<L::Slot>> = Vec::new();
         for part in &mut parts {
             let all = candidates(s, t, &part.damage, self, &[])?;
             let all = || all.as_slice().iter().flatten();
@@ -134,9 +138,12 @@ impl<L: Layout> Prevented<L> {
                 let Some(left) = left_of(s, &found) else {
                     continue;
                 };
+                let on = s.shield_on(found.at);
                 part.found.push(found);
-                if limited.iter().all(|(other, _)| other.key != found.key) {
-                    limited.push((found, left));
+                if (limited.iter())
+                    .all(|&(other, other_on, _)| (other.key, other_on) != (found.key, on))
+                {
+                    limited.push((found, on, left));
                 }
             }
         }
@@ -150,9 +157,16 @@ impl<L: Layout> Prevented<L> {
             (place.unwrap_or(order.len()), is_player)
         });
         self.choose_next_times(game, &mut parts)?;
-        for (by, left) in limited {
+        for (by, on, left) in limited {
+            let s = game.state();
             let mut hit: Vec<&mut Part<L>> = (parts.iter_mut())
-                .filter(|part| part.amount > 0 && part.found.iter().any(|c| c.key == by.key))
+                .filter(|part| {
+                    part.amount > 0
+                        && part
+                            .found
+                            .iter()
+                            .any(|c| (c.key, s.shield_on(c.at)) == (by.key, on))
+                })
                 .collect();
             let all = hit
                 .iter()
@@ -163,6 +177,7 @@ impl<L: Layout> Prevented<L> {
                 for (part, &amount) in hit.iter().zip(&shares) {
                     self.kept.push(Kept {
                         by: by.key,
+                        on,
                         source: part.damage.source,
                         to: part.damage.to,
                         amount,
@@ -201,8 +216,9 @@ impl<L: Layout> Prevented<L> {
         (by, at): (Key<L::Slot>, usize),
         amount: L::Count,
     ) -> L::Count {
+        let on = s.shield_on(at);
         let kept = (self.kept.iter())
-            .filter(|kept| kept.by == by)
+            .filter(|kept| kept.by == by && kept.on == on)
             .fold(0, |n: u64, kept| n.saturating_add(kept.amount));
         if kept == 0 {
             return amount;

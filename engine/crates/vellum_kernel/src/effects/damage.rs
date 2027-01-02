@@ -355,6 +355,14 @@ impl<L: Layout> State<L> {
         (effect.left > 0).then(|| L::Count::from(effect.left))
     }
 
+    /// The object that the shield or redirection at `at` is on, or none when it is on a player.
+    pub fn shield_on(&self, at: usize) -> Option<L::Slot> {
+        match self.effects.entries.as_slice().get(at)?.affected {
+            Affects::Object { slot, .. } => Some(slot),
+            Affects::Player(_) | Affects::Game | Affects::Set(_) => None,
+        }
+    }
+
     /// Uses the redirection of the next damage at `at` ([`DamageEffectAt::at`]) for `amount`
     /// damage, and returns how much of that it deals to something else. It loses as much, as a
     /// shield that prevents the next damage does (see CR 615.7), and ends once nothing is left.

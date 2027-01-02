@@ -654,8 +654,11 @@ pub(crate) fn deal_to<L: Layout>(
     let mut damaged = Bitboard::EMPTY;
     let mut gain = OneGain::new(run.game());
     let mut to_players = PlayerSet::NOBODY;
-    let left = (among.map(|found| run.state().permanents_in(found)))
+    let mut left = (among.map(|found| run.state().permanents_in(found)))
         .or_else(|| permanents.map(|objects| run.permanents(objects)));
+    if let Some(targets) = &mut left {
+        shared_shield::split_targets(run.game(), source, Preventable::Yes, targets)?;
+    }
     gain.share_among(run.game(), &[(source, amount, 1)], (players, left))?;
     if let Some(players) = players {
         for player in run.state().players_in_turn_order(players) {

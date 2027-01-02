@@ -75,3 +75,72 @@ fn split_while_shared<L: Layout>(
     }
     Ok(())
 }
+
+/// Whether `to` is a stacked token permanent (up to [`ASKED_APART`]) covered by a shared
+/// prevention shield or redirection from `source`.
+pub(super) fn needs_split<L: Layout>(
+    s: &crate::state::State<L>,
+    t: &crate::table::GameTable,
+    source: ObjectRef<L>,
+    preventable: Preventable,
+    to: Recipient<L>,
+) -> bool {
+    let Recipient::Permanent(on) = to else {
+        return false;
+    };
+    s.permanent(on).is_some()
+        && s.multiplicity(on.slot) > 1
+        && s.multiplicity(on.slot) <= ASKED_APART
+        && s.shares_a_shield(s.controller(on.slot), source, preventable.of(s, t, to))
+}
+
+/// Splits every stacked token permanent in `targets` (up to [`ASKED_APART`]) covered by a shared
+/// shield or redirection from `source`, adding the peeled tokens to `targets` so
+/// `Prevented::share_limited` asks how the shield is divided among individual tokens (see CR 615.7).
+#[inline]
+pub(super) fn split_targets<L: Layout>(
+    game: &mut Game<'_, L>,
+    source: ObjectRef<L>,
+    preventable: Preventable,
+    targets: &mut vellum_kernel::reference::Permanents<L>,
+) -> Result<(), Full> {
+    if !L::Multiplicity::SUPPORTED || !game.state().has_damage_effects() {
+        return Ok(());
+    }
+    split_targets_cold(game, source, preventable, targets)
+}
+
+#[cold]
+#[inline(never)]
+fn split_targets_cold<L: Layout>(
+    game: &mut Game<'_, L>,
+    source: ObjectRef<L>,
+    preventable: Preventable,
+    targets: &mut vellum_kernel::reference::Permanents<L>,
+) -> Result<(), Full> {
+    let mut slots = targets.slots();
+    let mut check = *targets;
+    let mut changed = false;
+    while let Some(permanent) = game.state().next_permanent(&mut check) {
+        let on = permanent.into();
+        if needs_split(
+            game.state(),
+            game.table(),
+            source,
+            preventable,
+            Recipient::Permanent(on),
+        ) {
+            let mut left = game.state().multiplicity(on.slot);
+            while left > 1 {
+                let one = split_one(game.state, game.sink, on.slot)?;
+                slots.insert(one);
+                left -= 1;
+                changed = true;
+            }
+        }
+    }
+    if changed {
+        *targets = game.state().permanents_in(slots);
+    }
+    Ok(())
+}

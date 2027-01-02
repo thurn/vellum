@@ -25,9 +25,6 @@ cards_2022_h2/dmu/djinn_of_the_fountain
 cards_2020_h1/c20/tayam_luminous_enigma
 
 # One game asks a player for a decision, or gives priority, that the other does not.
-cards_2005/bok/kitsune_palliator
-cards_2006/tsp/pulmonic_sliver
-cards_2012/avr/divine_deflection
 cards_1995/ice/minion_of_leshrac
 cards_2011/mbs/cryptoplasm
 cards_2015/bfz/kiora_master_of_the_depths
