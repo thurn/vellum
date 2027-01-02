@@ -35,6 +35,16 @@ const REPLAY_POLL: Duration = if cfg!(test) {
     Duration::from_secs(2)
 };
 
+/// What a poll of the hub found about the active train.
+enum Need {
+    /// This canonical platform must handle the returned train need.
+    Yes(Yielded),
+    /// No canonical work is due. `verifying` is `false` when the hub reported no active train or
+    /// a train outside `Phase::Verifying`, so neither `Action::PortableTake` nor `unsearched`
+    /// can succeed.
+    No { verifying: bool },
+}
+
 impl TipVerifier {
     /// The head of the train that a sweep must yield to now. It yields first to work that
     /// requires this platform, then to portable batches, even when this canonical host has no
@@ -47,13 +57,17 @@ impl TipVerifier {
     /// search a reason to yield. Another machine runs those when this one does not, so work that
     /// loses more by stopping, such as a whole listing, leaves them.
     pub(in crate::tip) fn train_waiting_for(&self, ctx: &Context, helps: bool) -> Option<Commit> {
-        let found = self.train_need(ctx, |_| true).or_else(|| {
-            let selected = helps.then(|| self.portable_candidate(ctx)).flatten()?;
-            Some(Yielded {
-                to: selected.commit,
-                why: TrainNeed::PortableBatch,
-            })
-        })?;
+        let found = match self.train_need(ctx, |_| true) {
+            Need::Yes(found) => Some(found),
+            Need::No { verifying } if helps && verifying => {
+                let selected = self.portable_candidate(ctx)?;
+                Some(Yielded {
+                    to: selected.commit,
+                    why: TrainNeed::PortableBatch,
+                })
+            }
+            Need::No { .. } => None,
+        }?;
         let to = found.to.clone();
         *self.yielded.lock().unwrap_or_else(PoisonError::into_inner) = Some(found);
         Some(to)
@@ -66,17 +80,22 @@ impl TipVerifier {
         ctx: &Context,
         recovery: impl Fn(&Operation) -> bool,
     ) -> Option<Commit> {
-        self.train_need(ctx, recovery).map(|need| need.to)
+        match self.train_need(ctx, recovery) {
+            Need::Yes(need) => Some(need.to),
+            Need::No { .. } => None,
+        }
     }
 
-    fn train_need(&self, ctx: &Context, recovery: impl Fn(&Operation) -> bool) -> Option<Yielded> {
-        let platform = self.canonical_platform(ctx)?;
-        let poll = || -> Result<Option<Yielded>> {
+    fn train_need(&self, ctx: &Context, recovery: impl Fn(&Operation) -> bool) -> Need {
+        let Some(platform) = self.canonical_platform(ctx) else {
+            return Need::No { verifying: true };
+        };
+        let poll = || -> Result<Need> {
             let repository = &ctx.config.repository;
             let master = ctx.git.tip(&repository.master)?;
             let staging = ctx.git.tip(&repository.staging)?;
             if !ctx.git.is_ancestor(&master, &staging)? {
-                return Ok(Some(Yielded {
+                return Ok(Need::Yes(Yielded {
                     to: staging,
                     why: TrainNeed::Diverged,
                 }));
@@ -97,7 +116,7 @@ impl TipVerifier {
                 },
             )?;
             let Some(record) = &response.status.active else {
-                return Ok(None);
+                return Ok(Need::No { verifying: false });
             };
             let recheck = record.owes_recheck(platform);
             let offered = response.recovery.as_ref().or(recheck.as_ref());
@@ -108,16 +127,18 @@ impl TipVerifier {
             } else if self.verification_wanted(ctx, &reply, &response, true) {
                 TrainNeed::Verification
             } else {
-                return Ok(None);
+                return Ok(Need::No {
+                    verifying: record.phase == Phase::Verifying,
+                });
             };
-            Ok(Some(Yielded {
+            Ok(Need::Yes(Yielded {
                 to: record.pin.head.clone(),
                 why,
             }))
         };
         poll().unwrap_or_else(|error| {
             eprintln!("ignite: could not ask the hub whether a train needs this machine: {error}");
-            None
+            Need::No { verifying: false }
         })
     }
 

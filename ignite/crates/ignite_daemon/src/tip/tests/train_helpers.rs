@@ -301,3 +301,51 @@ fn a_canonical_host_outside_the_roster_yields_its_sweep_to_portable_work() {
     assert_eq!(owner_round(&fleet), TipOutcome::TrainChecked);
     assert!(runners(&fleet).iter().any(|(_, machine)| machine == "m-2"));
 }
+
+#[test]
+fn train_waiting_skips_portable_take_without_a_verifying_train() {
+    let check_case = |active_promoting: bool| {
+        let (fleet, _) = fleet(true);
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let mut peer_ctx = if active_promoting {
+            fleet.linux.clone()
+        } else {
+            fleet.windows.clone()
+        };
+        let host = if active_promoting { "linux" } else { "windows" };
+        peer_ctx.hub = Arc::new(
+            SpyHub::new(fleet.world.hub.clone())
+                .with_candidates(fleet.db.clone())
+                .recording_candidates(log.clone())
+                .with_clock(fleet.world.clock.clone())
+                .with_verifier(peer_ctx.machine.clone()),
+        );
+        if active_promoting {
+            assert_eq!(owner_round(&fleet), TipOutcome::TrainChecked);
+            assert_eq!(fleet.active().phase, Phase::Promoting);
+        } else {
+            let staging_ref = peer_ctx.config.repository.staging.clone();
+            fleet.world.git.set_tip(&staging_ref, fleet.world.master());
+        }
+        let peer = TipVerifier::new(fleet.world.work.clone(), "test").with_host(host);
+        assert_eq!(peer.train_waiting(&peer_ctx), None);
+        let portable_asks = log
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|cmd| {
+                matches!(
+                    cmd,
+                    ignite_core::tipround::shared::Command::Train(req)
+                        if matches!(req.action, Action::PortableTake { .. } | Action::Show)
+                )
+            })
+            .count();
+        assert_eq!(
+            portable_asks, 0,
+            "active_promoting={active_promoting}: should not ask for portable work"
+        );
+    };
+    check_case(false);
+    check_case(true);
+}
