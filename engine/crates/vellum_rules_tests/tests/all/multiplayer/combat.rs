@@ -208,6 +208,7 @@ static CARDS: CardTable = CardTable::new(&[
     &crowded::SIREN,
     &crowded::FLUNKY,
     &crowded::HERMIT,
+    &crowded::SHY,
     &chooser::CHIEF,
     &taxed_blocks::TAXER,
     &taxed_blocks::LURE,

@@ -375,7 +375,7 @@ fn declarations<L: Layout>(
     // Requirements that count only once some creature attacks.
     let toll = |slot| raised + requirements::once_any_attacks(s, t, slot);
     let crowded = crowded::counts(s, t, eligible, &|slot| {
-        needs_greater(slot) || !partners_needed(s, t, slot, true).is_empty()
+        !partners_needed(s, t, slot, true).is_empty()
     });
     let more = |slot: L::Slot| {
         (together.iter().zip(asked))

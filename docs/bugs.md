@@ -17876,3 +17876,17 @@ was not found and fixed in the same session. Newest first.
   `paid_life.rs` already does for life paid for mana). Guard:
   `lands_pay_before_unlimited_life_ability` in
   `engine/crates/vellum_rules_tests/tests/all/life_price_mana.rs`.
+- **Attack-limit requirement search skipped boards with a creature that needs
+  greater power beside it** (CR 508.1c, CR 508.1d). `applies_in_force` in
+  `engine/crates/vellum_rules/src/combat/requirements/crowded.rs` fell back to
+  the older requirement search when the active player controlled a creature with
+  `Governed::UnlessGreaterPower`, and `counts` in
+  `engine/crates/vellum_rules/src/reference/combat/crowded.rs` skipped those
+  boards too. With several defending players or a planeswalker, the older
+  search could offer an attacker that took the last place from a creature that
+  must attack that player, or let a restricted creature attack when no greater
+  creature had a place left. `Class` and `Field` now track creature power and
+  whether a creature needs greater power beside it, and both `applies_in_force`
+  and `counts` now handle those boards. Guard: `seeded_boards_agree_with_the_reference`
+  in `engine/crates/vellum_rules_tests/tests/all/multiplayer/combat/crowded.rs`,
+  which now includes `Test Shy` with `Governed::UnlessGreaterPower`.

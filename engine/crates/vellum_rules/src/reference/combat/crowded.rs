@@ -19,14 +19,14 @@ use crate::state::{AttackTarget, RuleKind, State};
 use crate::table::GameTable;
 
 /// Whether the places left are counted here: a defending player has room for only so many, no
-/// creature costs something to attack with, and none needs one with greater power beside it.
+/// creature costs something to attack with, and none needs a specific partner beside it.
 pub(super) fn counts<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     eligible: &[L::Slot],
-    needs_greater: &dyn Fn(L::Slot) -> bool,
+    needs_partner: &dyn Fn(L::Slot) -> bool,
 ) -> bool {
-    !(eligible.iter()).any(|&slot| needs_greater(slot))
+    !(eligible.iter()).any(|&slot| needs_partner(slot))
         && t.rules_of(RuleKind::AttackCostPart).is_empty()
         && (s.defending_players()).any(|player| combat::player_room(s, t, player).is_some())
         && (eligible.iter()).all(|&slot| combat_cost_on(s, t, slot).is_ok_and(ManaCost::is_zero))

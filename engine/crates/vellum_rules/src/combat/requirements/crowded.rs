@@ -20,7 +20,7 @@
 //! obeys nothing (see CR 508.1d). A creature is offered only while some place of its own can be paid
 //! for.
 //!
-//! This finds the picks where no creature needs one with greater power beside it ([`applies`]). The other declarations count the places left as a whole (`places`), and
+//! This finds the picks where no creature needs a specific partner beside it ([`applies`]). The other declarations count the places left as a whole (`places`), and
 //! this chooses among what a creature may attack for them too ([`keep_targets`]).
 //!
 //! [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
@@ -48,6 +48,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::state::{AttackTarget, RuleKind, State};
 use crate::table::{Capability, GameTable};
+use vellum_kernel::Number as _;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
 /// Room for any number, small enough that adding to it never overflows.
@@ -62,15 +63,13 @@ pub(super) fn applies<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
 #[cold]
 #[inline(never)]
 fn applies_in_force<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
-    let needs_greater = || {
+    let needs_partner = || {
         !t.rules_of(RuleKind::Alone).is_empty()
             && (s.permanents_with_derived()).any(|(slot, d)| {
-                s.is_active(d.controller)
-                    && (needs_greater_power_to_attack(s, t, slot)
-                        || Also::of(s, t, slot, true).needs_any())
+                s.is_active(d.controller) && Also::of(s, t, slot, true).needs_any()
             })
     };
-    t.rules_of(RuleKind::AttackCostPart).is_empty() && crowded::in_force(s, t) && !needs_greater()
+    t.rules_of(RuleKind::AttackCostPart).is_empty() && crowded::in_force(s, t) && !needs_partner()
 }
 
 /// Something that can be attacked.
@@ -90,6 +89,10 @@ struct Class<L: Layout> {
     /// The fewest attackers that a declaration with one has ([`company_to_attack`]), and whether one
     /// can only attack alone.
     company: (u16, bool),
+    /// Its power and whether it can't attack unless a creature with greater power also attacks.
+    /// Both are zero and false when no creature in the field has that need.
+    power: i64,
+    needs_greater: bool,
     /// How many of the requirements in `toward` count only once some creature attacks ([`toll`]).
     conditional: u32,
     /// Attacking would set off a requirement outside this scene.
@@ -114,6 +117,9 @@ struct Field<L: Layout> {
     count: u64,
     /// The fewest that a declaration with those has ([`company_to_attack`]).
     company: u16,
+    /// The highest power of a declared creature, and the highest of one that needs greater power.
+    max_power: Option<i64>,
+    max_need: Option<i64>,
 }
 
 impl<L: Layout> Field<L> {
@@ -149,6 +155,14 @@ impl<L: Layout> Field<L> {
                 attacked,
             });
         }
+        let alone = !t.rules_of(RuleKind::Alone).is_empty();
+        let has_greater =
+            alone
+                && (s.battlefield().iter().any(|&slot| {
+                    declared.contains(slot) && needs_greater_power_to_attack(s, t, slot)
+                }) || eligible_attackers::<L, false>(s, t).any(|slot| {
+                    may_join(s, t, declared, slot) && needs_greater_power_to_attack(s, t, slot)
+                }));
         let mut classes: Vec<Class<L>> = Vec::new();
         for slot in eligible_attackers::<L, false>(s, t) {
             if !may_join(s, t, declared, slot) {
@@ -159,6 +173,14 @@ impl<L: Layout> Field<L> {
                 company_to_attack(s, t, slot),
                 only_attacks_alone(s, t, slot),
             );
+            let (power, needs_greater) = if has_greater {
+                (
+                    s.power(t, slot).to_i64(),
+                    needs_greater_power_to_attack(s, t, slot),
+                )
+            } else {
+                (0, false)
+            };
             let conditional = toll::conditional(s, t, slot);
             let left_out = scene.leaves_out(slot);
             let by = payer_of(s, slot);
@@ -166,6 +188,8 @@ impl<L: Layout> Field<L> {
             if let Some(class) = (classes.iter_mut()).find(|class| {
                 class.toward == toward
                     && class.company == company
+                    && class.power == power
+                    && class.needs_greater == needs_greater
                     && class.conditional == conditional
                     && class.left_out == left_out
                     && class.by == by
@@ -176,12 +200,28 @@ impl<L: Layout> Field<L> {
                 classes.push(Class {
                     toward,
                     company,
+                    power,
+                    needs_greater,
                     conditional,
                     left_out,
                     many,
                     by,
                     members: Bitboard::single(slot),
                 });
+            }
+        }
+        let (mut company, mut max_power, mut max_need) = (0u16, None::<i64>, None::<i64>);
+        for &slot in s.battlefield() {
+            if !declared.contains(slot) {
+                continue;
+            }
+            company = company.max(company_to_attack(s, t, slot));
+            if has_greater {
+                let power = s.power(t, slot).to_i64();
+                max_power = Some(max_power.map_or(power, |m| m.max(power)));
+                if needs_greater_power_to_attack(s, t, slot) {
+                    max_need = Some(max_need.map_or(power, |m| m.max(power)));
+                }
             }
         }
         let limit = attack_limit(s, t);
@@ -196,11 +236,9 @@ impl<L: Layout> Field<L> {
                 .saturating_sub(count)
                 .min(UNLIMITED),
             count,
-            company: (s.battlefield().iter())
-                .filter(|&&slot| declared.contains(slot))
-                .map(|&slot| company_to_attack(s, t, slot))
-                .max()
-                .unwrap_or(0),
+            company,
+            max_power,
+            max_need,
         })
     }
 
@@ -244,9 +282,15 @@ impl<L: Layout> Field<L> {
         if let Some(of) = of {
             rest.left = rest.left.checked_sub(many)?;
             rest.classes[of].many = rest.classes[of].many.checked_sub(many)?;
-            let (company, only) = rest.classes[of].company;
+            let class = &rest.classes[of];
+            let (company, only) = class.company;
+            let (power, needs_greater) = (class.power, class.needs_greater);
             rest.count = rest.count.saturating_add(many);
             rest.company = rest.company.max(company);
+            rest.max_power = Some(rest.max_power.map_or(power, |m| m.max(power)));
+            if needs_greater {
+                rest.max_need = Some(rest.max_need.map_or(power, |m| m.max(power)));
+            }
             if only {
                 rest.left = 0;
             }
@@ -275,22 +319,52 @@ impl<L: Layout> Field<L> {
             .max()
     }
 
-    /// Whether a declared creature needs more beside it than are declared.
+    /// Whether a declared creature needs one with greater power beside it, and none is declared.
+    fn needs_greater_unmet(&self) -> bool {
+        self.max_need
+            .is_some_and(|n| self.max_power.is_none_or(|m| m <= n))
+    }
+
+    /// Whether a declared creature needs more beside it, or one with greater power, than are
+    /// declared.
     fn short(&self) -> bool {
-        self.count < u64::from(self.company)
+        self.count < u64::from(self.company) || self.needs_greater_unmet()
     }
 
     /// The most requirements that the rest of a legal declaration can obey. `None` if none is legal:
-    /// a creature declared needs more beside it, and too few others have a place.
+    /// a creature declared needs more beside it, or one with greater power, and no others fit.
     fn goal(&self) -> Option<i128> {
+        if self.needs_greater_unmet() {
+            let need = self.max_need.unwrap_or(i64::MIN);
+            return (0..self.classes.len())
+                .filter(|&of| !self.classes[of].needs_greater && self.classes[of].power > need)
+                .filter_map(|of| self.with_one_of(of))
+                .max();
+        }
         // Whether some creature declared next would need still more beside it, or none.
-        let concerned = || {
+        let company_concerned = || {
             (self.classes.iter()).any(|class| {
                 self.count + 1 < u64::from(class.company.0) || (self.count == 0 && class.company.1)
             })
         };
-        if !(self.short() || concerned()) {
-            return Some(self.most());
+        let power_concerned = || {
+            (self.classes.iter())
+                .any(|class| class.needs_greater && self.max_power.is_none_or(|m| m <= class.power))
+        };
+        if !self.short() && !company_concerned() {
+            if !power_concerned() {
+                return Some(self.most());
+            }
+            let mut best = self.most();
+            for of in 0..self.classes.len() {
+                if !self.classes[of].needs_greater
+                    && self.max_power.is_none_or(|m| self.classes[of].power > m)
+                    && let Some(most) = self.with_one_of(of)
+                {
+                    best = best.max(most);
+                }
+            }
+            return Some(best);
         }
         let more = (0..self.classes.len())
             .filter_map(|of| self.with_one_of(of))
@@ -382,6 +456,7 @@ impl<L: Layout> Field<L> {
             && self.classes.iter().any(|class| {
                 class.members.contains(slot)
                     && (class.company.0 < 3 || many >= u64::from(class.company.0))
+                    && (!class.needs_greater || self.max_power.is_some_and(|m| m > class.power))
                     && (class.toward.iter().zip(&self.places))
                         .any(|(own, place)| own.is_some() && place.room >= many)
             })
@@ -435,11 +510,9 @@ impl<L: Layout> Field<L> {
         let (class, place) = (2, 2 + self.classes.len());
         let host = place + self.places.len();
         let mut flow = Flow::new(host + self.hosts.len());
-        let together = self
-            .classes
-            .iter()
-            .enumerate()
-            .filter(|(_, of)| !of.company.1);
+        let together = self.classes.iter().enumerate().filter(|(_, of)| {
+            !of.company.1 && (!of.needs_greater || self.max_power.is_some_and(|m| m > of.power))
+        });
         for (i, of) in together {
             flow.edge(Flow::SOURCE, class + i, of.many, 0);
             for (at, own) in of.toward.iter().enumerate() {
@@ -471,7 +544,10 @@ impl<L: Layout> Field<L> {
         nobody.hosts[at].1 = 0;
         let mut best = nobody.most();
         for (of, class) in self.classes.iter().enumerate() {
-            if class.company.1 || class.by != self.hosts[at].0.by {
+            if class.company.1
+                || class.by != self.hosts[at].0.by
+                || (class.needs_greater && self.max_power.is_none_or(|m| m <= class.power))
+            {
                 continue;
             }
             for (place, own) in class.toward.iter().enumerate() {

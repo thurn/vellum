@@ -62,6 +62,22 @@ pub(super) static HERMIT: CardDef = vellum_card::card(
         })])
         .power_toughness(1, 4)],
 );
+/// "This creature can't attack unless a creature with greater power also attacks."
+pub(super) static SHY: CardDef = vellum_card::card(
+    "Test Shy",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .abilities(&[Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::UnlessGreaterPower {
+                attack: true,
+                block: false,
+                creatures: Objects::This,
+            },
+            when: When::AsUsual,
+        })])
+        .power_toughness(1, 1)],
+);
 
 const GATED_DECK: &Decklist = &[
     (20, "Test Land"),
@@ -81,6 +97,7 @@ const GATED_DECK: &Decklist = &[
     (1, "Test Exile"),
     (1, "Test Flunky"),
     (1, "Test Hermit"),
+    (1, "Test Shy"),
     (2, "Test Squad"),
     (1, "Test Follower"),
 ];
@@ -211,7 +228,13 @@ fn seeded_boards_agree_with_the_reference() {
         if roll(2) == 0 {
             creatures.push(g.put(Seat::P0, "Test Bear"));
         }
-        for name in ["Test Flunky", "Test Hermit", "Test Squad", "Test Follower"] {
+        for name in [
+            "Test Flunky",
+            "Test Hermit",
+            "Test Squad",
+            "Test Follower",
+            "Test Shy",
+        ] {
             if roll(4) == 0 {
                 creatures.push(g.put(Seat::P0, name));
             }
