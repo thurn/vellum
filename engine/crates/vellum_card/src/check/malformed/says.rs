@@ -133,7 +133,7 @@ impl Malformed {
                 "a copy names a `CopyException` past the face's `.excepts(...)`, or a `CopyChange::Has(ix)` names an ability past its `.grants(...)`: add the exception or the ability to the face, or fix the index. A form of `Replacement::enters_as_form` is an exception of a power and toughness, then a subtype if it gains one, then keywords if it has any, and there are two or more forms"
             }
             Malformed::AddMana => {
-                "`ManaGain::Choice` and `ManaGain::Product` let the activator choose the kind, which only a mana ability (`Ability::mana`, `Ability::mana_of`) can do: use `ManaGain::OfKind` for a fixed kind or `ManaGain::OfOneColor` or `ManaGain::InAnyCombination` to ask on resolution"
+                "`ManaGain::Choice` and `ManaGain::Product` let the activator choose the kind, which only a mana ability (`Ability::mana`, `Ability::mana_of`) can do: use `add_mana_of_kind` (`ManaGain::OfKind`) for a fixed kind or `ManaGain::OfOneColor` or `ManaGain::InAnyCombination` to ask on resolution"
             }
             Malformed::NewGame => {
                 "`TurnEffect::RestartGame` and `Effect::Subgame` belong in a spell or an activated or triggered ability: move them out of the replacement or mana ability"

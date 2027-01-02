@@ -289,8 +289,12 @@ fn a_copy_with_an_exception_its_face_does_not_list_is_refused() {
 fn mana_added_outside_a_mana_ability_is_refused() {
     const RITUAL: &[Ability] =
         &[Ability::spell().effect(&add_mana(you(), ManaSet::one(ManaColor::Black)))];
+    const TRIGGER: &[Ability] = &[Ability::triggered(&Trigger::ENTERS)
+        .effect(&add_mana(you(), ManaSet::one(ManaColor::Green)))];
     const LAND: &[Ability] = &[Ability::tap_for_mana(ManaSet::one(ManaColor::Black))];
     assert_eq!(checked(RITUAL), Err(Malformed::AddMana));
+    assert_eq!(checked(TRIGGER), Err(Malformed::AddMana));
+    assert!(Malformed::AddMana.says().contains("add_mana_of_kind"));
     assert_eq!(checked(LAND), Ok(()));
 }
 
