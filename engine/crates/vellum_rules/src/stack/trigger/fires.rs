@@ -165,7 +165,7 @@ pub(super) fn fires<L: Layout>(
                 EntersTrigger::EntersFrom(zone)
                     if matches!(zone, Zone::Graveyard | Zone::Library | Zone::Hand)
                         && trigger.whose != vellum_card::Players::EachPlayer
-                        && !graveyard::owner(s, object, you, true).is_some_and(whose) =>
+                        && graveyard::leaving(s, object, &trigger.whose, you).is_none() =>
                 {
                     None
                 }
@@ -217,8 +217,7 @@ pub(super) fn fires<L: Layout>(
                 .then(|| info(Some(object), you, s.x_of(object.slot))),
                 // Only the ability's controller's own hand is "your hand" (see CR 400.3).
                 EntersTrigger::EntersFromOutsideHand
-                    if from == Zone::Hand
-                        && graveyard::owner(s, object, you, false) == Some(you) =>
+                    if from == Zone::Hand && graveyard::owner(s, object) == Some(you) =>
                 {
                     None
                 }

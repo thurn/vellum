@@ -168,3 +168,160 @@ fn mana_for_spells_you_dont_own_does_not_offer_a_card_from_the_shared_graveyard(
 
     run(&CARDS, &SCENARIO).unwrap();
 }
+
+/// A shared graveyard is every player's graveyard, so an ability that triggers when a card is
+/// exiled from an opponent's graveyard must trigger when a card is exiled from it. No real card
+/// uses this wording on this trigger path, so the test defines one directly.
+#[test]
+fn an_exile_from_an_opponents_graveyard_triggers_in_a_shared_game() {
+    use vellum_card::prelude::{
+        Ability, CardDef, Face, Filter, Players, TargetKind, TargetSpec, Trigger, Types, ZoneSet,
+        exile, gain_life, target, you,
+    };
+
+    const A_GRAVEYARD_CARD: TargetSpec = TargetSpec::one(TargetKind::GraveyardCard, Filter::Any);
+    const WATCHER_NAME: &str = "Test Exile Watcher";
+    const EXILER_NAME: &str = "Test Exiler";
+    const FILLER_NAME: &str = "Test Filler";
+    static WATCHER: CardDef = CardDef {
+        name: WATCHER_NAME,
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::ENCHANTMENT,
+            abilities: &[Ability::triggered(
+                &Trigger::put_into_exile(ZoneSet::GRAVEYARD, Filter::Any)
+                    .whose(Players::EachOpponent),
+            )
+            .effect(&gain_life(you(), 1))],
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static EXILER: CardDef = CardDef {
+        name: EXILER_NAME,
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::SORCERY,
+            abilities: &[Ability::spell()
+                .targeting(&[A_GRAVEYARD_CARD])
+                .effect(&exile(target()))],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static FILLER: CardDef = CardDef {
+        name: FILLER_NAME,
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::CREATURE,
+            power: Some(2),
+            toughness: Some(2),
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static CATALOG: vellum_engine::CardTable =
+        vellum_engine::CardTable::new(&[&WATCHER, &EXILER, &FILLER]);
+
+    const SCENARIO: Scenario =
+        Scenario::new("Exile from an opponent's graveyard in a shared-deck game")
+            .shared()
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[WATCHER_NAME])
+            .hand(P0, &[EXILER_NAME])
+            .shared_library(&[FILLER_NAME])
+            .shared_graveyard(&[FILLER_NAME])
+            .actions(&[
+                ME.casts(EXILER_NAME),
+                Resolve,
+                Resolve,
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 21,
+                }),
+            ]);
+
+    run(&CATALOG, &SCENARIO).unwrap();
+}
+
+/// A shared graveyard is every player's graveyard, so an ability that triggers when a creature
+/// enters from an opponent's graveyard must trigger when a creature enters from it. No real card
+/// uses this wording on this trigger path, so the test defines one directly.
+#[test]
+fn an_entry_from_an_opponents_graveyard_triggers_in_a_shared_game() {
+    use vellum_card::Subject;
+    use vellum_card::prelude::{
+        Ability, CardDef, Face, Filter, Players, TargetKind, TargetSpec, Trigger, TriggerEvent,
+        Types, Zone as CardZone, gain_life, return_to_battlefield, target, you,
+    };
+
+    const A_GRAVEYARD_CREATURE: TargetSpec =
+        TargetSpec::one(TargetKind::GraveyardCard, Filter::Types(Types::CREATURE));
+    const WATCHER_NAME: &str = "Test Entry Watcher";
+    const REANIMATOR_NAME: &str = "Test Reanimator";
+    const BEAR_NAME: &str = "Test Bear";
+    static WATCHER: CardDef = CardDef {
+        name: WATCHER_NAME,
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::ENCHANTMENT,
+            abilities: &[Ability::triggered(
+                &Trigger::of(
+                    TriggerEvent::EntersFrom(CardZone::Graveyard),
+                    Subject::A(Filter::Types(Types::CREATURE)),
+                )
+                .whose(Players::EachOpponent),
+            )
+            .effect(&gain_life(you(), 1))],
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static REANIMATOR: CardDef = CardDef {
+        name: REANIMATOR_NAME,
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::SORCERY,
+            abilities: &[Ability::spell()
+                .targeting(&[A_GRAVEYARD_CREATURE])
+                .effect(&return_to_battlefield(target()))],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static BEAR: CardDef = CardDef {
+        name: BEAR_NAME,
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::CREATURE,
+            power: Some(2),
+            toughness: Some(2),
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static CATALOG: vellum_engine::CardTable =
+        vellum_engine::CardTable::new(&[&WATCHER, &REANIMATOR, &BEAR]);
+
+    const SCENARIO: Scenario =
+        Scenario::new("Entry from an opponent's graveyard in a shared-deck game")
+            .shared()
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[WATCHER_NAME])
+            .hand(P0, &[REANIMATOR_NAME])
+            .shared_library(&[BEAR_NAME])
+            .shared_graveyard(&[BEAR_NAME])
+            .actions(&[
+                ME.casts(REANIMATOR_NAME),
+                Resolve,
+                Resolve,
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 21,
+                }),
+            ]);
+
+    run(&CATALOG, &SCENARIO).unwrap();
+}

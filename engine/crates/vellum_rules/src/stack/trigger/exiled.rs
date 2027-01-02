@@ -30,7 +30,7 @@ use crate::table::{Capability, GameTable};
 ///
 /// `exiled` gives each object of the batch that goes to exile and the zone it leaves. "Your
 /// library" and "your graveyard" are the zones of the cards' owner, whoever exiles them
-/// ([`super::graveyard::owner`]), and in the shared-deck format they are every player's.
+/// ([`super::graveyard::leaving`]), and in the shared-deck format they are every player's.
 ///
 /// "That many" is how many matching cards that one occurrence exiles (see [CR 603.2c]). It is
 /// counted here, so that the number stands even if one of them leaves exile before the ability
@@ -79,8 +79,7 @@ pub(super) fn match_batched_exiles<L: Layout>(
                 let (object, you) = (s.object_ref(slot), of.controller.seat());
                 zones.contains(from)
                     && (tokens || cards_of(s, slot).next().is_some())
-                    && super::graveyard::owner(s, object, you, true)
-                        .is_some_and(|owner| s.is_for(&trigger.whose, owner, you))
+                    && super::graveyard::leaving(s, object, &trigger.whose, you).is_some()
                     && subject.matches(object, || {
                         words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
                     })

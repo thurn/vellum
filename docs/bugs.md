@@ -5787,6 +5787,18 @@ was not found and fixed in the same session. Newest first.
   Guard: "Erebos's Titan triggers when a creature card leaves a shared
   graveyard" in `engine/crates/vellum_cards/src/library/watch_clauses.rs`.
 
+- In the shared-deck format, an ability that triggers when a card is put into
+  exile from an opponent's graveyard or when a creature enters from an
+  opponent's graveyard would miss cards leaving the shared zone. Both
+  `exiled.rs` (`match_batched_exiles`) and `fires.rs`
+  (`EntersTrigger::EntersFrom`) still called `graveyard::owner(..., true)`,
+  which returned `Some(you)` for every card leaving a shared zone. The shared
+  player lookup now lives in `graveyard::leaving`, which all three callers
+  use, and `graveyard::owner` no longer takes a `leaving` flag. Guard:
+  `an_exile_from_an_opponents_graveyard_triggers_in_a_shared_game` and
+  `an_entry_from_an_opponents_graveyard_triggers_in_a_shared_game` in
+  `engine/crates/vellum_cards/tests/shared_ownerless.rs`.
+
 - While Back from the Brink was being written, it could be activated with mana
   that needed the card it exiles. Molt Tender makes mana by exiling a card from
   the graveyard, and the check of what a creature card costs counted the card
@@ -17355,6 +17367,7 @@ was not found and fixed in the same session. Newest first.
   `State::count_by` when `s.note_visited` records a new visit for the stack.
   Guard: paired games (`just card pairs`) and removing Storybook Ride from
   `data/token-stack-differences.txt`.
+
 - **`DistributeMovedCounters` stopped asking about remaining tokens in a stack
   when the player gave 0 counters to earlier ones** (CR 608.2d). With Forgotten
   Ancient holding one +1/+1 counter and three Grizzly Bears tokens sharing one
