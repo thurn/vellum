@@ -219,24 +219,38 @@ fn a_save_records_each_card_as_it_is_first_seen_and_the_flip_winner() {
 #[test]
 fn a_save_replays_the_same_under_another_seed() {
     let mut kinds = BTreeSet::new();
-    // Two games that between them show every kind of chance event below: seed 5 of the chance
-    // deck shows all but a library search, which a game of the test decks' seed 0 shows. Seeds
-    // 0 to 11 of the old sweep cost 9 s of every fast check.
-    let games = [(5, [CHANCE_DECK; 2]), (0, test_pairing(0).map(|d| d.list))];
-    for (seed, decks) in games {
-        let (game, view) = played(seed, decks);
-        replays_under_another_seed(game.replay(), &view);
-        kinds.extend(events(game.replay()));
-    }
-    let wanted = BTreeSet::from([
+    let chance_wanted = BTreeSet::from([
         "brainstorm",
         "coin flip",
-        "library search",
         "look at a hand",
         "look at a library's top",
         "mulligan",
         "shuffle and draw seven",
     ]);
+    // Search a few seeds for games that between them show every kind of chance event below,
+    // instead of pinning one seed whose random play can shift after unrelated rules changes.
+    for seed in 0..32 {
+        let (game, view) = played(seed, [CHANCE_DECK; 2]);
+        let found = events(game.replay());
+        if found.iter().any(|k| !kinds.contains(k)) {
+            replays_under_another_seed(game.replay(), &view);
+            kinds.extend(found);
+        }
+        if chance_wanted.is_subset(&kinds) {
+            break;
+        }
+    }
+    for seed in 0..16 {
+        let (game, view) = played(seed, test_pairing(seed).map(|d| d.list));
+        let found = events(game.replay());
+        if found.contains("library search") {
+            replays_under_another_seed(game.replay(), &view);
+            kinds.extend(found);
+            break;
+        }
+    }
+    let mut wanted = chance_wanted;
+    wanted.insert("library search");
     assert_eq!(kinds, wanted);
 }
 

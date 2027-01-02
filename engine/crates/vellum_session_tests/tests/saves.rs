@@ -296,40 +296,57 @@ fn a_version_1_save_that_no_longer_replays_does_not_upgrade() {
 
 #[test]
 fn a_decision_the_record_lacks_is_answered_when_it_has_one_candidate() {
-    let (game, view, answers) = played(5, 40);
-    // Not the last answer, where the record would simply end sooner.
-    let lone = answers[..answers.len() - 1]
-        .iter()
-        .rev()
-        .find(|a| a.candidates == 1)
+    let (mut file, view, at) = (0..32)
+        .find_map(|seed| {
+            let (game, view, answers) = played(seed, 40);
+            let file = game.replay();
+            // Not the last answer, where the record would simply end sooner, and not followed
+            // by an identical answer in the same step (which would legally fill the gap instead
+            // of forcing replay to answer the lone candidate itself).
+            let lone = answers[..answers.len() - 1].iter().rev().find(|a| {
+                if a.candidates != 1 {
+                    return false;
+                }
+                let c = chosen(&file.log[a.at]);
+                let next = file.log[a.at + 1..].iter().find_map(|e| match e {
+                    Entry::Choice(next) => Some(next),
+                    _ => None,
+                });
+                next.is_some_and(|n| {
+                    n.when() != c.when()
+                        || n.what.as_ref().map(|w| &w.act) != c.what.as_ref().map(|w| &w.act)
+                })
+            })?;
+            Some((file.clone(), view, lone.at))
+        })
         .expect("an exact stop with only a pass");
-    let mut file = game.replay().clone();
-    file.log.remove(lone.at);
+    file.log.remove(at);
     assert_eq!(replayed(&file).unwrap(), view);
 }
 
 #[test]
 fn a_priority_the_record_lacks_before_its_next_step_is_passed() {
-    let (game, view, answers) = played(8, 60);
-    let file = game.replay();
-    // A pass that could have done something else, the human's last in its step.
-    let next_when = |at: usize| {
-        file.log[at + 1..].iter().find_map(|e| match e {
-            Entry::Choice(c) => c.when(),
-            _ => None,
-        })
-    };
-    let pass = answers
-        .iter()
-        .find(|a| {
-            let c = chosen(&file.log[a.at]);
-            a.candidates > 1
-                && c.is_priority_pass()
-                && next_when(a.at).is_some_and(|next| Some(next) > c.when())
+    let (mut file, view, at) = (0..32)
+        .find_map(|seed| {
+            let (game, view, answers) = played(seed, 60);
+            let file = game.replay();
+            // A pass that could have done something else, the human's last in its step.
+            let next_when = |at: usize| {
+                file.log[at + 1..].iter().find_map(|e| match e {
+                    Entry::Choice(c) => c.when(),
+                    _ => None,
+                })
+            };
+            let pass = answers.iter().find(|a| {
+                let c = chosen(&file.log[a.at]);
+                a.candidates > 1
+                    && c.is_priority_pass()
+                    && next_when(a.at).is_some_and(|next| Some(next) > c.when())
+            })?;
+            Some((file.clone(), view, pass.at))
         })
         .expect("a pass with something to cast");
-    let mut file = file.clone();
-    file.log.remove(pass.at);
+    file.log.remove(at);
     assert_eq!(replayed(&file).unwrap(), view);
 }
 
@@ -340,26 +357,27 @@ fn a_priority_the_record_lacks_before_its_next_step_is_passed() {
 /// beginning.
 #[test]
 fn a_priority_the_record_lacks_before_a_reveal_is_passed() {
-    let (game, view, answers) = played(0, 60);
-    let file = game.replay();
-    let next_when = |at: usize| {
-        file.log[at + 1..].iter().find_map(|e| match e {
-            Entry::Choice(c) => c.when(),
-            _ => None,
-        })
-    };
-    let pass = answers
-        .iter()
-        .find(|a| {
-            let c = chosen(&file.log[a.at]);
-            a.candidates > 1
-                && c.is_priority_pass()
-                && matches!(file.log.get(a.at + 1), Some(Entry::Reveal { .. }))
-                && next_when(a.at).is_some_and(|next| Some(next) > c.when())
+    let (mut file, view, at) = (0..32)
+        .find_map(|seed| {
+            let (game, view, answers) = played(seed, 60);
+            let file = game.replay();
+            let next_when = |at: usize| {
+                file.log[at + 1..].iter().find_map(|e| match e {
+                    Entry::Choice(c) => c.when(),
+                    _ => None,
+                })
+            };
+            let pass = answers.iter().find(|a| {
+                let c = chosen(&file.log[a.at]);
+                a.candidates > 1
+                    && c.is_priority_pass()
+                    && matches!(file.log.get(a.at + 1), Some(Entry::Reveal { .. }))
+                    && next_when(a.at).is_some_and(|next| Some(next) > c.when())
+            })?;
+            Some((file.clone(), view, pass.at))
         })
         .expect("a pass before a reveal");
-    let mut file = file.clone();
-    file.log.remove(pass.at);
+    file.log.remove(at);
     assert_eq!(replayed(&file).unwrap(), view);
 }
 
