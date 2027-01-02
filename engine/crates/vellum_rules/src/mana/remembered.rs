@@ -567,7 +567,9 @@ pub(super) fn has_restricted<L: Layout>(
     slot: L::Slot,
     facts: FaceFacts,
 ) -> bool {
-    facts.has_restricted_mana() || is_granted_restricted(s, t, slot)
+    facts.has_restricted_mana()
+        || is_granted_restricted(s, t, slot)
+        || super::sources::is_merged_restricted(s, t, slot)
 }
 
 /// Whether a continuous effect grants the permanent in `slot` a restricted mana ability: never,
@@ -589,7 +591,8 @@ pub(super) fn restricted_beside_sacrifice<L: Layout>(
 ) -> bool {
     is_granted_restricted(s, t, slot)
         || (super::sources::is_granted_alternative(s, t, slot)
-            && s.definition(slot).facts(t).has_restricted_mana())
+            && (s.definition(slot).facts(t).has_restricted_mana()
+                || super::sources::is_merged_restricted(s, t, slot)))
 }
 
 #[cold]
@@ -601,7 +604,7 @@ fn has_restricted_grant<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -
 
 /// The restricted mana ability of the permanent in `slot`, whose derived characteristics are
 /// `d`, if `player` may tap it for mana now, with which of its abilities it is: the first of its
-/// own and granted abilities that `wanted` accepts.
+/// own, merged, exchanged, and granted abilities that `wanted` accepts.
 fn restricted_ability<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -615,7 +618,7 @@ fn restricted_ability<L: Layout>(
     }
     // Its own abilities, which `State::abilities` gives only while it has them.
     s.abilities(t, slot).find_map(|(ability, a)| match ability {
-        ObjectAbility::Own(_) | ObjectAbility::Granted(_)
+        ObjectAbility::Own(_) | ObjectAbility::Granted(_) | ObjectAbility::Merged(..)
             if is_tap_for_mana(a)
                 && a.spend().is_some()
                 // A product of several terms is planned in sequence (`super::rich`).

@@ -26,8 +26,8 @@ pub(crate) use changes::{ByChanges, used_up};
 pub use production::mana_contribution;
 use production::{Production, SourceScan};
 pub(super) use production::{
-    amount_alternatives, may_have_rich_mana, needs_change_scan, sacrifice_without_tap, source,
-    source_unless_changed,
+    amount_alternatives, is_merged_costly, is_merged_restricted, may_have_rich_mana,
+    needs_change_scan, sacrifice_without_tap, source, source_unless_changed,
 };
 pub(crate) use supply::colors_available;
 pub(super) use untap::{can_untap, has_untap_ability};
@@ -553,7 +553,8 @@ impl<L: Layout> Sources<L> {
                 twins = true;
                 continue;
             }
-            let costly = facts.is_some_and(FaceFacts::has_costly_mana);
+            let costly = facts.is_some_and(FaceFacts::has_costly_mana)
+                || (other && is_merged_costly(s, t, slot));
             // A mandatory tap can use a mana creature but not a land making the same mana.
             let other = other || apart.is_some_and(|apart| apart.contains(slot));
             let rank = source_rank(kinds, other, creature, costly);

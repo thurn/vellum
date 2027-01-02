@@ -4,8 +4,9 @@
 //!
 //! [CR 612.5]: https://yawgatog.com/resources/magic-rules/#R6125
 
+use vellum_card::{Castings, FaceIx};
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{P0, P1, P2, Scenario};
+use vellum_scenario::{Action, Assertion, P0, P1, P2, Scenario};
 use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to};
 
 use crate::{names, props};
@@ -28,6 +29,11 @@ const MAIN: TurnStep = TurnStep::PrecombatMain;
 
 const ISLAND: &str = names::ISLAND;
 const MOUNTAIN: &str = names::MOUNTAIN;
+const FOREST: &str = names::FOREST;
+const SAGE: &str = names::SOMBERWALD_SAGE;
+const SAVANT: &str = names::BEASTCALLER_SAVANT;
+const GEMRAZER: &str = names::GEMRAZER;
+const RAIDERS: &str = names::MONSS_GOBLIN_RAIDERS;
 
 /// Player 0 has a Grizzly Bears and the mana for Exchange of Words with four lands left over.
 /// Player 1's battlefield is each scenario's own.
@@ -264,6 +270,63 @@ const EXCHANGED: &[Scenario] = &[
             THEM.done_attacking(),
             advance_to(3, MAIN),
             Player(P2).can_activate(ELK, true),
+        ]),
+    Scenario::new("Restricted mana from exchanged text casts a creature spell")
+        .interaction(&[SAGE, TIM])
+        .battlefield(P0, &[BEAR, ISLAND, ISLAND, ISLAND, ISLAND])
+        .battlefield(P1, &[SAGE])
+        .hand(P0, &[WORDS, TIM])
+        .library(P0, &[ISLAND; 4])
+        .library(P1, &[ISLAND; 4])
+        .actions(&[
+            ME.casts(WORDS),
+            Resolve,
+            ME.targets(BEAR),
+            Resolve,
+            ME.casts(TIM),
+            ME.tapped(BEAR, 1),
+            Resolve,
+            ME.controls(TIM, 1),
+        ]),
+    Scenario::new("Restricted mana from exchanged text cannot cast a noncreature spell")
+        .interaction(&[SAGE, BOLT])
+        .battlefield(P0, &[BEAR, ISLAND, ISLAND, ISLAND, ISLAND])
+        .battlefield(P1, &[SAGE])
+        .hand(P0, &[WORDS, BOLT])
+        .library(P0, &[ISLAND; 4])
+        .library(P1, &[ISLAND; 4])
+        .actions(&[
+            ME.casts(WORDS),
+            Resolve,
+            ME.targets(BEAR),
+            Resolve,
+            Action::assert(Assertion::CastAvailable {
+                player: P0,
+                zone: Zone::Hand,
+                card: BOLT,
+                available: false,
+            }),
+        ]),
+    Scenario::new("Restricted mana from a card under a mutated permanent casts a creature spell")
+        .interaction(&[SAVANT, GEMRAZER, RAIDERS])
+        .battlefield(P0, &[SAVANT, FOREST, FOREST, FOREST])
+        .hand(P0, &[GEMRAZER, RAIDERS])
+        .library(P0, &[FOREST; 4])
+        .library(P1, &[ISLAND; 4])
+        .actions(&[
+            Action::Cast {
+                player: P0,
+                card: GEMRAZER,
+                face: FaceIx::FRONT,
+                costs: Castings::only(0),
+            },
+            Resolve,
+            ME.yes(),
+            ME.controls(GEMRAZER, 1),
+            ME.casts(RAIDERS),
+            ME.tapped(GEMRAZER, 1),
+            Resolve,
+            ME.controls(RAIDERS, 1),
         ]),
 ];
 

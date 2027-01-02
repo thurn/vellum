@@ -38,6 +38,25 @@ was not found and fixed in the same session. Newest first.
   `vellum_kernel/src/effects/control.rs` and the two three-seat Mindslaver plus
   Opposition Agent scenarios in `vellum_cards/src/library/search_control.rs`.
 
+- **A permanent did not offer a restricted mana ability from a merged or
+  exchanged face, and did not rank costly ones from those faces** (CR 702.140e,
+  CR 612.5). `has_restricted` in
+  `engine/crates/vellum_rules/src/mana/remembered.rs` checked only the
+  permanent's own face facts and granted abilities, and `restricted_ability`
+  skipped `ObjectAbility::Merged`. Likewise, `sources.rs` checked only the own
+  face's `has_costly_mana`, so a merged or exchanged permanent with a costly
+  mana ability could be ranked below `COSTLY_RANK`. `is_merged_restricted` and
+  `is_merged_costly` in
+  `engine/crates/vellum_rules/src/mana/sources/production.rs` now check
+  `State::merged_faces_now` (guarded by `Capability::Merges`),
+  `has_restricted` and `restricted_beside_sacrifice` include
+  `is_merged_restricted`, `restricted_ability` accepts `ObjectAbility::Merged`,
+  and `sources.rs` includes `is_merged_costly`. Guard: library scenarios in
+  `engine/crates/vellum_cards/src/library/exchanged_text.rs` for casting a
+  creature spell and refusing a noncreature spell with exchanged restricted
+  mana and casting a creature spell with restricted mana under a mutated
+  permanent.
+
 - **Retargeting a copy or spell with a stale object target reused its freed slot
   as the kept option** (CR 707.10c, CR 115.7d). `option_of` in
   `vellum_rules/src/objects/copy.rs` converted `Target::Object(r)` to
@@ -17863,7 +17882,6 @@ was not found and fixed in the same session. Newest first.
   the payer to arrange them from top to bottom whenever two or more
   non-interchangeable cards arrive in their library. Guard: the bottom-order
   scenario in `engine/cards/cards_2002/jud/battlefield_scrounger.rs`.
-
 - **Copying a source card to cast during resolution offered nothing after the
   card left its zone** (CR 608.2h, CR 707.12). When an ability such as the one
   Q, Stacking the Deck grants to an exiled card resolved with

@@ -299,6 +299,42 @@ fn merged<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     t.can(Capability::Merges) && s.has(t, slot, ObjectAbility::Merged(0, AbilityIx::new(0)))
 }
 
+/// Whether a card merged under the permanent in `slot`, or text it took in an exchange, prints a
+/// restricted mana ability: never, after one test, in a game with no card that merges.
+#[inline]
+pub(in crate::mana) fn is_merged_restricted<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> bool {
+    t.can(Capability::Merges) && has_merged_restricted(s, t, slot)
+}
+
+#[cold]
+#[inline(never)]
+fn has_merged_restricted<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    s.merged_faces_now(t, slot)
+        .any(|(card, face)| t.facts(card, face).has_restricted_mana())
+}
+
+/// Whether a card merged under the permanent in `slot`, or text it took in an exchange, prints a
+/// costly mana ability: never, after one test, in a game with no card that merges.
+#[inline]
+pub(in crate::mana) fn is_merged_costly<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> bool {
+    t.can(Capability::Merges) && has_merged_costly(s, t, slot)
+}
+
+#[cold]
+#[inline(never)]
+fn has_merged_costly<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    s.merged_faces_now(t, slot)
+        .any(|(card, face)| t.facts(card, face).has_costly_mana())
+}
+
 /// Amount and whether the source is consumed by its mana activation, for payment previews.
 #[must_use]
 pub fn mana_contribution<L: Layout>(
