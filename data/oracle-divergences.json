@@ -29331,5 +29331,26 @@
       "Otherwise, the player loses the flip. Only the player who flips the ",
       "coin wins or loses the flip; no other players are involved.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Consume Spirit",
+    "scenario": [
+      "convoke taps a non-black creature for X, and blue mana cannot pay the ",
+      "rest"
+    ],
+    "reason": [
+      "XMage turns Consume Spirit's {X} into {B} symbols when X is announced, ",
+      "so ConvokeAbility refuses to tap a non-black creature for {X} once {1} ",
+      "is paid."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/AbilityImpl.java#handleManaXCosts"
+    ],
+    "cr": [
+      "CR 702.51a (https://yawgatog.com/resources/magic-rules/#R70251a): ",
+      "\"For each generic mana in this spell's total cost, you may tap an ",
+      "untapped creature you control rather than pay that mana.\""
+    ]
   }
 ]
