@@ -13,8 +13,10 @@ use crate::facade::card::ObjectAbility;
 use crate::facade::chance::{Chance, Random};
 use crate::facade::ids::Slot;
 use crate::facade::replacement::event::Event;
-use crate::facade::state::ZoneKey;
-use crate::facade::{CardTable, Choice, DecisionKind, Opt, Profile, Scratch};
+use crate::facade::state::{Pending, ZoneKey};
+use crate::facade::{
+    CardTable, Choice, DecisionKind, Large, Opt, Profile, Replay, Scratch, Step, apply, next,
+};
 
 /// "Choose a number between 1 and 5. Flip that many coins. For each flip you win, draw a card. For
 /// each flip you lose, it deals 2 damage to you. If you won five flips this way, you gain 100
@@ -192,6 +194,24 @@ static PER_OPPONENT: CardDef = card(
         ])],
 );
 
+/// "{0}: Flip forty coins. For each flip you win, you gain 1 life."
+static FORTY_COINS: CardDef = card(
+    "Test Forty Coins",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .abilities(&[Ability::activated(Cost::NONE).effect(&Effect::flip_coins(
+            &CoinFlips::exactly(
+                40,
+                &Effect::GainLife {
+                    player: you(),
+                    amount: Amount::ThatMany,
+                },
+            ),
+        ))])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &PER_OPPONENT,
     &DOUBLER,
@@ -202,6 +222,7 @@ static CARDS: CardTable = CardTable::new(&[
     &FLIPPER,
     &ONE_COIN,
     &THREE_COINS,
+    &FORTY_COINS,
     &COUNT_HEADS,
     &WATCHER,
 ]);
@@ -214,6 +235,7 @@ const DECK: &[(u8, &str)] = &[
     (1, FLIPPER.name),
     (1, ONE_COIN.name),
     (1, THREE_COINS.name),
+    (1, FORTY_COINS.name),
     (1, COUNT_HEADS.name),
     (3, WATCHER.name),
     (1, PER_OPPONENT.name),
@@ -512,4 +534,59 @@ fn a_flip_until_a_loss_goes_on_with_the_coin_kept() {
     keep_flip(&mut game, true, false);
     keep_flip(&mut game, false, false);
     assert_eq!(hand_size(&game) - hand, 2);
+}
+
+/// Forty coins flipped with a doubler take forty random entries and one answer per differing pair,
+/// past the 32 entries of a `Small` record, so a `Large` game resolves them and goes on.
+#[test]
+fn forty_coins_with_a_doubler_go_on_in_large() {
+    const COINS: usize = 40;
+    const DIFFERING: usize = COINS / 2;
+    const KEPT_WINS: usize = 15;
+    let (mut game, flipper) = game(FORTY_COINS.name, &[]);
+    game.give(game.me, DOUBLER.name, Zone::Battlefield);
+    let before = life(&game);
+    game.pick(Opt::Activate {
+        slot: flipper,
+        ability: ObjectAbility::own(0),
+    });
+    let mut large = game.s.widen();
+    let mut x = Scratch::<Large>::recording();
+    let mut chance = Chance::default();
+    let pairs = (0..COINS).flat_map(|i| match i % 4 {
+        0 | 2 => [true, false],
+        1 => [true, true],
+        _ => [false, false],
+    });
+    let me = game.me;
+    chance.replay(pairs.map(|won| Random::Flip { player: me, won }));
+    x.events.set_chance(Some(chance));
+    // The opponent has no plays, so passing once lets the ability resolve to its first choice.
+    let Step::Decide(d) = next(&mut large, &game.t, &mut x, &mut Replay) else {
+        panic!("the game ended before the ability resolved");
+    };
+    assert_eq!(d.kind, DecisionKind::Priority, "{d:?}");
+    apply(&mut large, &game.t, &mut x, &mut Replay, Choice(0));
+    for kept in 0..DIFFERING {
+        let Step::Decide(d) = next(&mut large, &game.t, &mut x, &mut Replay) else {
+            panic!("the game ended after {kept} kept flips");
+        };
+        assert_eq!(d.prompt.purpose, Purpose::KeepFlip, "{d:?}");
+        let wanted = if kept < KEPT_WINS { Opt::Yes } else { Opt::No };
+        let choice = (0..d.len())
+            .map(Choice::at)
+            .find(|&c| d.candidates.option(c) == Some(wanted))
+            .expect("the player may keep either flip");
+        apply(&mut large, &game.t, &mut x, &mut Replay, choice);
+    }
+    assert_eq!(large.outcome(), None);
+    assert_eq!(*large.pending(), Pending::None);
+    let Step::Decide(d) = next(&mut large, &game.t, &mut x, &mut Replay) else {
+        panic!("the game did not go on after the flips resolved");
+    };
+    assert_eq!(d.kind, DecisionKind::Priority, "{d:?}");
+    let after = vellum_kernel::Number::to_i64(large.player(me).life());
+    assert_eq!(after - before, i64::try_from(10 + KEPT_WINS).unwrap());
+    let flips = (x.events.drain()).filter(|e| matches!(e, Event::CoinFlip { .. }));
+    assert_eq!(flips.count(), COINS);
 }
