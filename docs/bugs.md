@@ -36,11 +36,11 @@ was not found and fixed in the same session. Newest first.
   off when a chapter ability resolves (or fails to resolve) from a stacked Saga
   that has reached its final chapter (`saga::reached_final_chapter`), so the
   state-based action sacrifices that token once its trigger leaves the stack.
-  Guard: `each_stacked_saga_is_sacrificed_as_its_own_final_chapter_resolves`
-  and `each_stacked_saga_is_sacrificed_even_when_its_final_chapter_fizzles` in
-  `stacked_sagas.rs`, and `just card pairs` for the affected Saga cards.
-  No type stops a batch resolution rule from leaving a stack intact when a
-  state-based action tracks triggers per source.
+  Guard: `each_stacked_saga_is_sacrificed_as_its_own_final_chapter_resolves` and
+  `each_stacked_saga_is_sacrificed_even_when_its_final_chapter_fizzles` in
+  `stacked_sagas.rs`, and `just card pairs` for the affected Saga cards. No type
+  stops a batch resolution rule from leaving a stack intact when a state-based
+  action tracks triggers per source.
 
 - **Swift Reconfiguration left an Equipment creature an Equipment** (CR 205.1a).
   Enchanted, Rabbit Battery was an Equipment Vehicle, and Arlinn's 0 would have
