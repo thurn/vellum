@@ -99,7 +99,8 @@ impl<L: Layout> Scene<'_, L> {
         self.total(
             objects,
             |scene, slot| count(scene.s.colors(scene.t, slot)),
-            |known| known.copiable.map_or(0, |c| count(c.colors(self.t))),
+            // See CR 608.2h: a moved target's colors are the ones it last had.
+            |known| count(known.colors),
         )
     }
 

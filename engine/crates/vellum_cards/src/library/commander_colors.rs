@@ -9,8 +9,9 @@
 use vellum_card::{Colors, TurnStep};
 use vellum_engine::Zone;
 use vellum_scenario::{P0, P1, P2, Permanent, Scenario};
-use vellum_scenario_types::{GameFormat, ME, Resolve, THEM};
+use vellum_scenario_types::{GameFormat, ME, Resolve, THEM, advance_to};
 
+use super::opponent_rules::castable;
 use crate::names;
 
 const CLARA: &str = names::CLARA_OSWALD;
@@ -18,11 +19,13 @@ const DOCTOR: &str = names::THE_SIXTH_DOCTOR;
 const DOUBLE: &str = names::SPARK_DOUBLE;
 const DUST: &str = names::ALL_IS_DUST;
 const BLAST: &str = names::BLUE_ELEMENTAL_BLAST;
+const IONA: &str = names::IONA_SHIELD_OF_EMERIA;
 const SIGNET: &str = names::ARCANE_SIGNET;
 const BOLT: &str = names::LIGHTNING_BOLT;
 /// A creature for {U}{R}.
 const MAGE: &str = names::GOBLIN_ELECTROMANCER;
 const ISLAND: &str = names::ISLAND;
+const PLAINS: &str = names::PLAINS;
 /// The commander of each other player.
 const RAGAVAN: &str = names::RAGAVAN_NIMBLE_PILFERER;
 
@@ -92,6 +95,22 @@ const CHOSEN: &[Scenario] = &[
         .battlefield(P0, &[SIGNET, SIGNET])
         .hand(P0, &[MAGE])
         .actions(&[ME.casts(MAGE), Resolve, ME.controls(MAGE, 1)]),
+    RED_CLARA
+        .titled("a ban on a commander's chosen color stops casting her from the command zone")
+        .interaction(&[RAGAVAN, IONA])
+        .battlefield(P0, &[ISLAND; 6])
+        .battlefield(P1, &[PLAINS; 9])
+        .hand(P1, &[IONA])
+        .library(P0, &[ISLAND; 2])
+        .library(P1, &[PLAINS; 2])
+        .actions(&[
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.casts(IONA),
+            Resolve,
+            THEM.chooses_color(Colors::RED),
+            advance_to(3, TurnStep::PrecombatMain),
+            castable(ME, Zone::Command, CLARA, false),
+        ]),
 ];
 
 /// This module's scenarios by the card that has the effect, which the oracles play as that

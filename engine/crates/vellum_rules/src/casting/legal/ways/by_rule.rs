@@ -146,7 +146,7 @@ fn free_under<L: Layout>(
     let object = s.object(slot);
     let zone = object.zone();
     if zone == Zone::Hand && object.owner() != Some(player) {
-        return free_from_their_hand(s, t, player, face, rules);
+        return free_from_their_hand(s, t, player, (slot, face), rules);
     }
     // A loop, as the compiler called the closure of `any` out of line.
     for id in rules.iter() {
@@ -154,7 +154,7 @@ fn free_under<L: Layout>(
             unreachable!("a rule of kind AlternativeCost");
         };
         if from.is_none_or(|from| from == zone)
-            && rule_change::accepts_free(s, t, player, (id, spells), face)
+            && rule_change::accepts_free(s, t, player, (id, spells), (slot, face))
         {
             return true;
         }
@@ -170,13 +170,13 @@ fn free_from_their_hand<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
-    face: &Face,
+    (slot, face): (L::Slot, &Face),
     rules: Rules,
 ) -> bool {
     rules.iter().any(|id| {
         let Governed::AlternativeCost { spells, from, .. } = &t.rule(id).what else {
             unreachable!("a rule of kind AlternativeCost");
         };
-        from.is_none() && rule_change::accepts_free(s, t, player, (id, spells), face)
+        from.is_none() && rule_change::accepts_free(s, t, player, (id, spells), (slot, face))
     })
 }

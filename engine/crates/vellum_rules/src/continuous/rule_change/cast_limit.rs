@@ -60,22 +60,25 @@ fn permanents_of<L: Layout>(s: &State<L>, player: Seat, types: Types) -> u64 {
 }
 
 /// Whether the free cost that the rule change `id` gives the spells `spells` accepts is one for
-/// `face`, cast by `player`. A limit by the permanents they control counts them as the cast is offered, and reads the
-/// mana value with X as 0, as it is for a spell cast without paying its mana cost.
+/// `face` of the card in `slot`, cast by `player`. A limit by the permanents they control counts
+/// them as the cast is offered, and reads the mana value with X as 0, as it is for a spell cast
+/// without paying its mana cost.
 #[inline]
 pub(crate) fn accepts_free<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     (id, spells): (RuleId, &Filter),
-    face: &Face,
+    (slot, face): (L::Slot, &Face),
 ) -> bool {
+    let spelled = Spelled::proposed(s, t, player, slot, face);
+    let spelled = spelled.as_ref();
     // Asked of every card in hand at each priority, so without a set made for the one rule.
     if !s.changes_text() {
-        return accepts_free_through(s, player, spells, face, &Words::NONE);
+        return accepts_free_through(s, player, spells, (face, spelled), &Words::NONE);
     }
     any_accepts(s, t, player, Rules::NONE.with(id), &|_, words| {
-        accepts_free_through(s, player, spells, face, words)
+        accepts_free_through(s, player, spells, (face, spelled), words)
     })
 }
 
@@ -85,7 +88,7 @@ fn accepts_free_through<L: Layout>(
     s: &State<L>,
     player: Seat,
     spells: &Filter,
-    face: &Face,
+    (face, spelled): (&Face, Option<&Spelled>),
     words: &Words,
 ) -> bool {
     if let Filter::All(filters) = *spells {
@@ -94,15 +97,17 @@ fn accepts_free_through<L: Layout>(
         // Test the types here, before the call for any other filter: they reject most cards.
         (filters.iter()).all(|&filter| {
             if let Filter::Types(types) = filter {
-                face.types.intersects(types)
+                spelled
+                    .map_or(face.types, |spell| spell.types)
+                    .intersects(types)
             } else {
-                accepts_through(filter, face, None, 0, words)
+                accepts_through(filter, face, spelled, 0, words)
             }
         })
     } else if let Some(types) = spells.mana_value_at_most_casters() {
         within_count(s, player, types, face)
     } else {
-        accepts_through(*spells, face, None, 0, words)
+        accepts_through(*spells, face, spelled, 0, words)
     }
 }
 

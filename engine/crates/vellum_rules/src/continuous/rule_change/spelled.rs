@@ -82,7 +82,10 @@ impl<'a> Spelled<'a> {
         face: &Face,
     ) -> Option<Self> {
         // "Spells you don't own": the card says who owns it, not its face.
-        (s.reaches_elsewhere() || s.object(slot).owner().is_some_and(|owner| owner != player))
+        // A commander whose owner chose a color for it (see CR 903.4b) also differs from its face.
+        (s.reaches_elsewhere()
+            || s.defined_commander_color(t, slot).is_some()
+            || s.object(slot).owner().is_some_and(|owner| owner != player))
             .then(|| reached(s, t, player, slot, face))
             .flatten()
     }

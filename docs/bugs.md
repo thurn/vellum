@@ -17938,3 +17938,24 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules/src/continuous/rule_change.rs`. Guard: scenarios
   in `engine/crates/vellum_cards/src/library/nonbasic_types_elsewhere.rs` (with
   and without Dune Chanter).
+- **A cast ban ignored a commander's chosen color and a moved target's last
+  known colors** (CR 601.3, CR 608.2h, CR 903.4b). With Clara Oswald in the
+  command zone and red chosen for her, an opponent's Iona, Shield of Emeria
+  naming red still let her owner cast her, because `Spelled::proposed` in
+  `engine/crates/vellum_rules/src/continuous/rule_change/spelled.rs` ran only
+  for effects reaching other zones or cards the caster didn't own, and
+  `layer_elsewhere` in
+  `engine/crates/vellum_kernel/src/query/zone_characteristics.rs` skipped
+  `defined_commander_color` unless another color-defining capability was
+  present. In addition, `accepts_free` in
+  `engine/crates/vellum_rules/src/continuous/rule_change/cast_limit.rs` read the
+  printed face instead of `Spelled::proposed`, and `Amount::ColorsOf` /
+  `chosen_colors_of` in
+  `engine/crates/vellum_rules/src/interpret/scene/amounts.rs` and
+  `amounts/departed.rs` read a moved target's copiable colors instead of
+  `known.colors`. `Spelled::proposed` now checks
+  `s.defined_commander_color(t, slot).is_some()`, `layer_elsewhere` checks
+  `Capability::ChoosesCommanderColor`, `accepts_free` passes the card's
+  `Spelled`, and both amount readers use `known.colors`. Guard: the
+  Iona scenario in `engine/crates/vellum_cards/src/library/commander_colors.rs`
+  and `engine/crates/vellum_cards/src/library/recolored_bans.rs`.

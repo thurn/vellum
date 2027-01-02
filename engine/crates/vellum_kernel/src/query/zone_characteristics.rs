@@ -237,7 +237,8 @@ impl<L: Layout> State<L> {
         let mut spell_colors =
             (at.1 == Zone::Stack && self.keyed.contains(at.0) && self.has_layer_effects())
                 .then(|| self.spell_color_changes(at.0).peekable());
-        let mut colors_pending = self_static || t.can(Capability::DefinesColor);
+        let mut colors_pending = self_static
+            || t.can_either(Capability::DefinesColor, Capability::ChoosesCommanderColor);
         for &reach in self.elsewhere.iter() {
             let Some((filter, change)) = self.reach_change(t, reach) else {
                 continue;

@@ -534,8 +534,8 @@ impl<L: Layout> Scene<'_, L> {
             Amount::ColorsOf(objects) => self.total(
                 objects,
                 |scene, slot| color_count(scene.s.colors(scene.t, slot)),
-                // A moved target's colors are its copiable values' (see CR 707.2).
-                |known| known.copiable.map_or(0, |c| color_count(c.colors(self.t))),
+                // See CR 608.2h: a moved target's colors are the ones it last had.
+                |known| color_count(known.colors),
             ),
             // See CR 702.164b. The card table admits it only of permanents that are still on the
             // battlefield, so nothing is read of one that has left.
