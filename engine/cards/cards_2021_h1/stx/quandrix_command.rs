@@ -71,7 +71,7 @@ pub mod scenarios {
         Scenario::new("the fourth mode takes cards from the graveyard of its own target player")
             .battlefield(P0, &[Card::Island, Card::Forest, Card::Forest])
             .hand(P0, &[COMMAND])
-            .graveyard(P0, &[Card::Plains])
+            .graveyard(P0, &[Card::Plains, Card::Forest, Card::Swamp])
             .library(P0, &[Card::Island])
             .battlefield(P1, &[BEARS])
             .graveyard(P1, &[Card::Mountain])
@@ -81,8 +81,9 @@ pub mod scenarios {
                 ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
                 ME.answers(DecisionKind::Mode, Pick::Number { n: 3 }),
                 ME.targets_player(ME),
-                ME.answers(DecisionKind::TargetCount, Pick::Number { n: 1 }),
+                ME.answers(DecisionKind::TargetCount, Pick::Number { n: 3 }),
                 ME.targets(Card::Plains),
+                ME.targets(Card::Forest),
                 Resolve,
                 THEM.has(Zone::Hand, BEARS, 1),
                 ME.has(Zone::Graveyard, Card::Plains, 0),
