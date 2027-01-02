@@ -186,28 +186,9 @@ impl<L: Layout> Run<'_, '_, L> {
             {
                 ordered = rest;
             }
-            // A token stack that already left the battlefield has multiplicity 1 in its new zone,
-            // so repeat once for each token that was in the stack when the move began.
-            let repeats = if each == object
-                && !one_per_target
-                && L::Multiplicity::SUPPORTED
-                && !self.registers.stacks_left.is_empty()
-            {
-                1u64.saturating_add(self.scene().departed_stack_tokens(Bitboard::single(each)))
-            } else {
-                1
-            };
-            for _ in 0..repeats {
-                self.registers.each = Some(each);
-                self.registers.outcome = before;
-                self.carry_out(effect)?;
-                together = together.with(self.registers.outcome)?;
-                if keeps_found {
-                    before = before.with(self.registers.outcome)?;
-                }
-                let its = &self.registers.controlled;
-                controlled = Table::from_fn(|player| controlled[player] | its[player]);
-            }
+            let acc = (&mut before, &mut together, &mut controlled);
+            let what = (each, object, effect, one_per_target, keeps_found);
+            self.repeat_for_each(what, acc)?;
         }
         self.registers.each = outer;
         self.registers.outcome = together;
@@ -392,6 +373,53 @@ impl<L: Layout> Run<'_, '_, L> {
     /// Makes `player` "that player" and returns who was, for the caller to put back.
     pub(crate) fn as_that_player(&mut self, player: Option<Seat>) -> Option<Seat> {
         std::mem::replace(&mut self.registers.that_player, player)
+    }
+
+    /// Carries out `effect` for `each` once per departed stack token, folding outcomes and
+    /// controlled objects.
+    fn repeat_for_each(
+        &mut self,
+        (each, object, effect, one_per_target, keeps_found): (
+            L::Slot,
+            L::Slot,
+            &'static Effect,
+            bool,
+            bool,
+        ),
+        (before, together, controlled): (
+            &mut Outcome<L>,
+            &mut Outcome<L>,
+            &mut crate::layout::PerPlayer<L, Bitboard<L::Slot>>,
+        ),
+    ) -> Flow {
+        let repeats = self.departed_repeats(each, object, one_per_target);
+        for _ in 0..repeats {
+            self.registers.each = Some(each);
+            self.registers.outcome = *before;
+            self.carry_out(effect)?;
+            *together = together.with(self.registers.outcome)?;
+            if keeps_found {
+                *before = before.with(self.registers.outcome)?;
+            }
+            let its = &self.registers.controlled;
+            *controlled = Table::from_fn(|player| controlled[player] | its[player]);
+        }
+        Ok(())
+    }
+
+    /// How many times `for_each_object` must run for `each`: once, or once for each token of a
+    /// stack that already left the battlefield and now has multiplicity 1 in its new zone.
+    #[inline]
+    fn departed_repeats(&self, each: L::Slot, object: L::Slot, one_per_target: bool) -> u64 {
+        if each == object
+            && !one_per_target
+            && L::Multiplicity::SUPPORTED
+            && !self.registers.stacks_left.is_empty()
+        {
+            1u64.saturating_add(self.scene().departed_stack_tokens(Bitboard::single(each)))
+        } else {
+            1
+        }
     }
 
     /// `objects`, with one card for each permanent the effect moved. A melded or merged permanent

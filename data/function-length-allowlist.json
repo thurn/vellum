@@ -92,7 +92,7 @@
   "engine/crates/vellum_rules/src/continuous/mod.rs::instruction": 101,
   "engine/crates/vellum_rules/src/continuous/spell_cost/raises.rs::TargetPrices::of": 107,
   "engine/crates/vellum_rules/src/interpret/may.rs::instruction": 181,
-  "engine/crates/vellum_rules/src/interpret/run/each_object.rs::Run::for_each_object": 108,
+  "engine/crates/vellum_rules/src/interpret/run/each_object.rs::Run::for_each_object": 102,
   "engine/crates/vellum_rules/src/mana/manual.rs::manual_step": 105,
   "engine/crates/vellum_rules/src/mana/pay.rs::activate_as": 146,
   "engine/crates/vellum_rules/src/mana/priority/activations.rs::add_activations": 118,
