@@ -6,6 +6,7 @@ use std::io::Write as _;
 use std::path::Path;
 
 use vellum_card_names::decks::{NamedDeck, named, test_pairing, test_pairing_keys};
+use vellum_engine::card::Colors;
 use vellum_engine::event::Event;
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::{
@@ -103,8 +104,38 @@ pub fn commander_table(catalog: &'static Catalog, keys: &[String]) -> Result<Gam
         .iter()
         .map(|(_, leaders)| leaders.as_slice())
         .collect();
-    GameTable::with_commanders(Format::commander(), catalog.cards, &lists, &leaders, &[])
-        .map_err(|e| format!("decks {keys:?}: {e:?}"))
+    // CR 702.124c: "A rule or effect that refers to your commander's color identity
+    // refers to the combined color identities of your two commanders."
+    let identities: Vec<Colors> = leaders
+        .iter()
+        .map(|list| {
+            list.iter().fold(Colors::NONE, |all, &(_, name)| {
+                all.union(color_identity(name))
+            })
+        })
+        .collect();
+    GameTable::with_commanders(
+        Format::commander(),
+        catalog.cards,
+        &lists,
+        &leaders,
+        &identities,
+    )
+    .map_err(|e| format!("decks {keys:?}: {e:?}"))
+}
+
+/// The color identity the card store gives the card `name`, or no colors for a card it lacks
+/// (CR 903.4).
+fn color_identity(name: &str) -> Colors {
+    let Some(record) = vellum_card_store::STORE.card(name) else {
+        return Colors::NONE;
+    };
+    let identity = record.color_identity();
+    vellum_card_store::Color::ALL
+        .into_iter()
+        .zip(Colors::EACH)
+        .filter(|&(color, _)| identity.contains(color))
+        .fold(Colors::NONE, |all, (_, colors)| all.union(colors))
 }
 
 /// Refuses a game of more than two seats, for a tool whose meaning is two players: its

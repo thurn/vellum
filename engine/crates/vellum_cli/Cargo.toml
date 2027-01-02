@@ -17,6 +17,8 @@ frozen-opponent = ["vellum_search/frozen-opponent"]
 # come in as a `Catalog` from the binary (crates/vellum_cli_main), so that an edit to a card
 # file recompiles none of this library.
 vellum_card_names = { path = "../vellum_card_names" }
+# Reads each commander's color identity for Commander games.
+vellum_card_store = { path = "../vellum_card_store" }
 vellum_console = { path = "../vellum_console" }
 vellum_engine = { path = "../vellum_engine" }
 vellum_scenario = { path = "../vellum_scenario" }
@@ -36,8 +38,6 @@ tempfile = "3"
 windows-sys = { version = "0.61.2", features = ["Win32_System_Threading"] }
 
 [dev-dependencies]
-# Enables the embedded card store for CLI tests.
-vellum_card_store = { path = "../vellum_card_store" }
 # The integration tests' catalog (`tests/all/common.rs`): the commands played with every card.
 vellum_cards = { path = "../vellum_cards", features = ["scenarios"] }
 # Records checkout files opened by tests so Ignite's check-input hash covers them.

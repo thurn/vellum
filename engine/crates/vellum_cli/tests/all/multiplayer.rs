@@ -5,7 +5,8 @@ use vellum_card_names::decks::COMMANDER_DECKS;
 
 use vellum_cli::game::{Watch, commander_table, play, play_watched};
 use vellum_cli::tournament::pod;
-use vellum_engine::Outcome;
+use vellum_engine::card::Colors;
+use vellum_engine::{Outcome, Seat};
 use vellum_search::{Budget, champion_at};
 
 use crate::common::TEST;
@@ -112,4 +113,13 @@ fn a_four_seat_tournament_reports_wins_per_agent() {
 fn a_pod_needs_commander_decks() {
     assert!(commander_table(&TEST, &decks(1)).is_err());
     assert!(commander_table(&TEST, &vec!["forgetful-fish".to_owned(); 2]).is_err());
+}
+
+#[test]
+fn commander_tables_carry_each_seats_color_identity() {
+    let t = commander_table(&TEST, &decks(4)).unwrap();
+    assert_eq!(t.commander_identity(Seat::P0), Colors::WHITE.0);
+    assert_eq!(t.commander_identity(Seat::P1), Colors::BLUE.0);
+    assert_eq!(t.commander_identity(Seat::P2), Colors::GREEN.0);
+    assert_eq!(t.commander_identity(Seat::P3), Colors::BLACK.0);
 }
