@@ -23,7 +23,7 @@ use kit_frame::frame::{Frame, Role, StateBits};
 use kit_probe::agent::press_point;
 use kit_probe::agent::tree::locator_of;
 use kit_ui::input::KeyCode;
-use vellum_protocol::prompt::{PromptView, ShapeBody, shape_name};
+use vellum_protocol::prompt::{ButtonId, PromptView, ShapeBody, shape_name};
 use vellum_protocol::protocol::{DecisionId, DecisionView, PlayerView, Status};
 use vellum_protocol::script::Mark;
 
@@ -57,6 +57,7 @@ pub struct Completer {
 }
 
 /// What the completer can press in a tick.
+#[derive(Debug, PartialEq, Eq)]
 enum Step {
     Primary,
     /// The prompt's own controls other than Primary: answer buttons, ways, catalog entries.
@@ -259,7 +260,17 @@ fn pick_steps(prompt: &PromptView) -> &'static [Step] {
     else {
         return &[];
     };
-    if !picked.is_empty() && picked.iter().all(|on| warned.contains(on)) {
+    let asks_about_pick = !picked.is_empty()
+        && picked.iter().all(|on| warned.contains(on))
+        && prompt
+            .buttons
+            .iter()
+            .any(|button| button.id == ButtonId::Confirm && button.enabled && !button.primary)
+        && prompt
+            .buttons
+            .iter()
+            .any(|button| button.id == ButtonId::Decline && button.primary);
+    if asks_about_pick {
         // The prompt asks whether to aim at the viewer's own object (UI
         // Conventions, exception 7), and its primary button is the "No" that takes
         // the pick back. The confirming answer is its other button. It can take a press a tick
@@ -607,12 +618,66 @@ impl Handing {
 
 #[cfg(test)]
 mod tests {
-    use super::keep_prompt;
+    use super::{Step, keep_prompt, pick_steps};
     use vellum_messages::Msg;
-    use vellum_protocol::prompt::{PartName, PromptView, Purpose, ShapeBody};
-    use vellum_protocol::protocol::{
-        DecisionId, DecisionView, Kind, PlayerState, PlayerView, SessionId, Status,
+    use vellum_protocol::prompt::{
+        ButtonId, ButtonKind, PartName, PromptButton, PromptView, Purpose, ShapeBody,
     };
+    use vellum_protocol::protocol::{
+        DecisionId, DecisionView, Kind, ObjectId, PlayerState, PlayerView, SessionId, Status,
+    };
+    use vellum_protocol::script::Subject;
+
+    fn warned_pick_prompt(buttons: Vec<PromptButton>) -> PromptView {
+        let own = Subject::Object { slot: ObjectId(1) };
+        PromptView::new(
+            Purpose::Target,
+            PartName::Pick,
+            Msg::literal("Target"),
+            buttons,
+            ShapeBody::Pick {
+                tray: Vec::new(),
+                least: 1,
+                most: 2,
+                picked: vec![own],
+                warned: vec![own],
+                blocked: Vec::new(),
+                aim: None,
+            },
+        )
+    }
+
+    fn button(id: ButtonId, label: &str, enabled: bool, primary: bool) -> PromptButton {
+        PromptButton {
+            id,
+            label: Msg::literal(label),
+            caption: Msg::literal(""),
+            enabled,
+            primary,
+            kind: ButtonKind::Other,
+        }
+    }
+
+    #[test]
+    fn pick_steps_waits_for_yes_when_prompt_asks_about_warned_pick() {
+        let prompt = warned_pick_prompt(vec![
+            button(ButtonId::Confirm, "Yes", true, false),
+            button(ButtonId::Decline, "No", true, true),
+        ]);
+        assert_eq!(pick_steps(&prompt), &[Step::Answers]);
+    }
+
+    #[test]
+    fn pick_steps_submits_warned_pick_when_confirm_is_primary() {
+        let prompt = warned_pick_prompt(vec![
+            button(ButtonId::Cancel, "Cancel", true, false),
+            button(ButtonId::Confirm, "Submit 1", true, true),
+        ]);
+        assert_eq!(
+            pick_steps(&prompt),
+            &[Step::Primary, Step::Eligible, Step::Answers, Step::Any]
+        );
+    }
 
     #[test]
     fn keep_prompt_updates_across_purpose_change() {
