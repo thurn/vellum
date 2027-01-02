@@ -16,12 +16,6 @@ cards_2022_h2/set_40k/clamavus
 cards_2025_h2/eoe/lumen_class_frigate
 cards_2026_q4/trc/class_4_tactical_cube
 
-# Transforming, or attacking after transforming, changes a different one of the stacked tokens.
-cards_2011/isd/delver_of_secrets
-cards_2011/isd/ulvenwald_mystics
-cards_2021_h2/vow/alluring_suitor
-cards_2021_h2/vow/panicked_bystander
-
 # An ability that each permanent may use only under its own limit is still offered, or no longer offered, for stacked tokens.
 cards_2024_h1/otj/seraphic_steed
 cards_2025_h1/dft/brightfield_glider

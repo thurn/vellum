@@ -293,13 +293,20 @@ fn read(runner: &Runner<Large>, d: &Decision<Large>, choice: Choice) -> String {
         };
     };
     match option {
-        // A waiting trigger is named by its ability: its index says only how many wait.
+        // A waiting trigger is named by its ability and, where its source is still on the
+        // battlefield, what that source looks like. Its index says only how many wait.
         Opt::Trigger(i) => match runner.s.triggers().get(Into::<usize>::into(i)) {
-            Some(trigger) => format!(
-                "trigger {:?} of {}",
-                trigger.of.ability,
-                runner.t.def(trigger.of.card).face_name(trigger.of.face)
-            ),
+            Some(trigger) => {
+                let name = runner.t.def(trigger.of.card).face_name(trigger.of.face);
+                match trigger.of.source {
+                    Some(source) if runner.s.permanent(source).is_some() => format!(
+                        "trigger {:?} of {name} from {}",
+                        trigger.of.ability,
+                        look(runner, source.slot)
+                    ),
+                    _ => format!("trigger {:?} of {name}", trigger.of.ability),
+                }
+            }
             None => format!("{option:?}"),
         },
         // An ability on the stack is named likewise: a batch is one entry where alike
@@ -516,7 +523,28 @@ impl Game {
         let options = options(&mut self.0, d);
         let alike = options.iter().all(|o| Some(o) == options.first());
         if alike {
-            self.0.answer(Choice(0));
+            // When `State::share_triggers` parts a token off the stack in the other game, it
+            // gives that token the copy nearest the top of the stack. Pick the alike candidate
+            // whose ability sits highest on the stack so both games remove the same one.
+            let pick = (0..d.candidates.len())
+                .filter_map(|i| {
+                    let c = Choice::at(i);
+                    let slot =
+                        d.candidates
+                            .object(c)
+                            .or_else(|| match d.candidates.option(c)? {
+                                Opt::Object(slot) => Some(slot),
+                                _ => None,
+                            })?;
+                    let top =
+                        self.0.s.stack().iter().rposition(|entry| {
+                            entry.source().is_some_and(|src| src.slot == slot)
+                        })?;
+                    Some((top, i))
+                })
+                .max_by_key(|&(top, _)| top)
+                .map_or(0, |(_, i)| i);
+            self.0.answer(Choice::at(pick));
         }
         alike
     }
