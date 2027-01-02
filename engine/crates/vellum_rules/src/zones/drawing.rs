@@ -244,6 +244,16 @@ fn draw_cards<L: Layout>(
         let Some(replacement) = replaced else {
             return Ok(());
         };
+        if game.state.library(player).is_empty()
+            && game.state.player(player).drew_from_empty()
+            && replacement::only_draws_for_empty(game.state, game.table, player, dredge)
+        {
+            for _ in 0..declined {
+                game.sink.applied.pop();
+            }
+            count_would_draw(game, player, counted)?;
+            return Ok(());
+        }
         let done = instead(game, player, replacement, cycled);
         for _ in 0..declined {
             game.sink.applied.pop();

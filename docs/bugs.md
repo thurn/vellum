@@ -17975,3 +17975,19 @@ was not found and fixed in the same session. Newest first.
   `Spelled`, and both amount readers use `known.colors`. Guard: the Iona
   scenario in `engine/crates/vellum_cards/src/library/commander_colors.rs` and
   `engine/crates/vellum_cards/src/library/recolored_bans.rs`.
+- **Replaced draws of a huge count looped past an empty library** (CR 121.4, CR
+  614.5). A player instructed to draw a very large number of cards (such as
+  Mathemagics with a large X) while a permanent replaced each draw with more
+  draws (such as Teferi's Ageless Insight) made `draw_cards` in
+  `engine/crates/vellum_rules/src/zones/drawing.rs` loop once for every card in
+  the count even after the library was empty, because `most_draws` does not cap
+  the count when a draw replacement is in the game and a replaced draw never
+  clears `left`. `draw_cards` now stops once the library is empty, the player
+  has already attempted to draw from it, and `replacement::only_draws_for_empty`
+  in `engine/crates/vellum_rules/src/replacement/draws.rs` confirms that no
+  dredge card, `next_draws` effect, or static draw replacement can do anything
+  other than instruct that player to draw again. Guard:
+  `replaced_draws_of_a_huge_count_stop_at_an_empty_library` in
+  `engine/crates/vellum_cards/tests/powers_of_two.rs` and the Teferi's Ageless
+  Insight scenario in
+  `engine/crates/vellum_cards/src/library/x_computations.rs`.

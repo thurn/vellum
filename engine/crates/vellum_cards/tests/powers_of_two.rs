@@ -59,3 +59,26 @@ fn replaced_draws_find_the_library_empty_too() {
         .library(P0, LIBRARY);
     assert_eq!(draws_256(&scenario, ME), Outcome::Win(P1));
 }
+
+/// With X = 19 (524,288 draws) and Teferi's Ageless Insight replacing each draw, the resolution
+/// must stop once the library is empty and the player has already attempted to draw from it.
+#[test]
+fn replaced_draws_of_a_huge_count_stop_at_an_empty_library() {
+    let scenario = Scenario::new("Mathemagics for 2^19 with each draw replaced")
+        .permanents(
+            P0,
+            const { &[Permanent::new(names::TEFERIS_AGELESS_INSIGHT)] },
+        )
+        .battlefield(P0, &[names::ISLAND; 40])
+        .hand(P0, &[names::MATHEMAGICS])
+        .library(P0, LIBRARY);
+    let mut live = Live::new(&CARDS, &scenario).unwrap();
+    live.act(ME.casts(names::MATHEMAGICS)).unwrap();
+    live.act(ME.x(19)).unwrap();
+    live.act(ME.targets_player(ME)).unwrap();
+    assert_eq!(
+        ending(*live.state(), live.table()),
+        Outcome::Stalled(StallReason::Capacity)
+    );
+    assert_eq!(ending(live.state().widen(), live.table()), Outcome::Win(P1));
+}

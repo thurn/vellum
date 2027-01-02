@@ -7,7 +7,7 @@
 //! [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 
 use vellum_card::prompt::Purpose;
-use vellum_card::{Draws, Duration, Effect, Prompt};
+use vellum_card::{Behavior, Draws, Duration, Effect, Players, Prompt};
 
 use super::{MOST, answer};
 use crate::bitboard::Bitboard;
@@ -551,6 +551,51 @@ fn is_first_of_draw_step<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -
             vellum_card::Span::ThisTurn,
             player,
         ))
+}
+
+/// Whether every draw replacement that could apply to `player` (from a permanent, a resolved
+/// spell or ability, or dredge) only instructs `player` to draw cards, so repeating draws from an
+/// empty library after `player` has already attempted to draw from it cannot change the game.
+#[cold]
+#[inline(never)]
+pub(crate) fn only_draws_for_empty<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    dredge: bool,
+) -> bool {
+    if dredge && !dredges(s, t, player).is_empty() {
+        return false;
+    }
+    if s.has_next_draws() && s.next_draws(player).next().is_some() {
+        return false;
+    }
+    let applies = |slot, ability: &Ability, r: &Replacement| match *r {
+        Replacement {
+            replaces: Replaced::Draw(players, _),
+            ..
+        } if replacement::replaces_draws(ability)
+            && s.is_for(&players, player, s.controller(slot)) =>
+        {
+            Some(())
+        }
+        _ => None,
+    };
+    super::replacements(s, t, ReplacementKind::Draw, applies).all(|(slot, _, ability, ())| {
+        let Behavior::Data(effect) = ability.body() else {
+            return false;
+        };
+        effect_only_draws_for(s.controller(slot), player, effect)
+    })
+}
+
+fn effect_only_draws_for(controller: Seat, player: Seat, effect: &Effect) -> bool {
+    matches!(
+        effect,
+        Effect::Draw { player: who, .. }
+            if matches!(who, Players::ThatPlayer)
+                || (matches!(who, Players::You) && controller == player)
+    )
 }
 
 /// Which count holds the draw that `player` would make now, in a game with a card that replaces

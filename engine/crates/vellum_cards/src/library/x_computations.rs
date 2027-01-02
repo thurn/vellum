@@ -94,6 +94,21 @@ const POWERS_OF_TWO: &[Scenario] = &[
             Resolve,
             wins(ME),
         ]),
+    Scenario::new(
+        "Teferi's Ageless Insight with Mathemagics and a huge X stops once the library is empty",
+    )
+    .interaction(&[INSIGHT])
+    .permanents(P0, &[Permanent::new(INSIGHT)])
+    .battlefield(P0, &[ISLAND; 42])
+    .hand(P0, &[MATHEMAGICS])
+    .library(P0, &[ISLAND; 5])
+    .actions(&[
+        ME.casts(MATHEMAGICS),
+        ME.x(20),
+        ME.targets_player(ME),
+        Resolve,
+        wins(THEM),
+    ]),
 ];
 
 const GROWN: &[Permanent] = &[Permanent::new(TESTER).counters(CounterKind::PlusOne, 3)];

@@ -105,7 +105,7 @@ pub(crate) use damage::{ability_of, may_take_damage, shown_of};
 pub use draws::dredges;
 pub(crate) use draws::{
     CycledDraw, DrawReplacement, DrawnInstead, ability_card, draw, dredge, next_instruction,
-    takes_from_bottom, would_draw_count,
+    only_draws_for_empty, takes_from_bottom, would_draw_count,
 };
 pub(crate) use enchant::{
     Attaches, Enchants, could_enchant, could_have_enchanted, enchants, has_nothing_to_enchant,
