@@ -16970,7 +16970,6 @@ was not found and fixed in the same session. Newest first.
   for battlefield sources, so `State::share_triggers` and `part_one_token` give
   each token its own resolution. Guard: paired games (`just card pairs`) and the
   removal of those cards from `data/token-stack-differences.txt`.
-
 - **A modal triggered ability that remembers chosen modes recorded them on the
   shared stack** (CR 700.2b, CR 603.3c). With three alike tokens of Demonic
   Pact, Gala Greeters, Monument to Endurance, Parapet Thrasher, Kimoyo Beads or
@@ -16983,4 +16982,17 @@ was not found and fixed in the same session. Newest first.
   splits one token off the source stack before putting a waiting
   `modal.choose.unchosen` trigger on the stack. Guard: paired games
   (`just card pairs`) and the removal of those cards from
+  `data/token-stack-differences.txt`.
+- **A total-power "other" cost counted a stacked token toward its own saddle
+  cost** (CR 702.171a). With three 1/1 Brightfield Glider tokens (Saddle 3) or
+  two 2/2 Seraphic Steed tokens (Saddle 4) in one stack, the engine offered to
+  activate saddle even though only the other tokens in the stack could tap for
+  it. `candidates_through` kept the stack because its twins are other
+  creatures, and `Measure::TotalPower` in `payable_through` and `enough_crew`
+  called `State::each_token`, which included the activating token itself. Both
+  now call `each_able_token`, which uses `State::each_other_token` when
+  `chosen.other` is set. Guard:
+  `stacked_mounts_do_not_count_themselves_toward_saddle` and
+  `stacked_mounts_do_not_count_themselves_toward_saddle_with_crew_rules` in
+  `saddle.rs`, paired games (`just card pairs`), and removing both cards from
   `data/token-stack-differences.txt`.

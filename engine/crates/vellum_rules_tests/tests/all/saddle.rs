@@ -367,3 +367,66 @@ fn a_toughness_for_crewing_alone_does_not_saddle() {
     assert!(offers(&mut g, crew));
     assert!(!offers(&mut g, saddle(mount)));
 }
+
+/// A 1/1 Mount with "Saddle 3", matching Brightfield Glider's saddle cost and power.
+static SMALL_MOUNT: CardDef = card(
+    "Test Small Mount",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[Ability::saddle(3)],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static STACK_CARDS: CardTable = CardTable::new(&[&LAND, &SMALL_MOUNT, &HAULER]);
+const STACK_DECK: &Decklist = &[
+    (30, "Test Land"),
+    (4, "Test Small Mount"),
+    (4, "Test Hauler"),
+];
+
+fn offers_saddle_large(t: &'static CardTable, deck: &Decklist, hauler: bool) -> bool {
+    let (t, mut s) = super::batched_triggers::large_game_of(t, deck);
+    let p0 = crate::facade::ids::Seat::P0;
+    super::batched_triggers::create_tokens_via_rules(&t, &mut s, p0, &SMALL_MOUNT, 3);
+    if hauler {
+        super::batched_triggers::create_tokens_via_rules(&t, &mut s, p0, &HAULER, 1);
+    }
+    let mount = s
+        .battlefield()
+        .iter()
+        .copied()
+        .find(|&slot| t.def(s.definition(slot).record(&t).0).name == SMALL_MOUNT.name)
+        .expect("stacked mount tokens");
+    let mut x = crate::facade::Scratch::new();
+    let crate::facade::Step::Decide(d) =
+        crate::facade::next(&mut s, &t, &mut x, &mut crate::facade::Replay)
+    else {
+        panic!("expected priority decision");
+    };
+    let crate::facade::Candidates::Options(options) = d.candidates else {
+        panic!("expected option candidates");
+    };
+    let want = Opt::Activate {
+        slot: mount,
+        ability: ObjectAbility::own(0),
+    };
+    options.iter().any(|&opt| opt == want)
+}
+
+/// Three 1/1 Mount tokens in one stack can only tap the other two (total power 2) to saddle 3,
+/// so saddle must not be offered (CR 702.171a).
+#[test]
+fn stacked_mounts_do_not_count_themselves_toward_saddle() {
+    assert!(!offers_saddle_large(&STACK_CARDS, STACK_DECK, false));
+}
+
+/// With a `CrewsWith` rule change in play, `enough_crew` runs instead of the fast path and must
+/// likewise exclude the saddling token itself when summing total power.
+#[test]
+fn stacked_mounts_do_not_count_themselves_toward_saddle_with_crew_rules() {
+    assert!(!offers_saddle_large(&STACK_CARDS, STACK_DECK, true));
+}

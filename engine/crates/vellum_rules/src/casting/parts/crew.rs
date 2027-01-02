@@ -122,8 +122,7 @@ fn enough_crew<L: Layout>(
         };
         let able = super::candidates_through(s, t, player, slot, *action, chosen, words);
         let able = crewers(s, t, Some(ability), able);
-        s.each_token(able)
-            .sum(|slot| crew_power(s, t, slot, purpose))
+        super::each_able_token(s, able, slot, chosen).sum(|slot| crew_power(s, t, slot, purpose))
             >= u64::from(n)
     })
 }

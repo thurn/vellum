@@ -461,6 +461,21 @@ pub(crate) fn payable<L: Layout>(
     )
 }
 
+/// Every token of `able` that can pay the part `chosen` of a cost of `itself`, leaving out one
+/// of `itself` where the part says "another".
+pub(in crate::casting) fn each_able_token<'a, L: Layout>(
+    s: &'a State<L>,
+    able: Bitboard<L::Slot>,
+    itself: L::Slot,
+    chosen: &Chosen,
+) -> vellum_kernel::stacks::EachToken<'a, L> {
+    if chosen.other {
+        s.each_other_token(able, itself)
+    } else {
+        s.each_token(able)
+    }
+}
+
 /// How many of `able` can pay the part `chosen` of a cost of `itself`: every token, but for one
 /// of `itself` where the part says "another".
 pub(in crate::casting) fn able_tokens<L: Layout>(
@@ -469,11 +484,7 @@ pub(in crate::casting) fn able_tokens<L: Layout>(
     itself: L::Slot,
     chosen: &Chosen,
 ) -> u64 {
-    if chosen.other {
-        s.each_other_token(able, itself).count()
-    } else {
-        s.each_token(able).count()
-    }
+    each_able_token(s, able, itself, chosen).count()
 }
 
 /// Whether a cost read through its ability's word map can be paid.
@@ -542,10 +553,8 @@ pub(in crate::casting) fn payable_through<L: Layout>(
         // never less. [`super::crew::has_crew`] then asks which of the two the ability is.
         Measure::TotalPower(n) => {
             let purpose = power_purpose(s, itself);
-            s.each_token(candidates_through(
-                s, t, player, itself, action, chosen, words,
-            ))
-            .sum(|slot| crew_power(s, t, slot, purpose))
+            let able = candidates_through(s, t, player, itself, action, chosen, words);
+            each_able_token(s, able, itself, chosen).sum(|slot| crew_power(s, t, slot, purpose))
                 >= u64::from(n)
         }
         Measure::CardTypes(n) => super::totals::payable(
