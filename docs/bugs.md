@@ -19,8 +19,8 @@ was not found and fixed in the same session. Newest first.
   along with the other 18 cards resolved by earlier token-stack fixes).
 
 - **Free mana source availability overflowed `u8` when members summed past
-  255.** In paired token-stack games, `Mana Cache` panicked with `attempt to add
-  with overflow` inside `Walk::free_avail`
+  255.** In paired token-stack games, `Mana Cache` panicked with
+  `attempt to add with overflow` inside `Walk::free_avail`
   (`engine/crates/vellum_rules/src/mana/rich/walk.rs`), which summed per-member
   `u8` counts in a `u8` accumulator. Both `Walk::free_avail` and
   `choose_outcomes` now use `u64`, leaving `u8` only for per-extra `count` and
