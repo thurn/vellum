@@ -6,6 +6,35 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Visiting a stack of alike Attraction tokens counted it as one Attraction
+  visited** (CR 701.52a). When a roll visited a stack holding several copies of
+  an Attraction token, `zones::attractions::visit` called `State::count` instead
+  of `State::count_by` with the stack's multiplicity, so tallies such as
+  `Black Hole`'s `AttractionsVisited` undercounted. It now adds
+  `s.multiplicity(object.slot)` when recording a newly visited stack. Guard:
+  paired-game check for Black Hole (removed from
+  `data/token-stack-differences.txt`).
+
+- **Targeting spells and abilities on the stack counted a batched entry as one
+  target** (CR 115.1, CR 601.2c). `TargetSet::count` and `enough_candidates`
+  used `abilities.count_ones()`, so a spell such as `Katara's Reversal`
+  ("Counter up to four target spells and/or abilities") offered at most two
+  targets when one spell and a batch of three alike triggers were on the stack,
+  even though `peel_stack_entry` separates each copy when chosen. Both now call
+  `on_stack::count_abilities`, which sums `entry.batch.count()` when
+  `L::Batch::SUPPORTED`. Guard: paired-game check for Katara's Reversal (removed
+  from `data/token-stack-differences.txt`).
+
+- **Creating tokens in a batch did not stop for targeted enters triggers** (CR
+  603.2c). `Linear::CreateTokens::safe_beside` allowed batching while
+  `EventKind::Enters` listeners were present, and `hears_entries_together` only
+  checked `is_batched_entry()`. A card such as `Lossarnach Captain` could batch
+  its upkeep token creations and queue all enters triggers before earlier
+  triggers resolved and tapped a creature. `hears_entries_together` now also
+  returns true when an `Enters` listener has targets, leaving non-targeted
+  listeners such as Soul Warden batched. Guard: paired-game check for Lossarnach
+  Captain and the `million_tokens` tests.
+
 - **A token split off a stack kept the stack's row in the table of grants, so
   its layer results differed from a fresh recompute** (CR 613.1f, CR 613.7).
   When a stacked token affected by a resolved grant effect (such as Resuscitate
@@ -16970,6 +16999,7 @@ was not found and fixed in the same session. Newest first.
   for battlefield sources, so `State::share_triggers` and `part_one_token` give
   each token its own resolution. Guard: paired games (`just card pairs`) and the
   removal of those cards from `data/token-stack-differences.txt`.
+
 - **A modal triggered ability that remembers chosen modes recorded them on the
   shared stack** (CR 700.2b, CR 603.3c). With three alike tokens of Demonic
   Pact, Gala Greeters, Monument to Endurance, Parapet Thrasher, Kimoyo Beads or
@@ -16983,7 +17013,6 @@ was not found and fixed in the same session. Newest first.
   `modal.choose.unchosen` trigger on the stack. Guard: paired games
   (`just card pairs`) and the removal of those cards from
   `data/token-stack-differences.txt`.
-
 - **A total-power "other" cost counted a stacked token toward its own saddle
   cost** (CR 702.171a). With three 1/1 Brightfield Glider tokens (Saddle 3) or
   two 2/2 Seraphic Steed tokens (Saddle 4) in one stack, the engine offered to
@@ -16996,7 +17025,6 @@ was not found and fixed in the same session. Newest first.
   `stacked_mounts_do_not_count_themselves_toward_saddle_with_crew_rules` in
   `saddle.rs`, paired games (`just card pairs`), and removing both cards from
   `data/token-stack-differences.txt`.
-
 - **Tokens whose self-only static ability granted an anthem stacked into one
   slot** (CR 711.2a, CR 722.2a). Levelers and Spacecraft such as Coralhelm
   Commander, Kabira Vindicator, Lumen-Class Frigate, and Class-4 Tactical Cube

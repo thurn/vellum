@@ -392,7 +392,8 @@ pub(super) fn printed_on<L: Layout>(
 impl<L: Layout> TargetSet<L> {
     pub(super) fn count(self, s: &State<L>) -> u64 {
         s.each_token(self.objects).count()
-            + u64::from(self.players.count() + self.abilities.count_ones())
+            + u64::from(self.players.count())
+            + on_stack::count_abilities(s, self.abilities)
     }
 
     /// Takes out `target`, already chosen for the same instance of the word "target", which

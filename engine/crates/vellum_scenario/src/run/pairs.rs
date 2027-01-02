@@ -23,7 +23,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use vellum_engine::card::{AbilityKind, CostPart, FaceIx, ObjectAbility, Supertypes, Types};
 use vellum_engine::event::Sink;
 use vellum_engine::stacks::TriggerBatch as _;
-use vellum_engine::state::Flag;
+use vellum_engine::state::{Flag, Pending};
 use vellum_engine::zone::Place;
 use vellum_engine::{
     CardTable, Choice, Decision, DecisionKind, GameTable, Large, LargeSlot, Opt, Outcome, Profile,
@@ -512,16 +512,20 @@ impl Game {
 
     /// Answers this game's question `mine`, if it is not what the other game asks and every
     /// answer to it reads the same.
-    fn takes_alike(&mut self, other: &Step<Large>, mine: &Step<Large>) -> bool {
+    fn takes_alike(&mut self, other: &Step<Large>, mine: &Step<Large>, ahead: bool) -> bool {
         let Step::Decide(d) = mine else {
             return false;
         };
         let same = matches!(other, Step::Decide(o) if (o.kind, o.player) == (d.kind, d.player));
-        if same || d.kind == DecisionKind::Priority {
+        if same && !ahead {
+            return false;
+        }
+        if d.kind == DecisionKind::Priority {
             return false;
         }
         let options = options(&mut self.0, d);
-        let alike = options.iter().all(|o| Some(o) == options.first());
+        let alike =
+            (!same || options.len() > 1) && options.iter().all(|o| Some(o) == options.first());
         if alike {
             // When `State::share_triggers` parts a token off the stack in the other game, it
             // gives that token the copy nearest the top of the stack. Pick the alike candidate
@@ -685,8 +689,20 @@ fn both_ask(
             .map_err(|e| format!("error with a slot each: {e}"))?;
         // A choice among permanents that read the same, such as which of three to tap, is
         // asked only where they are apart. A stack leaves one answer, which is given
-        // silently, so it is given here too.
-        if passed <= CATCH_UP && b.takes_alike(&x, &y) {
+        // silently, so it is given here too. The same holds when a shared slot auto-answered an
+        // earlier target spec and moved on to the next.
+        let ahead = match (a.0.s.pending(), b.0.s.pending()) {
+            (Pending::Casting(ca), Pending::Casting(cb)) => {
+                ca.spec.index() > cb.spec.index() || ca.step != cb.step
+            }
+            _ => matches!(
+                (&x, &y),
+                (Step::Decide(dx), Step::Decide(dy))
+                    if dx.kind == DecisionKind::ChooseObject
+                        && dy.kind == DecisionKind::ChooseObject
+            ),
+        };
+        if passed <= CATCH_UP && b.takes_alike(&x, &y, ahead) {
             passed += 1;
             continue;
         }
