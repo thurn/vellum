@@ -49,17 +49,18 @@ was not found and fixed in the same session. Newest first.
   `2605738041`, and `3891709985`.
 
 - **Popped per-member self-mutating triggers reassigned remaining copies to the
-  split-off token** (CR 603.2c, CR 603.3d). In `stack::batch::members::resolve_once`,
-  when a resolving triggered entry had `copies < multiplicity(stack)` (for
-  example because `put_on_stack` peeled targeted copies of a `Measure of
-  Wickedness` stack trigger), `resolve_once` popped the entry first and then
-  called `State::split_token_stack`, which invokes `State::share_triggers` with
-  `had = None`. That reassigned another pending copy of the same ability to the
-  split-off token, so one token received the control change twice while another
-  stayed under its original controller. `State::split_apart` and
-  `State::share_triggers` now take `had: Option<(AbilityRef<L, TriggeredAbility>,
-  u64)>`, `State::split_tokens_without` passes the popped entry's ability and
-  copy count while keeping battlefield order, and `resolve_once` calls it when
+  split-off token** (CR 603.2c, CR 603.3d). In
+  `stack::batch::members::resolve_once`, when a resolving triggered entry had
+  `copies < multiplicity(stack)` (for example because `put_on_stack` peeled
+  targeted copies of a `Measure of Wickedness` stack trigger), `resolve_once`
+  popped the entry first and then called `State::split_token_stack`, which
+  invokes `State::share_triggers` with `had = None`. That reassigned another
+  pending copy of the same ability to the split-off token, so one token received
+  the control change twice while another stayed under its original controller.
+  `State::split_apart` and `State::share_triggers` now take
+  `had: Option<(AbilityRef<L, TriggeredAbility>, u64)>`,
+  `State::split_tokens_without` passes the popped entry's ability and copy count
+  while keeping battlefield order, and `resolve_once` calls it when
   `popped && of.source == acts_on`. Guard:
   `targeted_self_control_trigger_moves_every_stacked_token` in
   `engine/crates/vellum_rules_tests/tests/all/batched_triggers/own_entries.rs`
@@ -68,12 +69,12 @@ was not found and fixed in the same session. Newest first.
 
 - **Stacked self-control-change triggers batched together even when a
   control-change trigger listened** (CR 405.5, CR 603.10d).
-  `stack::batch::members::changes_apart` checked for `AddCounters`, `Tap`/`Untap`
-  and permanent-removing effects, but not for `Effect::Modify` with
-  `Modification::Control` or `Modification::ControlBy(_)`. On a stack of
-  `Risky Move` tokens, all three upkeep triggers resolved at once instead of
-  one token at a time with each token's control-change trigger resolving before
-  the next moved. `changes_apart` now returns `true` for control-changing
+  `stack::batch::members::changes_apart` checked for `AddCounters`,
+  `Tap`/`Untap` and permanent-removing effects, but not for `Effect::Modify`
+  with `Modification::Control` or `Modification::ControlBy(_)`. On a stack of
+  `Risky Move` tokens, all three upkeep triggers resolved at once instead of one
+  token at a time with each token's control-change trigger resolving before the
+  next moved. `changes_apart` now returns `true` for control-changing
   modifications when `EventKind::ControlChanged` or `EventKind::State` is heard.
   Guard: `control_change_trigger_splits_self_control_batch` in
   `engine/crates/vellum_rules_tests/tests/all/batched_triggers/own_entries.rs`
