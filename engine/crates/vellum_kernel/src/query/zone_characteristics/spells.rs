@@ -70,4 +70,25 @@ impl<L: Layout> State<L> {
                 }
             })
     }
+
+    /// The characteristics `face` of the card in `slot` has in its current zone after effects
+    /// that reach outside the battlefield (see CR 613.1), used when checking whether a land face
+    /// of a modal double-faced card fits a permission to play lands (by analogy with spells, see
+    /// CR 601.3e, and see CR 712.9).
+    #[cold]
+    #[inline(never)]
+    pub fn face_characteristics(
+        &self,
+        t: &crate::table::GameTable,
+        slot: L::Slot,
+        face: vellum_card::FaceIx,
+    ) -> super::SoFar {
+        self.layer_elsewhere(
+            t,
+            (slot, self.object(slot).zone()),
+            self.copiable(slot).turned(t, face),
+            vellum_card::Words::NONE,
+            |_, _, _| {},
+        )
+    }
 }
