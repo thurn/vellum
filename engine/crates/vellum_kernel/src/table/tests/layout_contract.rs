@@ -180,6 +180,7 @@ fn numbers() {
         Memo::Protector(Seat::P0),
         Memo::Manifested,
         Memo::CastFrom(vellum_card::Zone::Hand),
+        Memo::HadFlashback,
         Memo::Spliced(crate::ids::CardIx::default()),
         Memo::Kicked(1),
         Memo::Devoured(1),

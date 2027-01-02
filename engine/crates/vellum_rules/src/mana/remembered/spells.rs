@@ -7,7 +7,6 @@ use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::reference::Spell;
 
 use crate::card::{Face, FaceIx, Words};
-use crate::casting::start;
 use crate::continuous::rule_change::{self, Spelled};
 use crate::keywords::flashback;
 use crate::layout::{Layout, Small};
@@ -440,11 +439,12 @@ pub(super) fn spell_has_chosen(
 /// flashback" (see [CR 702.34a]): "'Flashback [cost]' means 'You may cast this card from your
 /// graveyard if the resulting spell is an instant or sorcery spell by paying [cost] rather than
 /// paying its mana cost'". It need not be cast for that cost. It has flashback if its face prints
-/// it, or if an effect gave it: on the stack (`object`), the permission it was cast under says
-/// so, and before it is there (`card_at`, cast with `costs`), the permission it would be cast
-/// under, which a graveyard cost of the card's own takes the place of. A flashback the card has
-/// only under a condition (see [`Face::flashback_only_if`]) counts only as the card is cast for
-/// that cost, which is offered only while the condition holds.
+/// it, or if an effect gave it: on the stack (`object`), either flashback was paid or the spell
+/// remembered at cast time that an effect gave its card flashback in the graveyard
+/// ([`State::had_flashback`]); before it is there (`card_at`), any flashback an effect currently
+/// grants the card ([`flashback::granted_to`]). A flashback the card has only under a condition
+/// (see [`Face::flashback_only_if`]) counts only as the card is cast for that cost, which is
+/// offered only while the condition holds.
 ///
 /// [CR 702.34a]: https://yawgatog.com/resources/magic-rules/#R70234a
 #[cold]
@@ -452,7 +452,7 @@ pub(super) fn spell_has_chosen(
 pub(super) fn has_flashback<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    (spell, face): (&Face, FaceIx),
+    spell: &Face,
     costs: Castings,
     object: Option<Spell<L>>,
     card_at: Option<L::Slot>,
@@ -466,12 +466,8 @@ pub(super) fn has_flashback<L: Layout>(
     printed
         && (!spell.cast_condition_of_flashback
             || card_at.is_some() && costs.pays_printed_flashback(spell))
-        || object.is_some_and(|object| flashback::paid(s, object.into()))
-        || card_at.is_some() && costs.pays_granted_flashback(t.keyed_grants())
-        || card_at.is_some_and(|slot| {
-            let player = (s.controller_or_owner(slot)).unwrap_or_else(|| s.turn().active());
-            !(costs.paid(spell, t.keyed_grants())).any(vellum_card::CastingOption::from_graveyard)
-                && start::permission(s, t, player, slot, face)
-                    .is_some_and(|permission| permission.terms.is_flashback())
+        || object.is_some_and(|object| {
+            flashback::paid(s, object.into()) || s.had_flashback(object.slot())
         })
+        || card_at.is_some_and(|slot| flashback::granted_to(s, t, slot))
 }

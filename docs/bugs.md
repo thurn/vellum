@@ -17588,3 +17588,15 @@ was not found and fixed in the same session. Newest first.
   `controller_chooses_between_rebound_and_graveyard_replacement`, and
   `controller_chooses_between_rebound_and_adventure_or_omen` in
   `engine/crates/vellum_rules_tests/tests/all/given_rebound.rs`.
+- **Altar of the Lost refused a spell given flashback by an effect but cast from
+  the graveyard by another way** (CR 702.34a). `has_flashback` in
+  `vellum_rules/src/mana/remembered/spells.rs` knew granted flashback only from
+  the permission the spell was cast under, and did not retain the grant once the
+  card moved to the stack under retrace, jump-start, or another permission.
+  `begin_cast` in `vellum_rules/src/casting/steps/propose.rs` now checks
+  `flashback::granted_to` before the card leaves the graveyard and records
+  `Memo::HadFlashback` on the spell in games with restricted mana, without
+  starting flashback's exile replacement, and `has_flashback` reads both
+  `flashback::granted_to` (before casting) and `State::had_flashback` (on the
+  stack) so the two agree. Guard: the Snapcaster Mage + Flame Jab retrace
+  scenario in `engine/cards/cards_2012/dka/altar_of_the_lost.rs`.

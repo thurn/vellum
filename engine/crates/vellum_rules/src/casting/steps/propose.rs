@@ -3,6 +3,9 @@
 //!
 //! Implements: none. The parent module declares the rules of the steps.
 
+use vellum_card::Castings;
+use vellum_kernel::reference::Spell;
+
 use super::super::any_mana::Spends;
 use super::super::exiled;
 use super::super::graveyard;
@@ -89,6 +92,76 @@ fn note_playing<L: Layout>(
     Ok(())
 }
 
+/// Returns `(escaped, pays_flashback, own_cost, given_flashback)` for a card being cast from
+/// `from` with `costs`.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face being cast (see CR 709.3b)"
+)]
+fn graveyard_costs<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    (from, face, costs): (Zone, FaceIx, Castings),
+) -> (bool, bool, bool, bool) {
+    let given_flashback =
+        t.can(Capability::GivesFlashbackForMana) && costs.pays_granted_flashback(t.keyed_grants());
+    if from != Zone::Graveyard || costs.is_empty() {
+        return (false, false, false, given_flashback);
+    }
+    let cast_face = s.copiable(slot).turned(t, face).face(t);
+    (
+        costs.pays_escape(cast_face, t.keyed_grants()),
+        costs.pays_printed_flashback(cast_face) || given_flashback,
+        costs.paid(cast_face, t.keyed_grants()).any(|option| {
+            option.from_graveyard()
+                || super::super::legal::uses_self_cast_permission(cast_face, option.option_kind())
+        }) || graveyard::keyed::pays(s, t, player, slot, cast_face, costs),
+        given_flashback,
+    )
+}
+
+/// Whether an effect gave the card in `slot` flashback in its graveyard while it is being cast
+/// another way (not for flashback), so mana restricted to spells with flashback can still pay for
+/// it once it moves to the stack without starting flashback's exile replacement.
+fn had_granted_flashback<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    from: Zone,
+    slot: L::Slot,
+    pays_flashback: bool,
+    permission: Option<Permitted<L>>,
+) -> bool {
+    from == Zone::Graveyard
+        && t.can(Capability::RemembersMana)
+        && !pays_flashback
+        && !permission.is_some_and(|p| p.terms.is_flashback())
+        && flashback::granted_to(s, t, slot)
+}
+
+/// Starts on `spell` the flashback replacement, graveyard-cast replacement, or granted-flashback
+/// memo it needs once on the stack.
+fn note_graveyard_cast<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    spell: Spell<L>,
+    face: FaceIx,
+    costs: Castings,
+    (pays_flashback, own_cost, had_flashback): (bool, bool, bool),
+) -> Result<(), Full> {
+    if had_flashback {
+        s.remember(spell.slot(), crate::state::Memo::HadFlashback)?;
+    }
+    if pays_flashback {
+        flashback::begin_paid(s, spell, top(s).card())
+    } else if own_cost {
+        super::super::stack::begin_graveyard_cast(s, t, spell, top(s).card(), face, costs)
+    } else {
+        Ok(())
+    }
+}
+
 /// Begins casting a spell: moves it to the stack and starts the machine.
 ///
 /// [CR 601.2a](https://yawgatog.com/resources/magic-rules/#R6012a): "To propose the casting of
@@ -125,24 +198,8 @@ pub(crate) fn begin_cast<L: Layout>(
     if resolving.is_none() {
         keep_before(s, t, player, option)?;
     }
-    let given_flashback =
-        t.can(Capability::GivesFlashbackForMana) && costs.pays_granted_flashback(t.keyed_grants());
-    let (escaped, pays_flashback, own_cost) = if from == Zone::Graveyard && !costs.is_empty() {
-        let cast_face = s.copiable(slot).turned(t, face).face(t);
-        (
-            costs.pays_escape(cast_face, t.keyed_grants()),
-            costs.pays_printed_flashback(cast_face) || given_flashback,
-            costs.paid(cast_face, t.keyed_grants()).any(|option| {
-                option.from_graveyard()
-                    || super::super::legal::uses_self_cast_permission(
-                        cast_face,
-                        option.option_kind(),
-                    )
-            }) || graveyard::keyed::pays(s, t, player, slot, cast_face, costs),
-        )
-    } else {
-        (false, false, false)
-    };
+    let (escaped, pays_flashback, own_cost, given_flashback) =
+        graveyard_costs(s, t, player, slot, (from, face, costs));
     // An immediate cast uses the resolving effect's permission (see CR 608.2g).
     // A cast with escape, flashback, retrace or disturb is its own way to cast the card from
     // a graveyard (see CR 702.81a, see CR 118.9a), so a flashback permission the card also has does
@@ -161,6 +218,7 @@ pub(crate) fn begin_cast<L: Layout>(
     } else {
         None
     };
+    let had_flashback = had_granted_flashback(s, t, from, slot, pays_flashback, permission);
     // Read payment rules from a permanent that exiled this card while it is still in exile; a
     // standing rule change on such spells applies under any permission.
     let beside = from == Zone::Exile && costs.added_way().is_some();
@@ -309,11 +367,14 @@ pub(crate) fn begin_cast<L: Layout>(
     if let Some(counters) = for_counters {
         super::super::counters_for_mana::begin(s, spell, counters)?;
     }
-    if pays_flashback {
-        flashback::begin_paid(s, spell, top(s).card())?;
-    } else if own_cost {
-        super::super::stack::begin_graveyard_cast(s, t, spell, top(s).card(), face, costs)?;
-    }
+    note_graveyard_cast(
+        s,
+        t,
+        spell,
+        face,
+        costs,
+        (pays_flashback, own_cost, had_flashback),
+    )?;
     // A permission's "without paying its mana cost" is an alternative cost (see CR 118.9), and
     // so is the one a rule change gives ([`Castings::FREE`]) and paying counters for the
     // spell's mana value.

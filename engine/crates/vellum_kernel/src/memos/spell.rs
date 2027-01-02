@@ -41,6 +41,12 @@ impl<L: Layout> State<L> {
         self.memos.find(Kinds::CAST, slot, zone)
     }
 
+    /// Whether an effect gave the card in `slot` flashback in its graveyard before it was cast by
+    /// another way ([`Memo::HadFlashback`]).
+    pub fn had_flashback(&self, slot: L::Slot) -> bool {
+        self.memos.has(Kinds::CAST, slot, Memo::HadFlashback)
+    }
+
     /// [`State::cast_from`] as "if you cast it from your hand" reads it: none for a spell whose
     /// controller cast it from another player's hand, or took it from the player who cast it from
     /// theirs. The permanent a spell becomes is given what this says of the spell.

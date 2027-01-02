@@ -73,5 +73,37 @@ pub mod scenarios {
                 Resolve,
                 THEM.life(17),
             ]),
+        // Snapcaster Mage gives Flame Jab flashback, and it is cast via retrace instead: the
+        // Altar's mana pays for it, and it returns to the graveyard rather than being exiled.
+        Scenario::new("the Altar's mana pays for a spell given flashback but cast via retrace")
+            .interaction(&[Card::SnapcasterMage, Card::FlameJab])
+            .battlefield(P0, &[ALTAR, Card::Island, Card::Island])
+            .hand(P0, &[Card::SnapcasterMage, Card::Mountain])
+            .graveyard(P0, &[Card::FlameJab])
+            .actions(&[
+                ME.casts(Card::SnapcasterMage),
+                Resolve,
+                Resolve,
+                Action::Cast {
+                    player: P0,
+                    card: Card::FlameJab,
+                    face: FaceIx::FRONT,
+                    costs: Castings::only(0),
+                },
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.life(19),
+                ME.has(Zone::Graveyard, Card::FlameJab, 1),
+            ]),
+        // Think Twice in hand has flashback, but the Altar's mana cannot pay for it because it is
+        // not cast from a graveyard.
+        Scenario::new("the Altar's mana cannot pay for a spell with flashback cast from hand")
+            .interaction(&[PAY])
+            .battlefield(P0, &[ALTAR])
+            .hand(P0, &[PAY])
+            .actions(&[
+                advance_to(2, TurnStep::PrecombatMain),
+                ME.has(Zone::Hand, PAY, 1),
+            ]),
     ];
 }

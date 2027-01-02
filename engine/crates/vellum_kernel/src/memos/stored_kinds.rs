@@ -61,6 +61,7 @@ impl<L: Layout> Memo<L> {
             Memo::TurnsUpWhenUsed | Memo::Holds(_) => Kinds::TURNS_UP,
             Memo::Cast
             | Memo::CastFrom(_)
+            | Memo::HadFlashback
             | Memo::EnteredFrom(_)
             | Memo::TributePaid
             | Memo::AmountAsCast(..)

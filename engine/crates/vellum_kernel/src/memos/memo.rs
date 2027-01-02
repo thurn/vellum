@@ -692,4 +692,9 @@ pub enum Memo<L: Layout = Small> {
     /// still picking, never 0: the counters are already off it, and abilities hear of them all at
     /// once when the player is done ([`State::take_held_removal`]).
     CountersLeaving(crate::counters::StoredKind<L>, L::Count),
+    /// An effect gave this card flashback in its graveyard before it was cast by another way
+    /// ([`State::had_flashback`]). Written only in a game with restricted mana so mana restricted
+    /// to spells with flashback can still pay for it once it moves to the stack, without starting
+    /// flashback's exile replacement.
+    HadFlashback,
 }

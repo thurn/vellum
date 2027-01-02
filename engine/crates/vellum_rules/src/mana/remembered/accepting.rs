@@ -235,8 +235,7 @@ impl<L: Layout> Paying<L> {
             );
         }
         if matches!(restriction.cast, Filter::HasFlashback) {
-            let cast = (spell, face);
-            return spells::has_flashback(s, t, cast, self.costs, self.object, self.card_at);
+            return spells::has_flashback(s, t, spell, self.costs, self.object, self.card_at);
         }
         // "Creature spells with no abilities": effects may give the spell on the stack one that
         // its face doesn't print (see CR 113.12).

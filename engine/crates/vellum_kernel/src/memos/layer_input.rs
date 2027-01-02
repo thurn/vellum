@@ -125,6 +125,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ExiledBeforeShuffle(_)
             | Memo::TurnedFaceDown
             | Memo::CastFrom(_)
+            | Memo::HadFlashback
             | Memo::EnteredFrom(_)
             | Memo::Spliced(_)
             | Memo::Kicked(_)

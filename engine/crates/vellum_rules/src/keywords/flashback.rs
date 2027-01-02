@@ -274,6 +274,20 @@ pub fn paid<L: Layout>(s: &State<L>, spell: ObjectRef<L>) -> bool {
         .any(|r| r == MoveReplacement::Flashback)
 }
 
+/// Whether an effect currently gives the card in `slot` flashback: a resolved permission
+/// ([`grant`]) or a static ability reaching into its graveyard ([`State::flashback_from`]).
+/// Used both when checking whether restricted mana may pay for a spell before it is cast and
+/// at cast time to remember that the card had flashback once it moves to the stack.
+#[cold]
+#[inline(never)]
+pub(crate) fn granted_to<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    s.cast_permissions()
+        .any(|p| p.card.slot == slot && p.terms.is_flashback())
+        || (s.reaches_elsewhere()
+            && s.card_in(s.object_ref(slot), Graveyard)
+                .is_some_and(|card| s.flashback_from(t, card, &|_| true).is_some()))
+}
+
 /// [`Effect::GainGraveyardCast`](vellum_card::Effect::GainGraveyardCast): "[Cards] gain
 /// [flashback or harmonize] until end of turn. The [keyword] cost is equal to its mana cost", or
 /// "gains flashback {2}{R}{G} until end of turn":

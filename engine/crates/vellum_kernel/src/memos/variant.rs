@@ -121,6 +121,7 @@ impl<L: Layout> Memo<L> {
             | Memo::LinkedPlayer(_)
             | Memo::CastFromGraveyard(_)
             | Memo::Cast
+            | Memo::HadFlashback
             | Memo::Solved
             | Memo::Attraction(_)
             | Memo::Sector(_)
@@ -243,6 +244,7 @@ impl<L: Layout> Memo<L> {
                     | Memo::DelvedHexproof(_)
                     | Memo::Cast
                     | Memo::CastFrom(_)
+                    | Memo::HadFlashback
                     | Memo::HeldAsCast(_)
                     | Memo::EnteredFrom(_)
                     | Memo::Kicked(_)
@@ -456,6 +458,7 @@ impl<L: Layout> Memo<L> {
             Memo::Morphed => Memo::Morphed,
             Memo::TurnsUpWhenUsed => Memo::TurnsUpWhenUsed,
             Memo::Cast => Memo::Cast,
+            Memo::HadFlashback => Memo::HadFlashback,
             Memo::ClassLevel(level) => Memo::ClassLevel(level),
             Memo::Solved => Memo::Solved,
             Memo::Sector(sector) => Memo::Sector(sector),
@@ -670,6 +673,7 @@ impl<L: Layout> Memo<L> {
             | Memo::AbilityTriggered { .. }
             | Memo::CastFromGraveyard(_)
             | Memo::Cast
+            | Memo::HadFlashback
             | Memo::ClassLevel(_)
             | Memo::CombatBand(_)
             | Memo::LeftRight(_)
