@@ -5,15 +5,15 @@
 //! cards revealed in a browser puts its heading above the fan and its buttons below it.
 
 use glam::{Vec2, Vec3};
+use vellum_protocol::PlayerView;
 use vellum_protocol::prompt::{ButtonId, PromptButton, PromptView, Purpose, ShapeBody};
 use vellum_protocol::protocol::{Side, ZoneName};
 use vellum_protocol::script::Subject;
-use vellum_protocol::PlayerView;
 
 use super::view::{subtitle, turn_action};
-use super::{captioned_dock, dock_sized, Controls, Message};
-use crate::hud::placement_scene::{rect, Group};
-use crate::hud::{players::face_centre, HudIn};
+use super::{Controls, Message, captioned_dock, dock_sized};
+use crate::hud::placement_scene::{Group, rect};
+use crate::hud::{HudIn, players::face_centre};
 use crate::prompts::{bar_buttons, modal_selection};
 use game_table::words::Words;
 use kit_base::data::profiles::{Heading, SlotName};
@@ -21,7 +21,7 @@ use kit_base::geometry::Rect;
 use kit_base::tokens::{color, gradient, shadow, size, space, type_style};
 use kit_text::text::TypeStyle;
 use kit_ui::element::{
-    column, holder, row, text, Align, Anchor, Element, Justify, LayerDepth, TextAlign,
+    Align, Anchor, Element, Justify, LayerDepth, TextAlign, column, holder, row, text,
 };
 use kit_ui::layout::{DOCK_BOTTOM, DOCK_RIGHT};
 use kit_ui::widgets::screen::centered_sections;
