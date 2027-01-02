@@ -1,45 +1,44 @@
 # The rollout cost index
 
-The rollout cost index is one number for how long the engine takes to play an AI
-rollout, across every format Vellum cares about. It starts at 100 and lower is
-better. It is an **estimate of CPU time that repeats exactly**: a tool runs the
-rollouts, counts their instructions and simulates the processor's branch
-predictor and caches, and fixed weights turn those counts into time. It replaces
-the count gate (`just count-gate`) as the number that performance work tries to
-improve.
+The rollout cost index is one number for how much work the engine does to play
+an AI rollout, across every format Vellum cares about. It starts at 100 and
+lower is better. It **counts instructions**, because that count is the same on
+every run, however busy the machine is. Instructions miss some slowdowns, so two
+other measurements watch for those: simulated cache misses every day, and real
+CPU time every week. The index replaces the count gate (`just count-gate`) as
+the number that performance work tries to improve.
 
 A rollout is one fast simulated game, played from a position by a cheap policy.
 The champion AI spends about 73% of its engine steps in rollouts, and whatever
 AI Vellum ships will probably use them too.
 
-This page is a design, and none of it is built. One question is still open:
-whether the estimate is right about a *change* to the engine, and not only about
-one rollout against another. [The test that decides](#the-test-that-decides)
-answers it, and says what the index falls back to if the answer is no.
+This page is a design, and none of it is built. In it, a "point" is a percentage
+point: a change of +12% and one of +15% are 3 points apart.
 
 ## Goals
 
-| The benchmark must         | How this design does it                                                                                                    |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Give the same answer twice | It counts and simulates, and never reads a clock. Three runs of one program gave the same number in every counter          |
-| Follow real time           | It adds mispredicted branches and cache misses, which are over 40% of a rollout's estimated time, to the instruction count |
-| Run quickly                | [Four tiers](#four-tiers). The cheapest needs no extra build, and the full index takes about 7 minutes after the build     |
-| Cover the engine           | 32,768 rollouts from eight formats                                                                                         |
-| Punish slow cases          | The costliest 1% of rollouts carry three quarters of the weight                                                            |
-| Work in the cloud          | Every tier runs inside a cloud container, which builds and measures for itself                                             |
+| The benchmark must         | How this design does it                                                                                                                                                                                                |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Give the same answer twice | It counts and never reads a clock. On a Mac with a load average of about 50, repeated counts of one change agreed within about 0.01 points                                                                             |
+| Follow real time           | For a single commit, instructions were about 1 point from the change in real time. Over several days they weren't, which is what the [drift warning](#the-drift-warning) and the [time check](#the-time-check) are for |
+| Run quickly                | The index takes about a minute and a half after the build. The land gate needs no extra build                                                                                                                          |
+| Cover the engine           | 32,768 rollouts from eight formats                                                                                                                                                                                     |
+| Punish slow cases          | The costliest 1% of rollouts carry three quarters of the weight                                                                                                                                                        |
+| Work in the cloud          | Every tier runs inside a cloud container, which builds and measures for itself                                                                                                                                         |
 
 ## Decisions by the owner
 
-| Question                                                        | Decision                                                                                                            |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| How much does the slow tail count against a typical rollout?    | Three quarters tail, one quarter typical                                                                            |
-| How is the number split between formats?                        | Legacy 25%, Commander 25% (casual and cEDH split evenly), Dandân 20%, Cube 10%, Modern 10%, Pauper 5%, set draft 5% |
-| What does the number measure?                                   | Estimated CPU time, if it passes [the test that decides](#the-test-that-decides)                                    |
-| Is there one benchmark for every purpose?                       | No, there are four tiers                                                                                            |
-| What happens when a change makes the number worse?              | A landing is refused only for an explosion. Everything else is measured daily and gets a ticket                     |
-| May rollouts give up exactness to keep the worst cases bounded? | Yes, inside rollouts, when the benchmark reports how often and fails past a small limit                             |
-| May search stop a rollout that has done a fixed amount of work? | Yes, at about 100 million instructions, and it evaluates the position the rollout reached                           |
-| Where must a change's cost be measurable?                       | In a cloud container. No worker's build or count is sent to a fleet machine                                         |
+| Question                                                        | Decision                                                                                                               |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| How much does the slow tail count against a typical rollout?    | Three quarters tail, one quarter typical                                                                               |
+| How is the number split between formats?                        | Legacy 25%, Commander 25% (casual and cEDH split evenly), Dandân 20%, Cube 10%, Modern 10%, Pauper 5%, set draft 5%    |
+| What does the number measure?                                   | Instructions. [Estimated time and timed CPU time were both tested and turned down](#why-the-index-counts-instructions) |
+| May a benchmark need a quiet machine?                           | No. There is never one                                                                                                 |
+| Is there one benchmark for every purpose?                       | No, there are four tiers                                                                                               |
+| What happens when a change makes the number worse?              | A landing is refused only for an explosion. Everything else is measured daily and gets a ticket                        |
+| May rollouts give up exactness to keep the worst cases bounded? | Yes, inside rollouts, when the benchmark reports how often and fails past a small limit                                |
+| May search stop a rollout that has done a fixed amount of work? | Yes, at about 100 million instructions, and it evaluates the position the rollout reached                              |
+| Where must a change's cost be measurable?                       | In a cloud container. No worker's build or count is sent to a fleet machine                                            |
 
 ## What is wrong with the count gate
 
@@ -55,20 +54,20 @@ pairing of eight Legacy decks.
 - **Cost grows with the square of the deck list.** Eight decks make 36 pairings
   and twenty would make 210.
 - **It covers one format**, and too few rollouts to contain the slow cases.
-- **It counts only instructions**, so it can't see a cache miss or a
-  mispredicted branch.
+- **Nothing watches what it can't see.** It counts only instructions, as the new
+  index does, but no other measurement shows when real time moves differently.
 - **Its pinned tests break often.** `corpus_never_changes` and
   `decisions_never_change` fail when any rules fix changes a game. They have
   caused at least seven urgent tickets.
 
 ## Four tiers
 
-| Tier                                | When it runs                          | What it measures                                         | Time on four cores               | What it can do                                 |
-| ----------------------------------- | ------------------------------------- | -------------------------------------------------------- | -------------------------------- | ---------------------------------------------- |
-| [Land gate](#the-land-gate)         | Every landing that touches the engine | The engine's own work counters                           | Not measured yet. No extra build | Refuse an explosion                            |
-| [Quick check](#the-quick-check)     | While someone works on speed          | Estimated time of 256 rollouts                           | About 40 seconds, and the build  | Say whether a change helped, and where         |
-| [**The index**](#the-index)         | Daily, and to confirm a speedup       | Instructions of 32,768 rollouts, estimated time of 2,048 | About 7 minutes, and the build   | File a ticket                                  |
-| [Reality check](#the-reality-check) | Weekly                                | Real CPU time, and real AI decisions in seconds          | Not measured yet                 | Show that the index has drifted from real time |
+| Tier                            | When it runs                          | What it measures                                  | Time on four cores                                                               | What it can do                                      |
+| ------------------------------- | ------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------- |
+| [Land gate](#the-land-gate)     | Every landing that touches the engine | The engine's own work counters                    | Not measured yet. No extra build                                                 | Refuse an explosion                                 |
+| [Quick check](#the-quick-check) | While someone works on speed          | Instructions and simulated misses of 256 rollouts | About 40 seconds, and the build                                                  | Say whether a change helped, and where              |
+| [**The index**](#the-index)     | Daily, and to confirm a speedup       | Instructions of 32,768 rollouts                   | About a minute and a half, and the build. The daily drift warning adds 5 minutes | File a ticket                                       |
+| [Time check](#the-time-check)   | Weekly, in a cloud container          | Real CPU time of 2,048 rollouts                   | Under an hour with its builds                                                    | File a ticket when real time and the index disagree |
 
 **The build costs more than the benchmark.** A build of the optimized engine
 from nothing took 13 minutes in a container. Most builds start from prebuilt
@@ -108,9 +107,9 @@ takes 32 of the index's rollouts from each format, five of them from the
 costliest 1%, and `--format legacy` limits it to one format. It compares the
 checkout with the commit it started from and prints, for each format:
 
-- the change in estimated time over rollouts that played identically;
-- how much of that change came from instructions, mispredicted branches, and
-  misses of each cache;
+- the change in instructions over rollouts that played identically;
+- the change in mispredicted branches and in misses of each cache, and the
+  [estimated time](#what-is-simulated) they add up to, as a guide;
 - the 15 source lines with the most mispredicted branches, the 15 functions with
   the most instruction misses, and the 15 with the most data misses.
 
@@ -120,75 +119,133 @@ speedup is claimed from the index.
 ### The index
 
 `just rollout-cost` measures the whole index for a checkout and its change from
-the base commit. It also runs daily on cygnus, and the daily run files tickets:
+the base commit. It also runs daily on cygnus, together with the drift warning,
+and the daily run files tickets:
 
-| A ticket is filed when                                                                                                                       | Why this limit                                                     |
-| -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| The instructions of identical rollouts rise more than 0.5% above their lowest value                                                          | The count is exact, and this is the count gate's limit today       |
-| The same rise in one format is more than 2%                                                                                                  | A 10% slowdown in Pauper alone moves the index by less than 0.5%   |
-| Estimated time of identical rollouts in one format rises more than 2%, and more than twice its [layout noise](#what-the-estimate-leaves-out) | Moving code to new addresses changes the simulated misses a little |
-| The index rises more than 5% for any reason                                                                                                  | Changed play can make rollouts costlier too                        |
+| A ticket is filed when                                                                       | Why this limit                                                                                                   |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| The index over identical rollouts rises more than 0.5% above its lowest value                | The count is exact, and this is the count gate's limit today                                                     |
+| The typical cost or the tail cost of one format rises more than 2% over identical rollouts   | A gain in one can hide a loss in the other, and a 10% slowdown in Pauper alone moves the index by less than 0.5% |
+| Simulated instruction cache misses pass the limit of the [drift warning](#the-drift-warning) | Instructions can fall while time rises                                                                           |
+| The index rises more than 5% for any reason                                                  | Changed play can make rollouts costlier too                                                                      |
 
 The owner's rule for rises carries over: after three attempts, a rise under 1%
 in identical rollouts lands without asking, and a larger one needs the owner's
 yes.
 
-### The reality check
+### The drift warning
 
-Once a week, on cygnus, two things are timed with a clock:
+Instructions can miss a slowdown that builds up over days.
+[In December 2026](#the-december-slowdown), identical rollouts took longer while
+the index would have improved. The daily run therefore also simulates the
+processor's caches and branch predictor for 2,048 of the index's rollouts, and
+prints the size of the program's code.
 
-- **The index's 2,048 simulated rollouts**, for the change since the baseline.
-  The program is linked with eight different orders of its functions and the
-  results are averaged, because one order alone can be 4% to 6% faster or slower
-  than another. When real and estimated change differ by more than 5 percentage
-  points in a format, a ticket asks why. Only then may the weights be fitted
-  again, with [linking](#when-a-change-alters-play).
-- **The champion's whole decisions** at its real budget, eight positions per
-  format, with the median and slowest in seconds. This is what a player waits
-  for. It includes what the index leaves out: several threads, and the 27% of
-  the champion's steps spent outside rollouts.
+- **Instruction cache misses file the ticket.** That happens when identical
+  rollouts have 10% more level 1 instruction cache misses than when the last
+  such ticket closed, or than at the baseline.
+- **The limit comes from past changes.** The misses rose by 16% or more in seven
+  of eight pairs of commits that were 3 to 20 days apart, and by about 9% in the
+  eighth. They moved by less than 4% in ten single commits and in two deliberate
+  slowdowns. Reordering the program's functions moves them by up to 2%. These
+  figures are worked back from rounded results.
+- **The ticket starts with a [time check](#the-time-check)** of the two commits.
+  In one of those eight pairs, real time had risen by only 1.7%. When real time
+  agrees with the index, the ticket closes.
+- **Code size is only printed.** It went from 13.8 MB to 21.7 MB in those
+  December days, while the card files went from 6,644 to 22,092. New cards add
+  code, so growth alone is no reason for a ticket.
+- **Other misses and mispredictions are only printed**, with the estimated time.
+  Estimated time can take over as the unit only after
+  [a new test](#why-the-index-counts-instructions).
 
-## Estimated time
+### The time check
 
-```text
-estimated time = 0.059 ns × instructions
-               + 14.2  ns × mispredicted conditional branches
-               + 0.27  ns × level 1 instruction cache misses
-               + 0.73  ns × level 1 data cache misses
-               + 10.8  ns × level 2 cache misses
-```
+Once a week, a cloud container times real rollouts, to show when the index has
+drifted away from real time. It never judges a single change. It is a `nightly`
+Ignite family that only containers take, and its listing offers the check again
+a week after its last result.
 
-**Misses and not hit rates.** A hit rate can rise while the program gets slower,
-for example when a change adds many easy reads. A number of misses can be turned
-into time.
+- **It compares this week's commit with the one from the week before**, over the
+  drift warning's 2,048 rollouts. Older commits share too few identical
+  rollouts: after eight days, fewer than half were left.
+- **The programs take turns on one core.** Each is linked with eight different
+  orders of its functions, because one order alone can be 4% to 6% faster or
+  slower than another, and each order runs five times. A rollout's time is its
+  smallest in each order, averaged over the orders.
+- **It measures its own noise.** A second copy of last week's program takes
+  turns with the other two. When the two copies differ by more than 1 point, the
+  result is thrown away and the check runs again the next night. This control is
+  new and hasn't been tried.
+- **It applies [the index's formula](#the-number) twice** to the same identical
+  rollouts, once to their instructions and once to their CPU time. The
+  difference is added to the total of earlier weeks, so that slow drift shows
+  too. When the total passes 5 points for the whole index, or for one format
+  with at least 50 identical rollouts, a ticket asks why and the total starts
+  again at zero.
+- **The time is an estimate:** up to 20 minutes to build two programs in every
+  order, and about 20 minutes for 120 runs, once
+  [the work limit](#giving-up-inside-a-rollout) bounds the longest rollouts.
 
-**The weights are fitted once**, to the real CPU time of thousands of rollouts,
-and then stay fixed as part of the baseline. These come from the trial on
-January 1, 2027, in which each rollout's real time was the smallest of ten runs.
-They are fitted again for the index's own eight formats before the baseline is
-recorded. They predict the time of a whole rollout and aren't the price of one
-event: 14.2 ns is more than a misprediction alone costs, so that weight also
-covers something that comes with mispredictions.
+The same job plays whole decisions of the champion at its real budget, eight
+positions per format, and records the median and the slowest in seconds. This is
+what a player waits for. It includes what the index leaves out: several threads,
+and the 27% of the champion's steps spent outside rollouts. It files no ticket.
 
-### How accurate it is
+## Why the index counts instructions
 
-These are the median errors in predicting the real CPU time of 3,484 rollouts
-from matchups that weren't used for fitting. An error shared by every rollout of
-a format is left out, because the index compares each format only with its own
-past:
+Three units were tested on January 1, 2027, on real commits from December 2026:
 
-| Rollouts         | Instructions alone | Estimated time |
-| ---------------- | -----------------: | -------------: |
-| All              |               8.6% |           3.7% |
-| Commander        |               2.6% |           2.5% |
-| Dandân           |               4.3% |           2.7% |
-| Legacy           |              10.0% |           4.0% |
-| The costliest 1% |              42.4% |           5.0% |
+| Unit                                                                                    | Repeated on a busy machine                                                   | Average error for one commit | Average error for commits 3 to 20 days apart |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------: | -------------------------------------------: |
+| **Instructions**                                                                        | The same within about 0.01 points                                            |                   1.1 points |                                  10.8 points |
+| Estimated time: instructions, mispredictions and cache misses, each with a fixed weight | The same for one program. Reordering its functions moves it by up to 1 point |                   0.6 points |                                   8.0 points |
+| CPU time, measured with a clock                                                         | Up to 10 points apart on a busy Mac                                          |               Not applicable |                               Not applicable |
 
-The costliest 1% matters most, because it carries three quarters of the weight.
-The trial has [limits of its own](#the-simulator-trial).
+The errors are distances from the real change in CPU time, which was averaged
+over many runs in a container.
+
+**Estimated time failed the test set for it.** The rule was fixed before any
+result was known. Over every comparison whose real change could be told from
+noise, the estimate had to have the right sign in at least nine of ten, and an
+average error at least a quarter smaller than the instruction count's. It had
+the right sign in all 17, and instructions in 15. But its average error was 5.0
+points against 5.7, which is only 11% smaller.
+
+- **Its worst miss was a build optimized for size**, a deliberate slowdown of
+  34%. Instructions said 33% and the estimate said 17%.
+- **Other weights didn't help.** Weights fitted to some of these changes did
+  worse than instructions on the changes left out of the fitting.
+
+**A clock doesn't repeat on the machines there are.** One pair of programs was
+compared again and again on jarvis. Under its ordinary load the answer ranged
+[from +14.5% to +24.0%](#repeating-a-measurement-on-a-busy-machine), even after
+six rounds of taking turns. That is useless for judging a change of 2%. The time
+check can still use a clock, because it looks only for differences of 5 points
+and runs in a container, where two measurements of this pair agreed within 0.1
+points.
+
+**Estimated time can be tested again.** The daily run records it beside the
+index. A new set of weights must be fixed first, and then pass the same rule on
+at least ten measurable commits that landed afterward. The index would then
+change units by [linking](#when-a-change-alters-play), which continues the same
+series.
+
+### What instructions leave out
+
+- **Waiting for memory and recovering from mispredictions.** The drift warning
+  and the quick check show part of this.
+- **The order of functions.** Shuffling it changed one program's real time by 4%
+  to 6% and its instruction count not at all. For the index this is an
+  advantage, because such luck isn't progress.
+- **Address translation, prefetching, several threads competing for memory, and
+  time in the operating system.** Only the time check can see these.
+- **Other processors.** The index counts instructions of an Intel or AMD
+  program. Phones and Macs run ARM code, which has its own count.
 
 ### What is simulated
+
+The drift warning and the quick check simulate:
 
 | Part                      | Model                                                                                           |
 | ------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -199,9 +256,9 @@ The trial has [limits of its own](#the-simulator-trial).
 
 - **The tool is DynamoRIO**, which adds counting code to a program as it runs,
   with a small client of our own. It needs no access to the processor's
-  counters, which containers don't offer. Our client simulates 58 million
-  instructions a second on one core, and counts 3.0 billion a second when it
-  doesn't simulate. Callgrind counts 0.15 billion.
+  counters, which containers don't offer. Our client counts 3.0 billion
+  instructions a second on one core, and simulates 58 million. Callgrind counts
+  0.15 billion.
 - **The predictor is our own code**, written from
   [the paper that describes TAGE](https://jilp.org/vol8/v8paper1.pdf). The
   reference code of its larger successor, TAGE-SC-L, states no license, and it
@@ -209,30 +266,27 @@ The trial has [limits of its own](#the-simulator-trial).
   paper alone. The trial's version isn't used, because its author had read that
   code.
 - **Indirect branches aren't simulated.** Only 0.04 in 1,000 instructions were
-  mispredicted, and fitting gave them no weight.
+  mispredicted.
 - **Only the optimized build is measured.** The test build has other branches
   and another layout, so its misses say nothing about the real program.
+- **Two programs are always compared under the same client**, with address
+  randomization off. The level 2 count moved by 2.7% when only our client
+  changed.
 
-### What the estimate leaves out
+Estimated time uses the weights from
+[the simulator trial](#the-simulator-trial), unchanged:
 
-- **The order of functions.** Linking one program with its functions shuffled
-  changed its real time by 4% to 6%, and its instruction count not at all. The
-  estimate moved by less than 0.3% in Legacy and Dandân and by up to 2.5% in
-  Commander. That last spread is the **layout noise**, which the daily run
-  measures for each format from three shuffled links. A clock has the opposite
-  problem: it can't confirm a speedup smaller than this without averaging many
-  orders.
-- **How instructions overlap, prefetching and address translation.**
-- **Several threads competing for memory, and time in the operating system.**
-- **Other processors.** The weights describe one Intel server chip. Phones and
-  Macs run ARM code.
-- **Addresses chosen by the system.** The level 2 count moved by 2.7% when only
-  our client changed. Two programs are therefore always compared under the same
-  client, with address randomization off.
+```text
+estimated time = 0.059 ns × instructions
+               + 14.2  ns × mispredicted conditional branches
+               + 0.27  ns × level 1 instruction cache misses
+               + 0.73  ns × level 1 data cache misses
+               + 10.8  ns × level 2 cache misses
+```
 
 ## The number
 
-Each format has two costs, both in estimated time per rollout:
+Each format has two costs, both in instructions per rollout:
 
 - **Typical cost** `T` is the geometric mean over all of the format's rollouts.
   Making any rollout 10% cheaper counts the same, whether it is short or long.
@@ -265,23 +319,17 @@ costliest 1% begins and nothing about how bad it gets. In twelve-deck Legacy the
 99th percentile is 236 million instructions, while the mean beyond it is 3,293
 million. Search pays for all of that.
 
-### Count everything, simulate a sample
+### Which rollouts are simulated
 
-Simulating all 32,768 rollouts would take more than an hour on four cores. The
-index therefore counts the instructions of every rollout, and simulates 256 in
-each format: the 41 costliest by instructions, and 215 spread evenly over the
-rest. The sample says how many nanoseconds an instruction costs, once for each
-half of the formula:
-
-- `T` is the geometric mean of instructions over all rollouts, times the
-  geometric mean of estimated time per instruction over the 215.
-- `P` is the mean of instructions over the costliest 1%, times the total
-  estimated time of the 41 divided by their total instructions.
+The index counts the instructions of every rollout, about 920 billion in all,
+which takes about a minute and a half on four cores. Simulating them all would
+take more than an hour. The drift warning therefore simulates 256 in each
+format: the 41 costliest by instructions, and 215 spread evenly over the rest.
 
 At most the first 100 million instructions of a rollout are simulated. The
 sample is then about 65 billion instructions, or about 5 minutes on four cores.
-Counting everything is about 920 billion, or about a minute and a half. Both
-figures assume that the formats not yet measured behave like the ones that were.
+Both figures assume that the formats not yet measured behave like the ones that
+were.
 
 The sampled rollouts are divided into four fixed lists, each played by its own
 single-threaded process. The predictor and caches stay warm from one rollout to
@@ -302,7 +350,7 @@ results:
   after. This is a prompt to look at the most expensive ones.
 
 **Linking.** Some changes alter the measurement itself: a new deck, format or
-rollout policy, new positions, or new weights. For these, the index is measured
+rollout policy, new positions, or a new unit. For these, the index is measured
 before and after at the same point in history, and the new series starts at the
 old one's value. Nobody gains or loses credit. A slower policy can't hide this
 way, because a policy is accepted only by a match at equal thinking time.
@@ -372,16 +420,17 @@ has all 1,571 different cards in these files.
 
 ## Where it runs
 
-| Machine                     | What it can measure                                                                                          |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Cloud containers and cygnus | Everything, with one shared baseline                                                                         |
-| jarvis and multivac         | The land gate, and instruction counts of every rollout in 20 to 30 seconds, with a baseline for each machine |
+| Machine             | What it can measure                                                                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------------- |
+| Cloud containers    | Everything. Only they run the weekly time check                                                         |
+| cygnus              | Everything else, with the same baseline as the containers                                               |
+| jarvis and multivac | The land gate and the index, in 20 to 30 seconds, with a baseline for each machine. No simulated misses |
 
-- **Linux decides.** DynamoRIO doesn't run on these Macs, so they can't estimate
-  time. macOS returns the instructions of a thread through `thread_selfcounts`,
-  which repeated within 0.02%. Apple doesn't document that call. On a Mac, the
-  command prints the change in instructions and says that estimated time needs
-  Linux.
+- **Linux decides.** macOS returns the instructions of a thread through
+  `thread_selfcounts`, which repeated within 0.02% for one program. Apple
+  doesn't document that call, and it counts ARM instructions. On a Mac, the
+  command says that a claimed speedup needs a run on Linux. DynamoRIO doesn't
+  run on these Macs, so they can't simulate misses.
 - **A worker measures only its own checkout.** The job on cygnus that prepares
   the containers' prebuilt files (`vl cloud-pack`) stores the index and the
   quick check of each `staging` commit it packs, for containers to compare with.
@@ -393,33 +442,6 @@ has all 1,571 different cards in these files.
   cygnus, in two Claude Code containers and in Codex Cloud. Two containers that
   each built the same commit counted within 0.001% of each other. If the results
   differ by more, each container measures its base commit as well.
-
-## The test that decides
-
-Predicting how long different rollouts take isn't enough. A benchmark has to be
-right about what a change to the engine did. Ten past changes are measured
-before anything is built, each against its parent commit, along with pairs of
-commits that are days apart and two deliberate slowdowns. They were chosen by
-what their commit messages report, before any result was known.
-
-- **Real time** is the average over eight shuffled orders of each program's
-  functions. Most single changes moved the instruction count by only 2% or 3%,
-  less than one order differs from another.
-- **Estimated time** uses the weights above, and nothing is fitted again.
-- **Only rollouts that both programs played identically are compared.**
-
-A comparison counts when the real change is more than twice its standard error.
-Estimated time becomes the index's unit when, over those comparisons:
-
-1. it has the same sign as the real change in at least nine of ten; and
-2. its average error is at least a quarter smaller than the instruction count's.
-
-If it fails, `T` and `P` are measured in instructions, the daily run stops
-simulating, and the quick check keeps the simulation as a tool for finding bad
-branches and misses. If instructions alone are already right to within one
-percentage point, they are also good enough for the index, and simpler.
-
-The result isn't known yet.
 
 ## Giving up inside a rollout
 
@@ -450,7 +472,7 @@ turn.
 
 **The index charges for giving up.** Without the charge in `P`, a lower limit
 would always look better. These figures for twelve-deck Legacy are worked out
-from recorded costs, in instructions, with no limit in place:
+from recorded costs, with no limit in place:
 
 | Limit, in millions | Cut short | Index without the charge | Index |
 | -----------------: | --------: | -----------------------: | ----: |
@@ -475,35 +497,39 @@ from recorded costs, in instructions, with no limit in place:
 
 ## Building it
 
-1. **Finish the trials:** the test that decides, and one program file on several
-   machines. On cygnus, compare the simulated mispredictions and level 1
-   instruction misses with the processor's own counters. They must put the
-   formats in the same order and be between half and twice the real numbers.
-   Someone with administrator rights has to allow that first, until the next
-   restart, with `sudo sysctl kernel.perf_event_paranoid=2`.
+1. **Finish the trials.** Run one program file on several machines, as above. In
+   a container, compare one program with a copy of itself by the time check's
+   method while other processes keep the remaining cores busy. Step 7 needs that
+   result: if the copies differ by more than 1 point, the check needs more
+   rounds or a higher limit than 5 points.
 2. **The index and the quick check:** the DynamoRIO client with its predictor
-   and caches, the positions of six formats, the weights fitted to them, and the
-   baselines. Code goes in `engine/crates/vellum_bench/src/rollout_cost/`, and
-   the formats, weights, baselines and links in
-   `engine/crates/vellum_bench/rollout-cost.toml`. Cube and set draft wait for
-   step 6. Until then, the weights of the other six are scaled up to fill the
-   total.
+   and caches, the positions of six formats, and the baselines. Code goes in
+   `engine/crates/vellum_bench/src/rollout_cost/`, and the formats, weights,
+   baselines and links in `engine/crates/vellum_bench/rollout-cost.toml`. Cube
+   and set draft wait for step 6. Until then, the weights of the other six are
+   scaled up to fill the total.
 3. **The land gate's test**, with the payment search counter in `Counts` and the
    two permanent cases.
 4. **The two limits** inside rollouts, as separate changes: first the payment
    limit, then the work limit with its match.
-5. **The daily run.** Move the trend and ticket code from `count_trend.py` to a
-   new check in `ignite/checks/rest.toml`. Four past changes that altered no
-   engine code a rollout runs must move the index by less than 0.5%. Then delete
-   `count-gate.toml`, `lucca_counts`, the Lucca corpus and its two pinned tests,
-   and update `AGENTS.md`, `engine/AGENTS.md`, `docs/benchmarking.md`,
-   `docs/engine-architecture.md` and the skills that mention the count gate.
+5. **The daily run with the drift warning.** Move the trend and ticket code from
+   `count_trend.py` to a new check in `ignite/checks/rest.toml`. Four past
+   changes that altered no engine code a rollout runs must move the index by
+   less than 0.5%. Then delete `count-gate.toml`, `lucca_counts`, the Lucca
+   corpus and its two pinned tests, and update `AGENTS.md`, `engine/AGENTS.md`,
+   `docs/benchmarking.md`, `docs/engine-architecture.md` and the skills that
+   mention the count gate.
 6. **Cube and set draft**, with the program that builds their decks, linked into
    the index.
-7. **The weekly reality check and the search for slow cards.**
+7. **The weekly time check and the search for slow cards.**
 
 Steps 3 and 6 can proceed at the same time once step 2 has landed. Step 4 needs
 the counter from step 3, and step 5 needs steps 2 and 3.
+
+The simulated mispredictions and instruction misses can also be compared with
+the processor's own counters on cygnus. Nothing waits for that. Someone with
+administrator rights has to allow it first, until the next restart, with
+`sudo sysctl kernel.perf_event_paranoid=2`.
 
 ## Measurements behind this design
 
@@ -525,6 +551,77 @@ Legacy's problem is its tail. The Commander decks measured here play one color
 each and hardly test paying for spells, so the real decks in the index may have
 a much longer tail.
 
+### The test on past changes
+
+A Claude Code container compared pairs of programs on January 1, 2027, over the
+rollouts that both programs of a pair played identically. The ten single commits
+were chosen by what their messages report, before any result was known. Real
+time is averaged over eight function orders and 13 rounds of taking turns, and
+its standard error was 0.1 to 0.3 points.
+
+| Comparison                     |      Real time |   Instructions | Estimated time |
+| ------------------------------ | -------------: | -------------: | -------------: |
+| Ten single commits             | -4.0% to +0.5% | -4.4% to +0.1% | -3.2% to +0.8% |
+| December 11 to 26              |         +36.6% |         +20.6% |         +23.5% |
+| December 11 to 31              |         +44.2% |         +22.6% |         +28.0% |
+| December 23 to 26              |         +24.6% |         +12.3% |         +13.7% |
+| December 23 to 31              |         +31.9% |         +13.4% |         +18.4% |
+| December 24 to 28              |         +24.7% |         +17.7% |         +19.1% |
+| December 26 to 30              |          +1.7% |          -0.1% |          +2.2% |
+| December 27 to 30              |          +3.8% |          -0.9% |          +1.7% |
+| December 27 to 31              |          +6.7% |          +1.6% |          +4.8% |
+| 4 KB added to the game state   |          +0.6% |           0.0% |          +0.9% |
+| The program optimized for size |         +34.2% |         +33.1% |         +17.2% |
+
+These are averages that count a short rollout as much as a long one. Three of
+the ten single commits changed real time by too little to measure, and the
+errors above leave them out. The pairs that cross December 27 also cross a
+change of Rust version, from 1.98.1 to 1.101.0.
+
+### The December slowdown
+
+The two programs of December 23 and 26 were studied further. jarvis applied the
+index's formula to the 3,316 Legacy and Dandân rollouts that both played
+identically, pooled as one format. Times are the smallest of five runs under its
+ordinary load, so they are approximate:
+
+|                       | Instructions | CPU time |
+| --------------------- | -----------: | -------: |
+| Typical rollout       |       +15.4% |   +23.6% |
+| Costliest 1%          |       -21.7% |    -8.1% |
+| All rollouts together |        -2.5% |    +8.3% |
+| The index, from 100   |         86.3 |     99.0 |
+
+The index would have reported a gain of 14% where CPU time shows about 1%. The
+2% limit on typical cost would have filed a ticket, and so would the drift
+warning: in the container, these programs had 43% more instruction cache misses.
+
+The likely reason has two parts, neither of them proven. A hashing function that
+was 21% of the old program's instructions was removed, and hashing runs many
+instructions in little time. The code that grew instead is spread over a much
+larger program.
+
+### Repeating a measurement on a busy machine
+
+jarvis compared the same two programs several times in a row, taking turns, with
+each rollout's smallest time over six or eight rounds:
+
+| Load average                      | Rollouts | Repeats | Change in CPU time | Change in instructions |
+| --------------------------------- | -------: | ------: | -----------------: | ---------------------: |
+| About 5                           |      550 |       5 |   +19.4% to +21.6% |                 +15.9% |
+| About 40, with 18 added processes |      550 |       5 |   +16.8% to +23.1% |                 +15.9% |
+| About 51, with 24 added processes |    3,316 |       4 |   +22.5% to +23.8% |                 +15.4% |
+| 20 to 40, its ordinary load       |    3,316 |       4 |   +14.5% to +24.0% |                 +15.4% |
+
+With the larger set of rollouts, steady load did less harm than load that
+changed during a run. macOS also moves a program between fast and slow cores,
+and these runs used one function order.
+
+In the container, two separate measurements of these programs gave +24.58% and
++24.55%, with eight function orders on a pinned core. Single runs there took
+from 3.4 to 5.7 seconds, so it wasn't quiet either. No container has been tested
+with added load yet.
+
 ### The simulator trial
 
 The trial ran in a Claude Code container on January 1, 2027, with 8,592 rollouts
@@ -542,9 +639,14 @@ of Legacy, Commander and Dandân. It simulated:
   instructions a second against a target of 50 million, and did worse than
   instructions in Dandân.
 - **The second version passed**, with our simpler predictor: 58 million a
-  second, and better than instructions in every format. That is weaker evidence
-  than a first pass. It was tested on the same matchups, time ran out after 73%
-  of their rollouts, and Commander and Dandân had only two test matchups each.
+  second, and better than instructions in every format. It predicted a rollout's
+  real time with a median error of 3.7%, against 8.6% for instructions, and 5.0%
+  against 42.4% for the costliest 1%. An error shared by a whole format is left
+  out of these figures.
+- **Predicting rollouts isn't predicting changes.** The weights say why one
+  rollout takes longer than another in the same program. They were less good at
+  saying what a change to the program does, as
+  [the test on past changes](#the-test-on-past-changes) showed.
 - **Checks for unused rules are predicted well**, as the engine's design
   assumes. TAGE-SC-L predicted over 99% of the conditional branches correctly.
   Of the branches that ran, 41% were at places that always went the same way. A
