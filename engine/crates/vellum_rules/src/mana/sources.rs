@@ -250,6 +250,16 @@ pub(super) fn may_make_two_amounts<L: Layout>(
         && !has_restricted(s, t, slot, facts)
 }
 
+#[inline]
+fn is_costly_source<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    facts: Option<FaceFacts>,
+) -> bool {
+    facts.is_some_and(|f| f.has_costly_mana() || is_merged_costly(s, t, slot))
+}
+
 /// The rank (§10) of a class of sources that make `kinds`, that have another ability if `other`,
 /// that are creatures if `creature`, and whose mana ability does more than add mana if `costly`.
 /// Of sources alike otherwise, a land is tapped before a creature, which could still attack or
@@ -553,8 +563,7 @@ impl<L: Layout> Sources<L> {
                 twins = true;
                 continue;
             }
-            let costly = facts.is_some_and(FaceFacts::has_costly_mana)
-                || (other && is_merged_costly(s, t, slot));
+            let costly = is_costly_source(s, t, slot, facts);
             // A mandatory tap can use a mana creature but not a land making the same mana.
             let other = other || apart.is_some_and(|apart| apart.contains(slot));
             let rank = source_rank(kinds, other, creature, costly);
