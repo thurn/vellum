@@ -26,15 +26,14 @@ pub(in crate::mana) fn enough<L: Layout>(
     able: Bitboard<L::Slot>,
     without: Option<L::Slot>,
 ) -> bool {
-    match evidence_taken(chosen) {
-        Some(n) => total_payable(s, t, able, Total::ManaValue(n)),
-        None => {
-            let count = match without {
-                Some(slot) => s.each_other_token(able, slot).count(),
-                None => s.each_token(able).count(),
-            };
-            count >= outlet_takes(chosen).into()
-        }
+    if let Some(n) = evidence_taken(chosen) {
+        total_payable(s, t, able, Total::ManaValue(n))
+    } else {
+        let count = match without {
+            Some(slot) => s.each_other_token(able, slot).count(),
+            None => s.each_token(able).count(),
+        };
+        count >= outlet_takes(chosen).into()
     }
 }
 
