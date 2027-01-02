@@ -43,6 +43,10 @@ impl<L: Layout> Policy<'_, L> {
     /// which every player sees. An ability that puts a land onto the battlefield in its place,
     /// as Elvish Reclaimer's "{2}, {T}, Sacrifice a land: Search your library for a land card,
     /// put it onto the battlefield tapped" does, spends no land and is scored as any other.
+    /// An ability that returns its card from the graveyard to the hand, such as Jarad, Golgari
+    /// Lich Lord's "Sacrifice a Swamp and a Forest: Return this card from your graveyard to your
+    /// hand", still scores 0 without a listener because spending lands for a card in hand that
+    /// still has to be cast leaves the player short on mana.
     #[cold]
     #[inline(never)]
     pub(super) fn land_sacrifice_worth(&self, a: &Ability) -> Option<i32> {
@@ -113,11 +117,12 @@ impl<L: Layout> Policy<'_, L> {
     }
 }
 
-/// Whether `filter` asks for a land by its card type: "a land", "a basic land", "an artifact
-/// land". A cost that asks for a land subtype alone is not recognized.
+/// Whether `filter` asks for a land by its card type ("a land", "a basic land", "an artifact
+/// land") or by a land subtype ("a Forest", "a Swamp", "a Desert").
 fn names_lands(filter: &Filter) -> bool {
     match filter {
         Filter::Types(types) => types.intersects(Types::LAND),
+        Filter::SubtypeWord(word) => word.printed().card_type() == Types::LAND,
         Filter::All(filters) => filters.iter().any(names_lands),
         Filter::AnyOf(filters) => filters.iter().all(names_lands),
         _ => false,
