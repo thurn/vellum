@@ -160,8 +160,7 @@ fn each_kept(
 
 /// The question that asks `player` for one of the values of `kind` that `keep` takes, by
 /// number, with `prompt`, about the objects `about`.
-#[cold]
-#[inline(never)]
+#[inline]
 pub(crate) fn decision_among<L: Layout>(
     t: &GameTable,
     player: Seat,
@@ -170,8 +169,21 @@ pub(crate) fn decision_among<L: Layout>(
     about: Bitboard<L::Slot>,
     keep: impl Fn(u16) -> bool,
 ) -> Result<Decision<L>, Full> {
+    decision_among_dyn(t, player, kind, prompt, about, &keep)
+}
+
+#[cold]
+#[inline(never)]
+fn decision_among_dyn<L: Layout>(
+    t: &GameTable,
+    player: Seat,
+    kind: ChosenKind,
+    prompt: Prompt,
+    about: Bitboard<L::Slot>,
+    keep: &dyn Fn(u16) -> bool,
+) -> Result<Decision<L>, Full> {
     let mut options: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    each_kept(t, kind, &keep, &mut |n| options.push(Opt::numbered(n)))?;
+    each_kept(t, kind, keep, &mut |n| options.push(Opt::numbered(n)))?;
     let decision_kind = if matches!(kind, ChosenKind::Number { .. }) {
         DecisionKind::Mode
     } else {

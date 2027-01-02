@@ -222,6 +222,7 @@ pub(crate) fn player<L: Layout>(
 /// is one of the kind of the word it replaces. A catalog longer than one decision holds is
 /// asked a page at a time ([`crate::interpret::catalog::page`]), each page a question of its
 /// own.
+#[inline]
 pub fn catalog_among<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
@@ -231,11 +232,23 @@ pub fn catalog_among<L: Layout>(
     about: Bitboard<L::Slot>,
     keep: impl Fn(u16) -> bool,
 ) -> Result<ChosenValue<L>, Stop> {
+    catalog_among_dyn(game, resolution, player, kind, prompt, about, &keep)
+}
+
+fn catalog_among_dyn<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    kind: ChosenKind,
+    prompt: Prompt,
+    about: Bitboard<L::Slot>,
+    keep: &dyn Fn(u16) -> bool,
+) -> Result<ChosenValue<L>, Stop> {
     use crate::interpret::catalog::{PAGE, page, value};
     debug_assert!(prompt.shape() == Shape::Catalog, "{prompt:?} is no catalog");
     let mut start = 0;
     loop {
-        let (d, more) = page(game.table, player, kind, (prompt, about), &keep, start)?;
+        let (d, more) = page(game.table, player, kind, (prompt, about), keep, start)?;
         let c = resolution.answer(game, &d)?;
         let chosen = d.candidates.option(c);
         if more && chosen == Some(Opt::Number(L::Count::from(ANOTHER))) {

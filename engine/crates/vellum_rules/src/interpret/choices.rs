@@ -93,6 +93,7 @@ use crate::state::{hidden_pick_answer, hidden_pick_of};
 use crate::zones::tokens::answered;
 
 /// Asks `player` to take one of `opts`, as a question of `kind`.
+#[inline]
 pub(crate) fn option<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
@@ -102,7 +103,20 @@ pub(crate) fn option<L: Layout>(
     prompt: Prompt,
     about: Bitboard<L::Slot>,
 ) -> Result<Opt<L>, Stop> {
-    let d = Decision::options(player, kind, option_list::<L>(opts)?, prompt).about(about);
+    let list = option_list::<L>(opts)?;
+    option_from_list(game, resolution, player, kind, list, prompt, about)
+}
+
+fn option_from_list<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    kind: DecisionKind,
+    opts: L::Queue<Opt<L>, OPTIONS>,
+    prompt: Prompt,
+    about: Bitboard<L::Slot>,
+) -> Result<Opt<L>, Stop> {
+    let d = Decision::options(player, kind, opts, prompt).about(about);
     let c = resolution.answer(game, &d)?;
     Ok(answered::option(game.state, game.sink, &d, c)?)
 }

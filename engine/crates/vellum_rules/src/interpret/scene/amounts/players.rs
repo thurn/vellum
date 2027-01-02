@@ -76,11 +76,21 @@ impl<L: Layout> Scene<'_, L> {
 
     /// The total of `of` over the objects `objects` names, the targets the effect has moved
     /// among them (CR 608.2h).
+    #[inline]
     pub(in crate::interpret::scene) fn total(
         &self,
         objects: Objects,
         of: impl Fn(&Self, L::Slot) -> i64,
         known: impl Fn(&Known<L>) -> i64,
+    ) -> i64 {
+        self.total_dyn(objects, &of, &known)
+    }
+
+    fn total_dyn(
+        &self,
+        objects: Objects,
+        of: &dyn Fn(&Self, L::Slot) -> i64,
+        known: &dyn Fn(&Known<L>) -> i64,
     ) -> i64 {
         debug_assert!(
             !matches!(objects, Objects::Paid(_)) || !self.paid_gone(),

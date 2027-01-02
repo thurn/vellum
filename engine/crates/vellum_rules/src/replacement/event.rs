@@ -268,7 +268,7 @@ fn move_batch_with_reasons<L: Layout, const SHARED: bool>(
         && !L::Multiplicity::SUPPORTED
         && let Some(slot) = objects.one_per_stack().sole()
     {
-        return move_ordered::<L, 1, SHARED>(s, t, sink, &[slot], to, place, reasons, entry);
+        return move_ordered::<L, 1>(s, t, sink, &[slot], to, place, reasons, entry, SHARED);
     }
     let mut ordered = s.in_game_order(t, objects)?;
     if to == Zone::Graveyard && t.can(Capability::ArrangesGraveyard) {
@@ -279,9 +279,19 @@ fn move_batch_with_reasons<L: Layout, const SHARED: bool>(
     // times what its moves do.
     if !SHARED && !L::Multiplicity::SUPPORTED && ordered.len() <= FEW {
         let ordered = ordered.as_slice();
-        return move_ordered::<L, FEW, SHARED>(s, t, sink, ordered, to, place, reasons, entry);
+        return move_ordered::<L, FEW>(s, t, sink, ordered, to, place, reasons, entry, SHARED);
     }
-    move_ordered::<L, 128, SHARED>(s, t, sink, ordered.as_slice(), to, place, reasons, entry)?;
+    move_ordered::<L, 128>(
+        s,
+        t,
+        sink,
+        ordered.as_slice(),
+        to,
+        place,
+        reasons,
+        entry,
+        SHARED,
+    )?;
     if L::Multiplicity::SUPPORTED {
         sink.on_top.clear();
     }
@@ -317,11 +327,11 @@ pub(crate) fn discard_in_order<L: Layout>(
     };
     if s.shares_zones() {
         let before = sink.taker.replace(player);
-        let result = move_ordered::<L, 128, true>(s, t, sink, ordered, to, place, reasons, entry);
+        let result = move_ordered::<L, 128>(s, t, sink, ordered, to, place, reasons, entry, true);
         sink.taker = before;
         return result;
     }
-    move_ordered::<L, 128, false>(s, t, sink, ordered, to, place, reasons, entry)
+    move_ordered::<L, 128>(s, t, sink, ordered, to, place, reasons, entry, false)
 }
 
 /// A prepared move: the slot, the old and new zones, and how it enters.
@@ -334,12 +344,12 @@ type PreparedMove<L> = (
 );
 
 /// Runs the zone-change pipeline for `ordered`, in the steps [`move_batch`] describes. With
-/// `SHARED`, in a game whose players share a library and a graveyard, it first makes the
+/// `shared`, in a game whose players share a library and a graveyard, it first makes the
 /// batch's taker the owner of each card it takes out of a shared zone, gives back the cards a
 /// replacement effect kept there, and matches the triggers of each card put into a graveyard
 /// with the player who put it there, read before the move ([`shared`]).
 #[allow(clippy::too_many_arguments)]
-fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
+fn move_ordered<L: Layout, const N: usize>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
@@ -348,6 +358,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     place: Place,
     reasons: MoveReasons<'_, L::Slot>,
     entry: Entry<L>,
+    shared: bool,
 ) -> Result<(), Full> {
     // Each move as replaced: the object, where it was, where it goes and how it enters. A
     // tuple rather than a `replacement::Move`: the queue is filled with defaults first, and
@@ -365,7 +376,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     let replaces_discard = discarded::may_replace(t, reasons.ordinary);
     // The discarded cards that go on top of a library unrevealed.
     let mut unrevealed: Option<Bitboard<L::Slot>> = None;
-    if SHARED {
+    if shared {
         claim_taken(s, sink, ordered, entry);
     }
     if to == Zone::Battlefield {
@@ -459,7 +470,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
             }
         }
     }
-    if SHARED {
+    if shared {
         disown_unmoved(s, ordered, moves.as_slice());
     }
     if !sink.entered_once.is_empty() {
@@ -497,7 +508,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     };
     // A card that enters a shared graveyard has no owner after the move, so the player who
     // put it there is read now.
-    let putters = SHARED.then(|| putters::<L, N>(s, moves.as_slice(), topped));
+    let putters = shared.then(|| putters::<L, N>(s, moves.as_slice(), topped));
     if (shuffled.is_some() || topped.is_some() || bottomed.is_some())
         && matches!(reasons.ordinary, Reason::Discard | Reason::RandomDiscard)
         && let Some(kept) = &mut sink.revealed_discards

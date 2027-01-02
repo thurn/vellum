@@ -231,7 +231,12 @@ impl<S: SlotId> Bitboard<S> {
     }
 
     /// The mapped values in sorted order, retaining repeated values.
+    #[inline]
     pub fn sorted<T: Ord>(self, map: impl Fn(S) -> T) -> Vec<T> {
+        self.sorted_by(&map)
+    }
+
+    fn sorted_by<T: Ord>(self, map: &dyn Fn(S) -> T) -> Vec<T> {
         let mut values: Vec<_> = self.iter().map(map).collect();
         crate::sorting::by(&mut values, Ord::cmp);
         values
@@ -346,8 +351,9 @@ impl<S: SlotId> OnePerStack<S> {
     }
 
     /// The value of each slot, in sorted order ([`Bitboard::sorted`]).
+    #[inline]
     pub fn sorted<T: Ord>(self, map: impl Fn(S) -> T) -> Vec<T> {
-        self.0.sorted(map)
+        self.0.sorted_by(&map)
     }
 }
 

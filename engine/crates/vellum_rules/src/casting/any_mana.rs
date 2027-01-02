@@ -294,8 +294,7 @@ impl Spends {
 
     /// [`Spends::on`] for a cost as `player` pays it, of the layout's own numbers, Phyrexian symbols
     /// and all. `paying` is the payment, asked for only where several costs would do.
-    #[cold]
-    #[inline(never)]
+    #[inline]
     pub(super) fn on_payment<L: Layout>(
         self,
         s: &State<L>,
@@ -303,6 +302,22 @@ impl Spends {
         player: Seat,
         cost: PaymentCost<L>,
         paying: impl FnOnce() -> Paying<L>,
+    ) -> Result<PaymentCost<L>, Full> {
+        let mut paying = Some(paying);
+        self.on_payment_dyn(s, t, player, cost, &mut || {
+            paying.take().expect("the payment is read once")()
+        })
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn on_payment_dyn<L: Layout>(
+        self,
+        s: &State<L>,
+        t: &GameTable,
+        player: Seat,
+        cost: PaymentCost<L>,
+        paying: &mut dyn FnMut() -> Paying<L>,
     ) -> Result<PaymentCost<L>, Full> {
         let (symbols, left) = match self {
             Spends::AsPrinted | Spends::SnowAnyColor => return Ok(cost),

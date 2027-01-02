@@ -143,11 +143,19 @@ impl<'a, L: Layout> Resolution<'a, L> {
     /// `ask` run with its questions' candidates described by `filter`, one of the ability's
     /// filters, so that a question it pauses at can name what it takes
     /// ([`Decision::filter`]).
+    #[inline]
     pub(crate) fn described_by<T>(
         &mut self,
         filter: Filter,
         ask: impl FnOnce(&mut Self) -> T,
     ) -> T {
+        let mut ask = Some(ask);
+        self.described_by_dyn(filter, &mut |r| {
+            ask.take().expect("the callback runs once")(r)
+        })
+    }
+
+    fn described_by_dyn<T>(&mut self, filter: Filter, ask: &mut dyn FnMut(&mut Self) -> T) -> T {
         let before = self.filter;
         self.filter = self.ability.filter_index(filter);
         // A search or sacrifice of any card or permanent has nothing to name.

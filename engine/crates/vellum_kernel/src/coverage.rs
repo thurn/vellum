@@ -54,6 +54,7 @@ pub fn take() -> std::collections::BTreeSet<usize> {
 
 /// Runs a payment forecast without counting its hypothetical events as coverage.
 #[doc(hidden)]
+#[inline]
 pub fn without_recording<T>(run: impl FnOnce() -> T) -> T {
     #[cfg(debug_assertions)]
     let _pause = record::Pause::new();
