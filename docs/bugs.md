@@ -19,6 +19,18 @@ was not found and fixed in the same session. Newest first.
   Guard: `shield_counter_and_ability_on_the_same_permanent_ask_which_applies` in
   `engine/crates/vellum_rules_tests/tests/all/prevented_source_draws.rs`.
 
+- **`name_in_others` double-shared triggers referencing a split token stack
+  via `info.object`**. After `State::share_triggers` began splitting
+  non-`per_member` batches with `info.object == Some(from)` and
+  `batch.count() >= tokens`, `part_one_token` called `split_off` (which invokes
+  `share_triggers`) and then `name_in_others`, which saw only the remaining
+  entries on `from` and assigned a second copy of the same trigger to the newly
+  split-off token. With two such abilities on three stacked Wall tokens, damage
+  ended at `[7, 5, 3]` instead of `[5, 5, 5]`. `name_in_others` now subtracts
+  copies of `(of, info)` that `share_triggers` already moved onto `one`. Guard:
+  `two_such_abilities_are_about_the_same_token_each_time` in
+  `engine/crates/vellum_rules_tests/tests/all/batched_triggers/exact_to_each.rs`.
+
 - **Conundrum Sphinx in a shared-deck game gave a card named only by the
   opponent to its controller.** Both players reveal the same ownerless top card
   of the shared library, and `put_instruction` in `zones/mod.rs` passed

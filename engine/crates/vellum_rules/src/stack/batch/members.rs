@@ -223,12 +223,28 @@ fn name_in_others<L: Layout>(
             continue;
         }
         seen.push((of, info));
+        // `State::split_token_stack` may already have given `one` its share of `(of, info)` when
+        // its entry held at least `tokens` copies.
+        let mut given_info = info;
+        given_info.object = Some(one);
+        let already: u64 = (0..top_place(s))
+            .filter(|&entry| {
+                matches!(
+                    s.stack()[entry].item,
+                    StackItem::Triggered { of: e_of, info: e_info }
+                        if e_of == of && e_info == given_info
+                )
+            })
+            .map(|entry| s.stack()[entry].batch.count())
+            .sum();
         // One token's triggers may stand in several entries.
         let copies: u64 = (0..=place)
             .filter(|&below| about(s, below) == Some((of, info)))
             .map(|below| s.stack()[below].batch.count())
             .sum();
-        let mut share = (copies / tokens).max(1);
+        let mut share = (copies.saturating_add(already) / tokens)
+            .max(1)
+            .saturating_sub(already);
         for below in (0..=place).rev() {
             if share > 0 && about(s, below) == Some((of, info)) {
                 let take = s.stack()[below].batch.count().min(share);
