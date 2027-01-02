@@ -61,7 +61,7 @@ pub mod scenarios {
         Card::Plains,
         Card::HillGiant,
         Card::Counterspell,
-        Card::LightningBolt,
+        Card::Mountain,
         Card::WetlandSambar,
     ];
 
