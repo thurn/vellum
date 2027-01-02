@@ -184,12 +184,16 @@ impl<L: Layout> TriggerInfo<L> {
     /// ward trigger names the spell or ability that targeted its permanent. A stack ability is
     /// no object, so it is known by its place (see [CR 113.7a]): "Once activated or triggered,
     /// an ability exists on the stack independently of its source." The amount holds the
-    /// place plus one, so that zero says the entry has left the stack.
+    /// place plus one, so that zero says the entry has left the stack without a kept snapshot,
+    /// values above [`Self::departed_limit`] counting down from [`Self::unplaced`] name a row
+    /// of [`State::departed_spells`](crate::State::departed_spells), and [`Self::unplaced`]
+    /// says the entry has no place yet.
     ///
     /// [CR 113.7a]: https://yawgatog.com/resources/magic-rules/#R1137a
     #[must_use]
     pub fn with_stack_entry(mut self, place: usize) -> Self {
         debug_assert!(!self.carries_group() && !self.replicate_paid());
+        debug_assert!(place < Self::departed_limit());
         self.subject = index::<L>(stack_ref::<L>() + self.player().index());
         self.amount = L::Count::saturating_from_usize(place + 1);
         self
@@ -198,7 +202,7 @@ impl<L: Layout> TriggerInfo<L> {
     /// The amount of a trigger that will name a stack entry which has no place yet: more than any
     /// place of the layout.
     #[inline]
-    fn unplaced() -> L::Count {
+    pub(super) fn unplaced() -> L::Count {
         L::Count::saturating_from_usize(usize::MAX)
     }
 
@@ -240,10 +244,14 @@ impl<L: Layout> TriggerInfo<L> {
         if !(stack_ref::<L>()..replicated::<L>()).contains(&self.subject.into()) {
             return None;
         }
-        Some(match self.amount.to_usize() {
-            0 => AbilityTarget::Gone,
-            _ if self.amount == Self::unplaced() => return None,
-            n => AbilityTarget::At(n - 1),
+        if self.amount == Self::unplaced() {
+            return None;
+        }
+        let n = self.amount.to_usize();
+        Some(if n == 0 || n > Self::departed_limit() {
+            AbilityTarget::Gone
+        } else {
+            AbilityTarget::At(n - 1)
         })
     }
 
@@ -292,14 +300,20 @@ impl<L: Layout> Relayout for TriggerInfo<L> {
     type In<M: Layout> = TriggerInfo<M>;
 
     fn relayout<M: Layout>(&self) -> TriggerInfo<M> {
-        TriggerInfo {
+        let out = TriggerInfo {
             object: self.object.map(|r| r.relayout()),
             subject: index::<M>(subject_in::<L, M>(self.subject.into())),
-            amount: if self.awaits_stack_entry() {
-                TriggerInfo::<M>::unplaced()
-            } else {
-                number(self.amount)
-            },
+            amount: M::Count::ZERO,
+        };
+        if self.awaits_stack_entry() {
+            out.awaiting_stack_entry()
+        } else if let Some(row) = self.departed_row() {
+            out.with_departed_row(row)
+        } else {
+            TriggerInfo {
+                amount: number(self.amount),
+                ..out
+            }
         }
     }
 }

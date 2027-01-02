@@ -231,6 +231,7 @@ mod delayed_if;
 mod delayed_leaves_this_turn;
 mod delayed_while_tapped;
 mod delved_keywords;
+mod departed_abilities;
 mod departed_choice;
 mod departed_toughness;
 mod designations;

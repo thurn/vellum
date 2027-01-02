@@ -258,6 +258,30 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// Like [`Self::repair_stack_entries`] for a removal at `place` of an ability kept in row
+    /// `row` of [`State::departed_spells`]: triggers that name that ability and carry its source
+    /// record `row` instead of clearing to zero, so two countered abilities of one permanent
+    /// remain distinct.
+    pub(crate) fn repair_removed_ability(&mut self, place: usize, row: usize) {
+        let repair = |info: &mut TriggerInfo<L>| {
+            if info.object.is_some()
+                && info.stack_entry() == Some(crate::state::AbilityTarget::At(place))
+            {
+                *info = info.with_departed_row(row);
+            } else if info.stack_entry().is_some() {
+                *info = info.after_removal(place);
+            }
+        };
+        for entry in self.stack.as_mut_slice().iter_mut().skip(place) {
+            if let StackItem::Triggered { info, .. } = &mut entry.item {
+                repair(info);
+            }
+        }
+        for waiting in self.triggers.as_mut_slice() {
+            repair(&mut waiting.info);
+        }
+    }
+
     pub(crate) fn carried_objects_fit<M: Layout>(&self) -> Result<(), Misfit> {
         room(
             "the objects carried by delayed abilities",
@@ -285,5 +309,41 @@ impl<L: Layout> State<L> {
             }
         }
         Ok(())
+    }
+}
+
+impl<L: Layout> TriggerInfo<L> {
+    /// The largest stack-place code (`place + 1`) before the range reserved for rows of
+    /// [`State::departed_spells`](crate::State::departed_spells), which count down from
+    /// [`Self::unplaced`]: 127 in [`crate::Small`] (stack capacity is 64).
+    #[inline]
+    pub(super) fn departed_limit() -> usize {
+        Self::unplaced().to_usize() / 2
+    }
+
+    /// Records that the ability this trigger names was kept in row `row` of
+    /// [`State::departed_spells`](crate::State::departed_spells).
+    #[inline]
+    #[must_use]
+    pub fn with_departed_row(mut self, row: usize) -> Self {
+        debug_assert!(self.stack_entry().is_some());
+        let code = Self::unplaced().to_usize() - 1 - row;
+        debug_assert!(code > Self::departed_limit());
+        self.amount = L::Count::saturating_from_usize(code);
+        self
+    }
+
+    /// The row of [`State::departed_spells`](crate::State::departed_spells) holding the ability
+    /// this trigger names, if it left the stack and was kept there.
+    #[inline]
+    pub fn departed_row(self) -> Option<usize> {
+        if !(stack_ref::<L>()..super::replicated::<L>()).contains(&self.subject.into()) {
+            return None;
+        }
+        if self.amount == Self::unplaced() {
+            return None;
+        }
+        let n = self.amount.to_usize();
+        (n > Self::departed_limit()).then(|| Self::unplaced().to_usize() - 1 - n)
     }
 }

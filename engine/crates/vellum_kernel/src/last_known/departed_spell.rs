@@ -147,11 +147,23 @@ impl<L: Layout> State<L> {
     #[inline(never)]
     pub fn forget_recorded_spell(&mut self, spell: ObjectRef<L>) {
         let mut kept: L::Queue<DepartedSpell<L>, DEPARTED_SPELLS> = Default::default();
-        for row in (self.departed_spells.iter()).filter(|row| row.entry.spell() != Some(spell)) {
-            // A subset of a queue of the same capacity.
-            kept.push_bounded(row.clone());
+        let mut moved: L::Queue<usize, DEPARTED_SPELLS> = Default::default();
+        let mut shifted = false;
+        for (i, row) in self.departed_spells.iter().enumerate() {
+            if row.entry.spell() != Some(spell) {
+                let to = kept.len();
+                shifted |= to != i;
+                moved.push_bounded(to);
+                // A subset of a queue of the same capacity.
+                kept.push_bounded(row.clone());
+            } else {
+                moved.push_bounded(usize::MAX);
+            }
         }
         self.departed_spells = kept;
+        if shifted {
+            self.remap_departed_rows(moved.as_slice());
+        }
     }
 
     /// The memos of the spell in `slot` that [`DepartedSpell::choices`] keeps. Only a game with a
@@ -300,11 +312,15 @@ impl<L: Layout> State<L> {
 
     /// The ability that the trigger `info` names, if it left the stack without resolving while
     /// the trigger waited or was on the stack ([`TriggerInfo::with_stack_entry`]), or was a mana
-    /// ability ([`TriggerInfo::with_ability_off_stack`]): found by its
-    /// source, the last such ability of that source to leave.
+    /// ability ([`TriggerInfo::with_ability_off_stack`]). A countered ability is found by the row
+    /// recorded when it left ([`TriggerInfo::departed_row`]); a mana ability, which never used
+    /// the stack, is found by its source, the last such ability of that source to leave.
     pub fn departed_ability(&self, info: TriggerInfo<L>) -> Option<&DepartedSpell<L>> {
         if info.stack_entry() != Some(AbilityTarget::Gone) {
             return None;
+        }
+        if let Some(row) = info.departed_row() {
+            return self.departed_spells.as_slice().get(row);
         }
         let source = Some(info.object?);
         (self.departed_spells.iter().rev())
@@ -326,26 +342,58 @@ impl<L: Layout> State<L> {
     #[inline(never)]
     pub(super) fn forget_departed_spells(&mut self) {
         let mut kept: L::Queue<DepartedSpell<L>, DEPARTED_SPELLS> = Default::default();
-        for row in self.departed_spells.iter() {
+        let mut moved: L::Queue<usize, DEPARTED_SPELLS> = Default::default();
+        let mut shifted = false;
+        for (i, row) in self.departed_spells.iter().enumerate() {
             // A spell is named as a trigger's source or object, or as what an activated ability's
-            // cost exiled, and an ability by its source.
+            // cost exiled, and an ability by its source or its recorded row.
             let spell = row.entry.spell().or(row.entry.source());
-            if self
-                .triggers
-                .iter()
-                .any(|tr| tr.of.source == spell || tr.info.object == spell)
-                || self.stack.iter().any(|e| {
-                    e.source() == spell
-                        || e.paid() == spell
-                        || e.info().is_some_and(|info| info.object == spell)
-                })
-                || self.copied_each_upkeep(row)
-                || self.waits_in_exile(row)
-            {
+            let keep = self.triggers.iter().any(|tr| {
+                tr.of.source == spell
+                    || tr.info.object == spell
+                    || tr.info.departed_row() == Some(i)
+            }) || self.stack.iter().any(|e| {
+                e.source() == spell
+                    || e.paid() == spell
+                    || e.info()
+                        .is_some_and(|info| info.object == spell || info.departed_row() == Some(i))
+            }) || self.copied_each_upkeep(row)
+                || self.waits_in_exile(row);
+            if keep {
+                let to = kept.len();
+                shifted |= to != i;
+                moved.push_bounded(to);
                 // A subset of a queue of the same capacity.
                 kept.push_bounded(row.clone());
+            } else {
+                moved.push_bounded(usize::MAX);
             }
         }
         self.departed_spells = kept;
+        if shifted {
+            self.remap_departed_rows(moved.as_slice());
+        }
+    }
+
+    fn remap_departed_rows(&mut self, moved: &[usize]) {
+        let remap = |info: &mut TriggerInfo<L>| {
+            if let Some(old) = info.departed_row() {
+                *info = match moved.get(old).copied() {
+                    Some(new) if new != usize::MAX => info.with_departed_row(new),
+                    _ => TriggerInfo {
+                        amount: L::Count::ZERO,
+                        ..*info
+                    },
+                };
+            }
+        };
+        for entry in self.stack.as_mut_slice() {
+            if let crate::state::StackItem::Triggered { info, .. } = &mut entry.item {
+                remap(info);
+            }
+        }
+        for waiting in self.triggers.as_mut_slice() {
+            remap(&mut waiting.info);
+        }
     }
 }

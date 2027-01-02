@@ -461,7 +461,7 @@ impl<L: Layout> State<L> {
         if t.can(Capability::ClassProtection) && t.can(Capability::ReadsSourceStats) {
             self.record_departing_spell(t, spell)?;
         }
-        let (entry, shares) = self.remove_from_stack(sink, i);
+        let (entry, shares) = self.remove_from_stack(sink, i, None);
         self.keep_departed_spell(t, spell, &entry, shares)?;
         Ok(Some(entry))
     }
@@ -484,7 +484,8 @@ impl<L: Layout> State<L> {
             return Ok(None);
         }
         let copied = self.trigger_acts_on_ability(place);
-        let (entry, shares) = self.remove_from_stack(sink, place);
+        let departed = copied.then_some(self.departed_spells.len());
+        let (entry, shares) = self.remove_from_stack(sink, place, departed);
         if copied {
             self.keep_departed_ability(&entry, shares)?;
         }
@@ -498,7 +499,12 @@ impl<L: Layout> State<L> {
     /// illegal."
     ///
     /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
-    fn remove_from_stack(&mut self, sink: &mut Sink<L>, i: usize) -> (StackEntry<L>, Shares<L>) {
+    fn remove_from_stack(
+        &mut self,
+        sink: &mut Sink<L>,
+        i: usize,
+        departed: Option<usize>,
+    ) -> (StackEntry<L>, Shares<L>) {
         sink.departed(|| i);
         let removed = self.stack.remove(i);
         let shares = self.remove_stack_shares(i);
@@ -507,7 +513,10 @@ impl<L: Layout> State<L> {
                 *target = target.after_removal(i);
             }
         }
-        self.repair_stack_entries(i, false);
+        match departed {
+            Some(row) => self.repair_removed_ability(i, row),
+            None => self.repair_stack_entries(i, false),
+        }
         if !self.departed_spells.is_empty() {
             self.repair_departed_targets(i);
         }
