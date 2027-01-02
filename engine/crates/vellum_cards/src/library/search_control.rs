@@ -10,6 +10,7 @@ use super::multiplayer::{ADELINE, POD, REKI, URZA};
 use crate::names;
 
 const AGENT: &str = names::OPPOSITION_AGENT;
+const MINDSLAVER: &str = names::MINDSLAVER;
 const TUTOR: &str = names::DEMONIC_TUTOR;
 const WILDS: &str = names::EVOLVING_WILDS;
 const BOLT: &str = names::LIGHTNING_BOLT;
@@ -129,6 +130,64 @@ pub const SCENARIOS: &[Scenario] = &[
             advance_to(3, TurnStep::BeginningOfCombat),
             Player(P2).passes(),
             Player(P2).done_attacking(),
+            advance_to(4, TurnStep::PrecombatMain),
+            Player(P0).plays(FOREST),
+            Player(P0).controls(FOREST, 1),
+        ]),
+    POD.titled(
+        "Newer Mindslaver controls a searched library over an earlier Opposition Agent, \
+         which still exiles the found card",
+    )
+    .interaction(&[MINDSLAVER, TUTOR, ADELINE, URZA, REKI])
+    .at(1, P0, TurnStep::PostcombatMain)
+    .battlefield(P0, &[AGENT])
+    .battlefield(P1, &[SWAMP, SWAMP])
+    .hand(P1, &[TUTOR])
+    .library(P1, &[PLAINS, FOREST, ISLAND])
+    .battlefield(P2, &[MINDSLAVER, SWAMP, SWAMP, SWAMP, SWAMP])
+    .actions(&[
+        // Opposition Agent is already on the battlefield; P2 activates Mindslaver later.
+        Player(P2).activates(MINDSLAVER, 0),
+        Player(P2).targets_player(Player(P1)),
+        advance_to(2, TurnStep::PrecombatMain),
+        // P2 controls P1's turn and casts Demonic Tutor for P1.
+        Player(P2).casts(TUTOR),
+        Resolve,
+        // Mindslaver is newer than Opposition Agent (CR 724.1a), so P2 chooses the card.
+        Action::answer(P2, DecisionKind::ChooseObject, Pick::Card { card: FOREST }),
+        // Opposition Agent's exile-and-play replacement still applies for P0.
+        Player(P1).has(Zone::Hand, FOREST, 0),
+        Player(P1).has(Zone::Exile, FOREST, 1),
+        advance_to(4, TurnStep::PrecombatMain),
+        Player(P0).plays(FOREST),
+        Player(P0).controls(FOREST, 1),
+    ]),
+    POD.titled("Newer Opposition Agent controls a searched library over an earlier Mindslaver")
+        .interaction(&[MINDSLAVER, TUTOR, ADELINE, URZA, REKI])
+        .at(1, P0, TurnStep::PostcombatMain)
+        .battlefield(P0, &[SWAMP, SWAMP, SWAMP])
+        .hand(P0, &[AGENT])
+        .battlefield(P1, &[SWAMP, SWAMP])
+        .hand(P1, &[TUTOR, PLAINS])
+        .library(P1, &[MOUNTAIN, FOREST, ISLAND])
+        .battlefield(P2, &[MINDSLAVER, SWAMP, SWAMP, SWAMP, SWAMP])
+        .actions(&[
+            // P2 activates Mindslaver first, then P0 casts Opposition Agent with flash.
+            Player(P0).passes(),
+            Player(P2).activates(MINDSLAVER, 0),
+            Player(P2).targets_player(Player(P1)),
+            Resolve,
+            Player(P0).casts(AGENT),
+            advance_to(2, TurnStep::PrecombatMain),
+            // P2 controls P1's turn and casts Demonic Tutor for P1.
+            Player(P2).casts(TUTOR),
+            Resolve,
+            // Opposition Agent is newer than Mindslaver (CR 724.1a), so P0 controls the search.
+            Action::answer(P0, DecisionKind::ChooseObject, Pick::Card { card: FOREST }),
+            Player(P1).has(Zone::Exile, FOREST, 1),
+            // After the search ends, P2 still controls the rest of P1's turn.
+            Player(P2).plays(PLAINS),
+            Player(P1).controls(PLAINS, 1),
             advance_to(4, TurnStep::PrecombatMain),
             Player(P0).plays(FOREST),
             Player(P0).controls(FOREST, 1),

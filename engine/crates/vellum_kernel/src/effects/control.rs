@@ -31,6 +31,7 @@
 //! Implements: CR 724.1a, CR 724.2, CR 724.9
 
 use crate::effects::one_time::OneTime;
+use crate::fixed::Full;
 use vellum_card::ControlSpan;
 
 use super::{Affects, ContinuousEffect, Effects, Kinds, LayerChange, Payload};
@@ -45,6 +46,12 @@ use crate::table::GameTable;
 pub enum Controlling {
     /// It waits for the affected player's next turn or combat phase.
     Waiting(ControlSpan),
+    /// A control of this turn is under way. Its timestamp stays in the store so that a
+    /// search-controlling effect can compare timestamps ([CR 724.1a]), and [`State::begin_turn`]
+    /// ends it as the next turn begins.
+    ///
+    /// [CR 724.1a]: https://yawgatog.com/resources/magic-rules/#R7241a
+    UntilTurnEnds,
     /// A control of this combat phase alone is under way. As the phase ends, the entry's player
     /// decides for the affected player again: the player who controls their whole turn, or
     /// they themselves.
@@ -70,8 +77,10 @@ fn holds_only_turn_of<L: Layout>(e: &ContinuousEffect<L>, player: Seat) -> bool 
 }
 
 impl<L: Layout> Effects<L> {
-    /// Ends every player-controlling effect waiting for `player`'s turn, which begins now,
-    /// and returns the controller of the one created last, who may be `player`
+    /// Ends any active turn-control entry from the previous turn and every player-controlling
+    /// effect waiting for `player`'s turn, which begins now, keeping the winning entry as
+    /// [`Controlling::UntilTurnEnds`] so its timestamp stays in the store and is renumbered with
+    /// the others. Returns the controller of the one created last, who may be `player`
     /// ([CR 724.1a]): "Multiple player-controlling effects that affect the same player
     /// overwrite each other. The last one to be created is the one that works." A player who
     /// controls themselves still makes their own decisions ([CR 724.9]): "That player will make
@@ -81,16 +90,22 @@ impl<L: Layout> Effects<L> {
     /// [CR 724.1a]: https://yawgatog.com/resources/magic-rules/#R7241a
     /// [CR 724.9]: https://yawgatog.com/resources/magic-rules/#R7249
     #[inline]
-    pub(crate) fn take_control(&mut self, player: Seat) -> Option<Seat> {
+    pub(crate) fn take_control(&mut self, player: Seat) -> Result<Option<Seat>, Full> {
         if self.kinds.0 & Kinds::CONTROL == 0 {
-            return None;
+            return Ok(None);
         }
         Self::cold_take_control(self, player)
     }
 
     #[cold]
     #[inline(never)]
-    fn cold_take_control(&mut self, player: Seat) -> Option<Seat> {
+    fn cold_take_control(&mut self, player: Seat) -> Result<Option<Seat>, Full> {
+        let is_turn_control = |e: &ContinuousEffect<L>| {
+            matches!(e.payload, Payload::Control(_, Controlling::UntilTurnEnds))
+        };
+        if self.entries.iter().any(is_turn_control) {
+            self.end(|e| !is_turn_control(e));
+        }
         let on = |e: &ContinuousEffect<L>| match (e.affected, e.payload) {
             (Affects::Player(p), Payload::Control(controller, Controlling::Waiting(span)))
                 if p == player =>
@@ -106,16 +121,29 @@ impl<L: Layout> Effects<L> {
             .filter(|(_, (_, span))| span.is_turn())
             .last();
         if last.is_none() && !self.entries.iter().any(|e| holds_only_turn_of(e, player)) {
-            return None;
+            return Ok(None);
         }
-        let controller = last.map(|(_, (controller, _))| controller);
-        let within = last.map_or(0, |(last, _)| last + 1);
-        // An overwritten control still gives its extra turn: only the control is overwritten.
-        for e in &mut self.entries.as_mut_slice()[..within] {
-            if matches!(on(e), Some((_, ControlSpan::NextTurnThenExtra))) {
-                e.payload = Payload::Control(player, Controlling::ExtraTurnOnly);
+        let mut extra_from_last = None;
+        let controller = if let Some((last_idx, (controller, span))) = last {
+            // An overwritten control still gives its extra turn: only the control is overwritten.
+            for e in &mut self.entries.as_mut_slice()[..last_idx] {
+                if matches!(on(e), Some((_, ControlSpan::NextTurnThenExtra))) {
+                    e.payload = Payload::Control(player, Controlling::ExtraTurnOnly);
+                }
             }
-        }
+            let entry = &mut self.entries.as_mut_slice()[last_idx];
+            if span == ControlSpan::NextTurnThenExtra {
+                extra_from_last = Some(ContinuousEffect {
+                    payload: Payload::ExtraTurn(None, None),
+                    ..*entry
+                });
+            }
+            entry.payload = Payload::Control(controller, Controlling::UntilTurnEnds);
+            Some(controller)
+        } else {
+            None
+        };
+        let within = last.map_or(0, |(idx, _)| idx);
         let overwritten = self.entries.iter().take(within).filter(|e| on(e).is_some());
         let ending = std::cell::Cell::new(overwritten.count());
         self.add_turns_after_control(player);
@@ -126,7 +154,11 @@ impl<L: Layout> Effects<L> {
             }
             !ends
         });
-        controller
+        if let Some(extra) = extra_from_last {
+            self.entries.push(extra)?;
+            self.kinds.0 |= Kinds::EXTRA_TURN;
+        }
+        Ok(controller)
     }
 
     /// Turns each entry that holds an extra turn after `player`'s next turn, which begins now,
@@ -241,6 +273,40 @@ impl<L: Layout> Effects<L> {
 }
 
 impl<L: Layout> State<L> {
+    /// The timestamp of the player-controlling effect currently controlling `player`'s turn (or
+    /// combat phase), if any ([CR 724.1a]). One bit test when no control effect is active.
+    ///
+    /// [CR 724.1a]: https://yawgatog.com/resources/magic-rules/#R7241a
+    #[inline]
+    pub fn turn_control_timestamp(&self, player: Seat) -> Option<u16> {
+        if self.effects.kinds.0 & Kinds::CONTROL == 0 {
+            return None;
+        }
+        self.cold_turn_control_timestamp(player)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn cold_turn_control_timestamp(&self, player: Seat) -> Option<u16> {
+        self.effects
+            .of(Kinds::CONTROL)
+            .iter()
+            .filter_map(|e| match (e.affected, e.payload) {
+                (Affects::Player(p), Payload::Control(_, Controlling::UntilTurnEnds))
+                    if self.takes_turn_with(player, p) =>
+                {
+                    Some(e.timestamp)
+                }
+                (Affects::Player(p), Payload::Control(_, Controlling::UntilCombatEnds))
+                    if self.turn.controller.is_some() && self.takes_turn_with(player, p) =>
+                {
+                    Some(e.timestamp)
+                }
+                _ => None,
+            })
+            .max()
+    }
+
     /// What a board says of a player-controlling effect still waiting, which a game rebuilt from
     /// the board would lose (see [CR 724.1b]): "any pending player-controlling effects wait until
     /// the player who would be affected actually takes a turn." A checkpoint says it only where
@@ -498,9 +564,14 @@ mod tests {
         assert_eq!(s.decider(Seat::P1), Seat::P0);
         // CR 724.8: the controller still makes their own decisions.
         assert_eq!(s.decider(Seat::P0), Seat::P0);
-        assert!(s.effects().is_empty(), "the turn took the effect");
+        assert!(
+            s.turn_control_timestamp(Seat::P1).is_some(),
+            "the turn's control entry stays until the next turn begins"
+        );
 
         s.begin_turn(&t).unwrap();
+        assert_eq!(s.turn_control_timestamp(Seat::P1), None);
+        assert!(s.effects().is_empty(), "the next turn ended the entry");
         s.begin_turn(&t).unwrap();
         assert_eq!(s.turn().active(), Seat::P1);
         assert_eq!(
@@ -644,7 +715,8 @@ mod tests {
         control(&mut s, Seat::P1, Seat::P1);
         s.begin_turn(&t).unwrap();
         assert_eq!(s.turn().controller(), None);
-        assert!(s.effects().is_empty());
+        assert!(s.turn_control_timestamp(Seat::P1).is_some());
+        assert_eq!(s.effects().len(), 1, "only the winning self-control stays");
 
         control(&mut s, Seat::P0, Seat::P0);
         control(&mut s, Seat::P0, Seat::P1);
@@ -708,6 +780,31 @@ mod tests {
             s.end_combat();
             assert_eq!(s.decider(Seat::P1), Seat::P0, "the turn's control resumes");
         }
+    }
+
+    /// CR 724.1a: the active turn-control entry keeps its creation timestamp for the whole turn,
+    /// ends when the next turn begins or its controller leaves, and works with extra-turn controls.
+    #[test]
+    fn turn_control_keeps_its_timestamp_for_the_turn() {
+        let t = crate::rule_changes::fixtures::table();
+        let mut s = State::<Small>::empty(Profile::EXACT);
+        s.set_starting_player(Seat::P0);
+        s.begin_turn(&t).unwrap();
+        let earlier = s.next_timestamp();
+        control_during(&mut s, Seat::P1, Seat::P0, ControlSpan::NextTurnThenExtra);
+        let later = s.next_timestamp();
+        assert_eq!(s.turn_control_timestamp(Seat::P1), None);
+
+        s.begin_turn(&t).unwrap();
+        let ts = s.turn_control_timestamp(Seat::P1).expect("active control");
+        assert_eq!(ts, earlier);
+        assert!(ts < later);
+        assert_eq!(s.turn_control_timestamp(Seat::P0), None);
+        s.end_effects_of_departed(&t, Seat::P0);
+        assert_eq!(s.turn_control_timestamp(Seat::P1), None);
+        // The extra turn after P1's controlled turn still happens even after P0 departs.
+        assert_eq!(turns(&mut s, 1), [THEIRS]);
+        assert!(s.effects().is_empty());
     }
 
     /// CR 724.4: the controller knows what the controlled player knows during the turn, and

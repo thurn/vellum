@@ -8,7 +8,7 @@ use vellum_card::CastTerms;
 
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
-use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
+use crate::decision::{Decision, DecisionKind, Opt, OPTIONS};
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
@@ -17,19 +17,29 @@ use crate::resolution::Resolution;
 use crate::state::{Duration, Zone};
 use crate::zones;
 
+/// Whether this search changed `Turn::scoped_control`.
+enum PriorControl {
+    /// Turn control was newer, so scoped control was left alone.
+    Unchanged,
+    /// Scoped control was started; restore this value when the search ends.
+    Restore(Option<(Seat, Seat)>),
+}
+
 /// Active scoped control during a library search. Holds the applicable
 /// [`vellum_card::Governed::ControlSearchAndExileFound`] permanents (ordered by ascending
-/// timestamp) and the prior search control to restore when the search finishes.
+/// timestamp) and whether scoped control must be restored when the search finishes.
 pub(super) struct SearchControl<L: Layout> {
     makers: Vec<(L::Slot, Seat)>,
-    prev: Option<(Seat, Seat)>,
+    prior: PriorControl,
 }
 
 impl<L: Layout> SearchControl<L> {
     /// Checks for active search-controlling effects on `searcher` searching `owner`'s library and,
     /// if any apply, redirects `searcher`'s decisions and knowledge to the controller of the most
-    /// recently entered one (see [CR 724.1a], see [CR 724.4], see [CR 724.5]). Zero allocations
-    /// and one bit test when no card in the game has such a rule.
+    /// recently entered one unless an active turn-controlling effect on `searcher` has a newer
+    /// timestamp (see [CR 724.1a], see [CR 724.4], see [CR 724.5]). The exile-and-play replacement
+    /// applies either way. Zero allocations and one bit test when no card in the game has such a
+    /// rule.
     ///
     /// [CR 724.1a]: https://yawgatog.com/resources/magic-rules/#R7241a
     /// [CR 724.4]: https://yawgatog.com/resources/magic-rules/#R7244
@@ -41,11 +51,20 @@ impl<L: Layout> SearchControl<L> {
         owner: Seat,
     ) -> Result<Option<Self>, Stop> {
         let makers = crate::continuous::rule_change::search_controllers(game, searcher, owner)?;
-        let Some(&(_, controller)) = makers.last() else {
+        let Some(&(newest_maker, controller)) = makers.last() else {
             return Ok(None);
         };
-        let prev = game.state.begin_scoped_control(searcher, controller);
-        Ok(Some(Self { makers, prev }))
+        let agent_ts = game.state.object(newest_maker).timestamp();
+        let turn_is_newer = game
+            .state
+            .turn_control_timestamp(searcher)
+            .is_some_and(|turn_ts| turn_ts > agent_ts);
+        let prior = if turn_is_newer {
+            PriorControl::Unchanged
+        } else {
+            PriorControl::Restore(game.state.begin_scoped_control(searcher, controller))
+        };
+        Ok(Some(Self { makers, prior }))
     }
 
     /// Restores the prior search control when a search aborts with a non-pause error (e.g.
@@ -53,7 +72,9 @@ impl<L: Layout> SearchControl<L> {
     #[cold]
     #[inline(never)]
     pub(super) fn abort(self, game: &mut Game<'_, L>) {
-        game.state.end_scoped_control(self.prev);
+        if let PriorControl::Restore(prev) = self.prior {
+            game.state.end_scoped_control(prev);
+        }
     }
 
     /// Finishes the controlled search: if any cards were found, exiles them instead of letting the
@@ -79,7 +100,9 @@ impl<L: Layout> SearchControl<L> {
         cards: Bitboard<L::Slot>,
     ) -> Result<bool, Stop> {
         if cards.is_empty() {
-            game.state.end_scoped_control(self.prev);
+            if let PriorControl::Restore(prev) = self.prior {
+                game.state.end_scoped_control(prev);
+            }
             return Ok(false);
         }
         let (winner_maker, winner_controller) = self.choose_exiler(game, resolution, searcher)?;
@@ -99,7 +122,9 @@ impl<L: Layout> SearchControl<L> {
                 )?;
             }
         }
-        game.state.end_scoped_control(self.prev);
+        if let PriorControl::Restore(prev) = self.prior {
+            game.state.end_scoped_control(prev);
+        }
         Ok(true)
     }
 

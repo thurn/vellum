@@ -419,7 +419,7 @@ impl<L: Layout> State<L> {
                 }
             }
         }
-        let controller = (self.effects.take_control(self.turn.active))
+        let controller = (self.effects.take_control(self.turn.active)?)
             .filter(|&controller| controller != self.turn.active || self.shares_turns());
         self.turn.scoped_control = None;
         self.set_turn_controller(controller);
