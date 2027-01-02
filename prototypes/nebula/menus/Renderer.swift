@@ -113,8 +113,8 @@ final class Renderer {
     if state.page.menu {
       e.setRenderPipelineState(dusk)
       let elapsed: Float = state.clock - state.lastRejoin
-      var params = V(state.clock, state.calm ? 0.5 : 1, elapsed, 0)
-      e.setFragmentBytes(&params, length: MemoryLayout<V>.stride, index: 0)
+      var params = Pt(state.clock, elapsed)
+      e.setFragmentBytes(&params, length: MemoryLayout<Pt>.stride, index: 0)
       e.setFragmentTexture(noise, index: 1)
     } else {
       e.setRenderPipelineState(image)

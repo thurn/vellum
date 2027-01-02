@@ -3,7 +3,7 @@ using namespace metal;
 
 struct Frame {
     float4 box;       // Center and size in the original screen.
-    float4 options;   // Contour, glass palette, original rim, quiet mode.
+    float2 options;   // Contour and glass palette.
     float4 screen;    // Texture size, panel mode and horizontal scale.
     float4 view;      // Time, style, hover strength and hold strength.
     float4 cursor;    // Pointer in local coordinates, scale, points per pixel.
@@ -267,7 +267,6 @@ float4 menuGlass(Noise tex, float2 p, float halfW, float span, float aa, float t
                  constant Frame &u, Lens lens, texture2d<float> label) {
     float hover=u.view.z, held=u.view.w, active=u.screen.z;
     bool available=u.options.y>=0.;
-    float energy=u.options.w>.5?.5:1.;
     float d=roundBox(p,float2(halfW,.5),.155);
     float2 mouse=p-u.cursor.xy;
     float highlight=hover*bell(length(mouse)*1.65);
@@ -276,10 +275,10 @@ float4 menuGlass(Noise tex, float2 p, float halfW, float span, float aa, float t
     float3 violet=float3(.54,.246,.96);
     float3 opal=float3(.81,.74,1.);
     float outer=(.068+.21*power)*bell(max(d,0.)*3.65)+.145*bell(max(d,0.)*18.);
-    float4 outColor=float4(violet*outer*energy*active,.52*fade(.0,.32,d-.09*p.y-.035)*(.4+.6*active));
+    float4 outColor=float4(violet*outer*active,.52*fade(.0,.32,d-.09*p.y-.035)*(.4+.6*active));
     outColor*=fade(.05,.47,d);
     if(d>aa*1.5) return outColor;
-    float2 q=p+lens.delta*mix(.38,1.,energy)+mouse*bell(length(mouse)*2.1)*(.05*hover+.47*held);
+    float2 q=p+lens.delta+mouse*bell(length(mouse)*2.1)*(.05*hover+.47*held);
     float t=time*.40+1.15;
     float2 st=float2(q.x/span,q.y);
     float2 flow=st+float2(t*.084,3.4);
@@ -299,20 +298,18 @@ float4 menuGlass(Noise tex, float2 p, float halfW, float span, float aa, float t
     stars+=lightField(q+float2(.22*t,.073*y),3.6,.018,t,.69,aa);
     stars+=flare(q-float2(halfW*.726+.21*sin(.31*t),-.147+.083*cos(.57*t)),.014,opal)*.76;
     stars+=flare(q-float2(-halfW*.67+.12*sin(.56*t),.076+.131*cos(.34*t)),.012,opal)*.70;
-    float energyAtPoint=brightEnds*(.71+.29*energy);
-    sky=mix(sky*float3(.56,.57,.68),sky,.23+.77*energyAtPoint);
+    sky=mix(sky*float3(.56,.57,.68),sky,.23+.77*brightEnds);
     // Hover reveals the quicker, more saturated current under the glass.
     float lift=saturate(hover+.83*lens.flash);
     sky=mix(float3(.115,.049,.22)+sky*float3(.51,.54,.60),sky,.18+.71*lift);
     sky+=stars*(.13+.59*brightEnds);
-    sky=mix(float3(.25,.125,.442),sky,energy);
     sky+=violet*(hover*.105+highlight*.16);
     sky+=opal*.074*bell((p.y+.49)*6.7);
     float3 quiet=mix(float3(.074,.068,.126),float3(.158,.133,.235),.29+.33*filaments-.52*p.y);
     quiet+=opal*(.057*hover+.127*highlight)+stars*brightEnds*.14;
     if(!available) quiet=float3(.106,.097,.167)-float3(.015)*p.y;
     float3 col=mix(quiet,sky,active);
-    col=col*(1.-lens.compression*energy)+lens.light*(1.-.79*bell(st.x*1.1))*energy;
+    col=col*(1.-lens.compression)+lens.light*(1.-.79*bell(st.x*1.1));
     col+=opal*(.097*active+.049*hover)*bell(depth*10.);
     float3 rim=mix(float3(.52,.46,.653)*(.81+.36*hover),float3(.644,.517,.946),active);
     float gleam=bell((p.x-1.98*span*sin(.45*t)+.28*p.y)*4.4);
@@ -345,7 +342,6 @@ fragment float4 button(Vary v [[stage_in]], constant Frame &u [[buffer(0)]],
     // The second patch of sky drifts more slowly. A press on either
     // action still sends out a wave with the same velocity.
     if(secondary) time=time*.62+2.83;
-    float energy=u.options.w>.5 ? .5:1.;
     float d=profile(p,halfW,contour);
     float2 mouse=p-u.cursor.xy;
     float3 aura=style==2?float3(.29,.26,1.):(style==1?float3(.78,.24,.81):float3(.66,.22,1.));
@@ -365,12 +361,12 @@ fragment float4 button(Vary v [[stage_in]], constant Frame &u [[buffer(0)]],
     float alpha=fade(.1,.51,d);
     float3 outer=aura*glow;
     float shadow=fade(-.2,.30,d-.14*p.y-.04)*.79;
-    float4 result=float4(outer*.87*energy,shadow)*alpha;
+    float4 result=float4(outer*.87,shadow)*alpha;
     // The secondary halo falls off inside the gap between controls.
     if(secondary) result*=fade(.078,.178,d)*float4(.74,.74,.74,1.);
     if (d<aa*1.5) {
         float depth=-d;
-        float2 coord=p+lens.delta*mix(.36,1.,energy)+mouse*bell(length(mouse)*2.1)*(.055*hover+.61*held);
+        float2 coord=p+lens.delta+mouse*bell(length(mouse)*2.1)*(.055*hover+.61*held);
         float3 col=nebula(tex,coord,palette,time,aa,span);
         col*=secondary?float3(.87,.85,.89):float3(.87,.83,.93);
         // A shoulder on bright values keeps detail in a hot gas filament.
@@ -387,38 +383,31 @@ fragment float4 button(Vary v [[stage_in]], constant Frame &u [[buffer(0)]],
         col=mix(col,min(col,cap),center*.89);
         col*=1.-.17*center;
         // The polished edge remains still, including when a wave passes it.
-        col=mix(secondary?glass.base+.46*glass.dust:float3(.242,.113,.44),col,energy);
-        if (u.options.z<.5) {
-            float width=max(.016,aa);
-            col*=1.-.2*bell(depth*11.);
-            col=mix(col,metal*(.92-.255*p.y+.09*hover),fade(width-.54*aa,width+.54*aa,depth));
-        } else {
-            float side=1.-smoothstep(.0,.155,depth);
-            col*=1.-.41*side;
-            col+=aura*.195*bell((depth-.06)*21.);
-            col+=metal*.18*bell((depth-.039)*38.);
-            float incident=sin(p.x*4.4+p.y*2.3-.38*time);
-            float spec=powr(saturate(.5+.5*incident),8.);
-            float gleam=bell((p.x-1.66*span*sin(.43*time+float(style)*2.)+.42*p.y)*6.6);
-            float rim=.62-.32*p.y+.23*incident+.36*spec+gleam+light*.18;
-            float3 brass=mix(metal,float3(1.),.26*spec);
-            col=mix(col,secondary?.57*glass.base:float3(.102,.037,.185),fade(.023-aa,.023+aa,depth));
-            col=mix(col,brass*rim,line(depth-.009,.008,aa));
-            col+=brass*(.67+.51*spec)*line(depth-.035,.0035,aa);
-            col+=brass*bell(depth*29.)*(.25*spec+.61*gleam);
-            col+=brass*.64*line(depth-.015,.003,aa)*max(-p.y,0.)*2.;
-            float xEdge=halfW-abs(p.x);
-            float2 tip=float2(xEdge-.151,p.y);
-            float inset=depth-.068;
-            float arc=fade(.28,.77,xEdge);
-            float detail=line(inset,.0034,aa)*arc;
-            if(contour==2) {
-                detail+=line(abs(p.y)*.7+.213-xEdge,.004,aa)*fade(.195,.32,abs(p.y));
-            }
-            float small=diamond(tip,float2(.034,.09));
-            col=mix(col,brass*(1.15+.27*spec),saturate(detail*.92+fade(-aa,aa,small)));
-            col+=brass*.22*bell(length(tip)*19.);
+        float side=1.-smoothstep(.0,.155,depth);
+        col*=1.-.41*side;
+        col+=aura*.195*bell((depth-.06)*21.);
+        col+=metal*.18*bell((depth-.039)*38.);
+        float incident=sin(p.x*4.4+p.y*2.3-.38*time);
+        float spec=powr(saturate(.5+.5*incident),8.);
+        float gleam=bell((p.x-1.66*span*sin(.43*time+float(style)*2.)+.42*p.y)*6.6);
+        float rim=.62-.32*p.y+.23*incident+.36*spec+gleam+light*.18;
+        float3 brass=mix(metal,float3(1.),.26*spec);
+        col=mix(col,secondary?.57*glass.base:float3(.102,.037,.185),fade(.023-aa,.023+aa,depth));
+        col=mix(col,brass*rim,line(depth-.009,.008,aa));
+        col+=brass*(.67+.51*spec)*line(depth-.035,.0035,aa);
+        col+=brass*bell(depth*29.)*(.25*spec+.61*gleam);
+        col+=brass*.64*line(depth-.015,.003,aa)*max(-p.y,0.)*2.;
+        float xEdge=halfW-abs(p.x);
+        float2 tip=float2(xEdge-.151,p.y);
+        float inset=depth-.068;
+        float arc=fade(.28,.77,xEdge);
+        float detail=line(inset,.0034,aa)*arc;
+        if(contour==2) {
+            detail+=line(abs(p.y)*.7+.213-xEdge,.004,aa)*fade(.195,.32,abs(p.y));
         }
+        float small=diamond(tip,float2(.034,.09));
+        col=mix(col,brass*(1.15+.27*spec),saturate(detail*.92+fade(-aa,aa,small)));
+        col+=brass*.22*bell(length(tip)*19.);
         col+=.009*(hash(floor(v.position.xy))-.5);
         float2 tc=p/float2(3.36,.82)+.5;
         float4 ink=0.;
@@ -593,12 +582,11 @@ fragment float4 scene(Vary v [[stage_in]],constant int &mode [[buffer(0)]],Noise
 }
 // The mountains and lettering are cached. Only the reflection, pinpoints
 // on the arc and the saved game's confirmation glint vary between frames.
-fragment float4 dusk(Vary v [[stage_in]],constant float4 &params [[buffer(0)]],
+fragment float4 dusk(Vary v [[stage_in]],constant float2 &params [[buffer(0)]],
                      texture2d<float> sky [[texture(0)]], Noise tex [[texture(1)]]) {
     float3 c=sampleUI(sky,v.uv,abs(dfdx(v.uv.x))*float(sky.get_width())).rgb;
     float2 p=v.uv*float2(1440.,900.);
     float t=params.x;
-    float power=params.y;
     if(p.x<874.) {
         float2 q=p-float2(437.,631.);
         float d=q.y;
@@ -607,22 +595,22 @@ fragment float4 dusk(Vary v [[stage_in]],constant float4 &params [[buffer(0)]],
             float wave=noise(tex,q*float2(.014,.34)+float2(t*.37,t*.27));
             float shimmer=noise(tex,q*float2(.048,.51)+float2(-t*.28,d*.039));
             float glint=smoothstep(.57,.92,wave*.56+shimmer*.44);
-            c+=float3(.31,.194,.143)*k*glint*power*bell(q.x/(117.+d*.6));
+            c+=float3(.31,.194,.143)*k*glint*bell(q.x/(117.+d*.6));
         }
         float2 sun=p-float2(578.3,249.3);
         float dr=sin(.89*t);
-        c+=float3(.36,.21,.118)*bell(length(sun)*.024)*dr*.26*power;
-        c+=float3(.24,.163,.126)*bell(sun.x*.013)*bell(sun.y*.7)*(.5+.4*dr)*power;
+        c+=float3(.36,.21,.118)*bell(length(sun)*.024)*dr*.26;
+        c+=float3(.24,.163,.126)*bell(sun.x*.013)*bell(sun.y*.7)*(.5+.4*dr);
         if(p.y<460.) {
             float2 local=p-float2(437.,389.);
             float radius=length(local);
             float k=smoothstep(209.,297.,radius);
-            c+=lightField(local/900.+4.21,14.2,.016,t,1.,.001)*.43*k*power;
+            c+=lightField(local/900.+4.21,14.2,.016,t,1.,.001)*.43*k;
         }
-    } else if(params.z>=0. && params.z<1.) {
+    } else if(params.y>=0. && params.y<1.) {
         float2 local=p-float2(999.,742.);
-        float radius=10.+params.z*163.;
-        c+=float3(.53,.37,.88)*bell((length(local)-radius)/14.)*bell(local.y/28.)*fade(.0,.77,params.z)*power;
+        float radius=10.+params.y*163.;
+        c+=float3(.53,.37,.88)*bell((length(local)-radius)/14.)*bell(local.y/28.)*fade(.0,.77,params.y);
     }
     return float4(c,1.);
 }

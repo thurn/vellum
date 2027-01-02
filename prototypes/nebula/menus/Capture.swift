@@ -133,7 +133,6 @@ func check(_ r: Renderer) {
   for page in Page.allCases {
     var s = Study()
     s.show(page)
-    s.follow = false
     if page == .direct {
       s.setText("STAR")
       s.tick(1)
@@ -160,11 +159,20 @@ func check(_ r: Renderer) {
       }
       gesture.tick(3)
       compare.tick(3)
-      precondition(gesture.page == page && pixels(gesture) == pixels(compare))
-      var calm = s
-      calm.calm = true
-      precondition(face(still, c) != face(pixels(calm), c))
+      let destination: Page = page.menu ? .play : page
+      precondition(gesture.page == destination && pixels(gesture) == pixels(compare))
     }
+    // Ripple previews the active button without taking the menu action.
+    var preview = s
+    preview.replay()
+    preview.tick(0.12)
+    var idle = s
+    idle.tick(0.12)
+    let active = s.controls[s.active]
+    precondition(face(pixels(preview), active) != face(pixels(idle), active))
+    preview.tick(3)
+    idle.tick(3)
+    precondition(preview.page == page && pixels(preview) == pixels(idle))
     print(page.title, "passed")
   }
 }
@@ -177,21 +185,18 @@ func reel(_ r: Renderer) {
     autoreleasepool {
       switch frame {
       case 70: state.pointer = [1054, 286]
-      case 107, 221, 304, 420, 592, 750, 849, 943: state.click()
-      case 116, 230, 317, 429, 602, 756, 856, 952: state.down = nil
+      case 107, 221, 304, 420, 750, 849, 943: state.click()
+      case 116, 230, 317, 429, 756, 856, 952: state.down = nil
       case 174, 247, 340, 564, 646, 713, 793, 890, 1015: state.pointer = [-500, -500]
       case 203: state.pointer = [1213, 733]
       case 284: state.pointer = [1324, 786]
-      case 375:
-        state.show(.direct)
-        state.follow = false
+      case 375: state.show(.direct)
       case 405: state.pointer = [1086, 484]
       case 444...498:
         if frame % 6 == 0 { state.setText(String(sample.prefix((frame - 444) / 6 + 1))) }
       case 569: state.pointer = [1249, 557]
-      case 675:
-        state.follow = true
-        state.show(.selector)
+      case 592: state.replay()
+      case 675: state.show(.selector)
       case 732: state.pointer = [1092, 429]
       case 829: state.pointer = [1100, 541]
       case 910: state.pointer = [1059, 749]

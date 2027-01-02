@@ -26,7 +26,9 @@ struct Control {
   func local(_ point: Pt) -> Pt { (point - center) / box.w }
 }
 struct Frame {
-  var box, options, screen, view, cursor: V
+  var box: V
+  var options: Pt
+  var screen, view, cursor: V
   var events: (V, V, V, V)
 }
 
@@ -46,7 +48,7 @@ struct Study {
   var selected = Route.host
   var invite = ""
   var focused = false, visible = true
-  var calm = false, follow = true, paused = false, original = true
+  var paused = false
   var clock: Float = 1.4
   var pointer: Pt = [-500, -500]
   var down: Int?
@@ -161,13 +163,13 @@ struct Study {
         resetWaves()
       } else {
         lastRejoin = clock
-        if follow { departure = clock - 0.29 }
+        departure = clock - 0.29
       }
     case .action(let i):
       guard let c = controls.first(where: { $0.index == i }) else { return }
       down = i
       press(i, c.local(pointer))
-      if page.menu && follow { departure = clock }
+      if page.menu { departure = clock }
     case nil: break
     }
   }
@@ -231,15 +233,12 @@ struct Study {
       events[n] = [e.x, e.y, age, 0]
       if age > 0 && age < 0.55 { dip += 0.029 * sin(age * 19) * exp(-age * 8.3) }
     }
-    let scale = 1 + (calm ? Float(0.5) : 1) * (0.013 * hover[i] - 0.021 * held[i] - min(dip, 0.025))
+    let scale = 1 + (0.013 * hover[i] - 0.021 * held[i] - min(dip, 0.025))
     let p = c.local(pointer)
     let glow: Float = page == .direct ? (i == 0 ? 1 - balance : balance) : (available ? 1 : 0)
     return Frame(
       box: c.box,
-      options: [
-        page.menu ? 0 : 2, page.menu ? (enabled(i) ? 0 : -1) : Float(i), original ? 1 : 0,
-        calm ? 1 : 0,
-      ],
+      options: [page.menu ? 0 : 2, page.menu ? (enabled(i) ? 0 : -1) : Float(i)],
       screen: [1440, 900, glow, c.box.z / c.box.w / 4.46], view: [clock, 2, hover[i], held[i]],
       cursor: [p.x, p.y, scale, 1440 / Float(w)],
       events: (events[0], events[1], events[2], events[3]))

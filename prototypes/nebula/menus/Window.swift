@@ -122,8 +122,6 @@ final class LiveView: MTKView, MTKViewDelegate {
       case "1", "2", "3", "4":
         if let n = Int(event.charactersIgnoringModifiers ?? "") { state.show(pages[n - 1]) }
       case "p": state.paused.toggle()
-      case "c": state.calm.toggle()
-      case "t": state.original.toggle()
       default: super.keyDown(with: event)
       }
     }
@@ -147,8 +145,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
   let renderer: Renderer
   var window: NSWindow!
   var canvas: LiveView!
-  var layouts: NSSegmentedControl!, follow: NSButton!
-  var replay: NSButton!, trim: NSButton!, pause: NSButton!, calmer: NSButton!
+  var layouts: NSSegmentedControl!
+  var replay: NSButton!, pause: NSButton!
   init(_ renderer: Renderer) { self.renderer = renderer }
   func applicationDidFinishLaunching(_ notification: Notification) {
     let menu = NSMenu()
@@ -179,18 +177,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     layouts = NSSegmentedControl(
       labels: Page.allCases.map(\.title), trackingMode: .selectOne, target: self,
       action: #selector(layoutChanged))
-    follow = NSButton(
-      checkboxWithTitle: "Preview match", target: self, action: #selector(toggleFollow))
     replay = NSButton(title: "Ripple", target: self, action: #selector(play))
     pause = NSButton(title: "Pause", target: self, action: #selector(togglePause))
-    trim = NSButton(checkboxWithTitle: "Match trim", target: self, action: #selector(toggleTrim))
-    calmer = NSButton(checkboxWithTitle: "50% calmer", target: self, action: #selector(intensity))
-    layouts.toolTip = "Tab moves to the next scene."
-    follow.toolTip = "Follow a menu press to the in-game mockup. Esc returns to the menu."
+    layouts.toolTip = "Tab moves to the next scene. Esc returns from the match to the menu."
     replay.toolTip = "Space plays the primary response. Shift-Space plays the secondary."
-    trim.toolTip = "T switches between the original Pulsar rim and a fine outline."
-    calmer.toolTip = "C softens the light and the ripple."
-    let bar = NSStackView(views: [layouts, replay, pause, follow, trim, calmer])
+    let bar = NSStackView(views: [layouts, replay, pause])
     bar.orientation = .horizontal
     bar.spacing = 12
     for element in [canvas as NSView, bar as NSView] {
@@ -222,27 +213,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
   func sync() {
     let s = canvas.state
     layouts.selectedSegment = s.page.rawValue
-    follow.state = s.follow ? .on : .off
-    trim.isEnabled = !s.page.menu
     pause.title = s.paused ? "Resume" : "Pause"
-    calmer.state = s.calm ? .on : .off
-    trim.state = s.original ? .on : .off
     window.makeFirstResponder(canvas)
   }
   @objc func layoutChanged() {
     canvas.state.show(Page.allCases[layouts.selectedSegment])
-    canvas.notify()
-  }
-  @objc func toggleFollow() {
-    canvas.state.follow = follow.state == .on
-    canvas.notify()
-  }
-  @objc func intensity() {
-    canvas.state.calm = calmer.state == .on
-    canvas.notify()
-  }
-  @objc func toggleTrim() {
-    canvas.state.original = trim.state == .on
     canvas.notify()
   }
   @objc func play() {

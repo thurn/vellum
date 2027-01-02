@@ -24,14 +24,15 @@ place as the wave passes.
   Decline and Mulligan a slower, pearly Opal sky above the brighter Take Action
   and Keep 7 buttons. Both actions respond to a press. The rectangular hit
   targets include the cut corners and leave the gap between buttons clear. Opal
-  is a candidate. The secondary palette and amount of trim are still open.
+  is a candidate for the secondary palette. The in-game pair uses the original
+  Pulsar trim and full effect intensity.
 - **Multiplayer.** Both layouts try a restrained rounded rectangle with one fine
   edge, a slower starfield and the same press ripple. In **Direct**, Host game
   starts lit. Type an invite to move the emphasis to Join game. Clear it to
   restore Host. Rejoin cygnus stays one click away. In **Selector**, choose a
   row to change the single action at the bottom. Rejoining takes an extra click.
   Neither layout is final.
-- **Still to decide.** Compare the menu layouts and the full and calmer effects
+- **Still to decide.** Compare the two menu layouts and the secondary palettes
   at gameplay size. The studies explore one button family and a few screens.
   They do not yet define the complete component set, typography, spacing,
   accessibility behavior or motion rules for each client platform.
@@ -53,11 +54,10 @@ compile their Metal shaders at runtime. Generated files stay under the ignored
 
 - Use **1** through **4** for Direct, Selector, In play and Opening hand when
   the invite field is unfocused. Any nonblank text works as a sample invite.
-- Leave **Preview match** on to follow a menu action into the mock match.
-  **Esc** returns to the menu. Turn the preview off to repeat a press in place.
-- **Space** replays the primary ripple. **Shift-Space** replays the in-game
-  secondary. **Pause**, **50% calmer** and **Match trim** let you compare the
-  motion and edges.
+- Hosting, joining or rejoining opens the mock match. **Esc** returns to the
+  menu.
+- **Ripple** or **Space** replays the primary ripple in place. **Shift-Space**
+  replays the in-game secondary. **Pause** freezes the animation.
 
 ## Recover an earlier study
 
