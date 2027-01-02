@@ -1,11 +1,14 @@
 //! "Lands tapped for mana produce mana of the chosen color instead of any other color"
 //! ([`ManaChange::ChosenColorInstead`]).
 
-use vellum_card::effect::build::{change_mana, choose_value, sequence, you};
+use vellum_card::effect::build::{
+    change_mana, choose_value, deal_damage_to, sequence, that_player, you,
+};
 use vellum_card::effect::{ChoiceEffect, Effect};
+use vellum_card::prelude::nonbasic_land;
 use vellum_card::{
-    Added, ChosenKind, Colors, CostPart, Duration, ManaChange, ManaCost, Supertypes, Tapped, Term,
-    card, mana as cost,
+    Added, ChosenKind, Colors, CostPart, Duration, ManaChange, ManaCost, Subject, Supertypes,
+    Tapped, Term, Trigger, card, mana as cost,
 };
 
 use crate::cast::{Game, cast, index_of};
@@ -145,6 +148,50 @@ static BANNER: CardDef = card(
     }],
 );
 
+static PALE: ManaChange = ManaChange::ReplaceType {
+    tapped: nonbasic_land(),
+    to: ManaColor::Colorless,
+};
+/// "If a player taps a nonbasic land for mana, it produces colorless mana instead of any other
+/// type." (As Pale Moon.)
+static PALENESS: CardDef = card(
+    "Test Paleness",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::mana_change(&PALE)],
+        ..Face::EMPTY
+    }],
+);
+static CONTAM: ManaChange = ManaChange::ReplaceIfAtLeast {
+    tapped: LAND,
+    min_amount: 1,
+    replacement: ManaSet::one(ManaColor::Black),
+};
+/// "If a land is tapped for mana, it produces {B} instead of any other type and amount." (As
+/// Contamination.)
+static CONTAMINATION: CardDef = card(
+    "Test Contamination",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::mana_change(&CONTAM)],
+        ..Face::EMPTY
+    }],
+);
+/// "Whenever a player taps a land for mana, this enchantment deals 1 damage to that player." (As
+/// Manabarbs.)
+static BARBS: CardDef = card(
+    "Test Barbs",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::triggered(&Trigger::tapped_for_mana(
+            Subject::A(LAND),
+            Players::EachPlayer,
+        ))
+        .effect(&deal_damage_to(that_player(), 1))],
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &GEMS,
     &DARKNESS,
@@ -160,6 +207,9 @@ static CARDS: CardTable = CardTable::new(&[
     &CRATER,
     &DOUBLING,
     &BANNER,
+    &PALENESS,
+    &CONTAMINATION,
+    &BARBS,
 ]);
 const DECK: &Decklist = &[
     (4, "Test Gems"),
@@ -176,6 +226,9 @@ const DECK: &Decklist = &[
     (4, "Test Crater"),
     (4, "Test Doubling"),
     (4, "Test Banner"),
+    (4, "Test Paleness"),
+    (4, "Test Contamination"),
+    (4, "Test Barbs"),
 ];
 
 /// A game in which both players tap their own lands for mana whenever they like.
@@ -415,4 +468,29 @@ fn the_chosen_color_replaces_the_mana_that_instructions_add() {
     choose(&mut g, me, ManaColor::Green);
     tap(&mut g, crater, ManaColor::Red);
     assert_eq!(pool(&g, me), [0, 0, 0, 0, 1, 0]);
+}
+
+#[test]
+fn a_nonbasic_land_whose_instructions_add_its_mana_makes_colorless_under_pale_moon() {
+    assert_eq!(crater_under(&[&PALENESS]), [0, 0, 0, 0, 0, 1]);
+}
+
+#[test]
+fn a_land_whose_instructions_add_its_mana_makes_black_under_contamination() {
+    assert_eq!(crater_under(&[&CONTAMINATION]), [0, 0, 1, 0, 0, 0]);
+}
+
+#[test]
+fn tapping_a_land_whose_instructions_add_its_mana_triggers_manabarbs() {
+    let mut g = by_hand();
+    let me = g.me;
+    g.give(me, BANNER.name, Zone::Battlefield);
+    g.give(me, BARBS.name, Zone::Battlefield);
+    let crater = g.give(me, CRATER.name, Zone::Battlefield);
+    g.main(me);
+    tap(&mut g, crater, ManaColor::Red);
+    assert_eq!(pool(&g, me), [0, 0, 0, 1, 0, 0]);
+    assert_eq!(g.s.stack().len(), 1);
+    g.pass_both();
+    assert_eq!(g.s.player(me).life(), 19);
 }
