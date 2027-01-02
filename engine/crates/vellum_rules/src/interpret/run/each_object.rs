@@ -24,6 +24,12 @@ use crate::layout::{Layout, Queue as _, Table};
 use crate::state::{Target, TargetPlace, TargetPlaces, placed};
 use crate::zones::tokens;
 
+struct EachAcc<'a, L: Layout>(
+    &'a mut Outcome<L>,
+    &'a mut Outcome<L>,
+    &'a mut crate::layout::PerPlayer<L, Bitboard<L::Slot>>,
+);
+
 impl<L: Layout> Run<'_, '_, L> {
     /// Carries out `effect` once for each of `objects`, each of them [`Objects::Each`] in it:
     /// "For each of those cards, pay 4 life or put the card on top of your library." The
@@ -186,9 +192,9 @@ impl<L: Layout> Run<'_, '_, L> {
             {
                 ordered = rest;
             }
-            let acc = (&mut before, &mut together, &mut controlled);
-            let what = (each, object, effect, one_per_target, keeps_found);
-            self.repeat_for_each(what, acc)?;
+            let acc = EachAcc(&mut before, &mut together, &mut controlled);
+            let step = (each, object, effect, one_per_target, keeps_found);
+            self.repeat_for_each(step, acc)?;
         }
         self.registers.each = outer;
         self.registers.outcome = together;
@@ -386,11 +392,7 @@ impl<L: Layout> Run<'_, '_, L> {
             bool,
             bool,
         ),
-        (before, together, controlled): (
-            &mut Outcome<L>,
-            &mut Outcome<L>,
-            &mut crate::layout::PerPlayer<L, Bitboard<L::Slot>>,
-        ),
+        EachAcc(before, together, controlled): EachAcc<'_, L>,
     ) -> Flow {
         let repeats = self.departed_repeats(each, object, one_per_target);
         for _ in 0..repeats {
