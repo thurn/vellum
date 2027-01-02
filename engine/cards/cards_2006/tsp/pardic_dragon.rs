@@ -35,7 +35,7 @@ pub static CARD: CardDef = Printed::PardicDragon
             .only_if(&SUSPENDED)
             .effect(&may(
                 that_player(),
-                &add_counters(this(), CounterKind::Time, 1),
+                &player_adds_counters(that_player(), this(), CounterKind::Time, 1),
             )),
     ])
     .card();

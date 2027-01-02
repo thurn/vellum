@@ -12,7 +12,7 @@ use crate::prelude::*;
 static CHEER: Effect = sequence(&[
     may(
         Players::ThatPlayer,
-        &add_counters(this(), CounterKind::PlusOne, 1),
+        &player_adds_counters(Players::ThatPlayer, this(), CounterKind::PlusOne, 1),
     ),
     if_then(
         Condition::Did,

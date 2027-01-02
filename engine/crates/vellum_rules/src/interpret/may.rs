@@ -350,6 +350,7 @@ pub(super) fn instruction<L: Layout>(
         }
         // Nor about counters that none of the permanents or players named can have.
         Effect::AddCounters { objects, kind, .. }
+        | Effect::Counters(CounterEffect::AddCountersBy { objects, kind, .. })
             if let onto = run.permanents(objects).slots()
                 && all_barred(run, onto, kind) =>
         {

@@ -97,9 +97,10 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::MayCastUpTo { player, .. }
         | Effect::UntapUpTo { player, .. }
         | Effect::AddPlayerCounters { player, .. }
-        | Effect::Counters(CounterEffect::RemoveAllCountersFrom(crate::Recipients::Players(
-            player,
-        )))
+        | Effect::Counters(
+            CounterEffect::AddCountersBy { player, .. }
+            | CounterEffect::RemoveAllCountersFrom(crate::Recipients::Players(player)),
+        )
         | Effect::MayPayAnyLife { player }
         | Effect::MayPayUpTo { player, .. }
         | Effect::MayPayAnyTimes { player, .. }
@@ -235,7 +236,6 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
             | CounterEffect::AddCounterKinds { .. }
             | CounterEffect::PutOneOfEachTriggeredCounterKind(_)
             | CounterEffect::PutTriggeredCounters(_)
-            | CounterEffect::AddCountersBy { .. }
             | CounterEffect::AddCountersUpTo { .. }
             | CounterEffect::EntersWithAdditional { .. },
         )

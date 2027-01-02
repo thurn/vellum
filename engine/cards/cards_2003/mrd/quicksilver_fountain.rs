@@ -25,7 +25,7 @@ pub static CARD: CardDef = Printed::QuicksilverFountain
                 .chosen_by_that_player(),
             )
             .effect(&sequence(&[
-                add_counters(target(), CounterKind::Flood, 1),
+                player_adds_counters(that_player(), target(), CounterKind::Flood, 1),
                 modify(
                     target(),
                     &[Modification::SetLandTypes(BasicLandTypes::ISLAND)],

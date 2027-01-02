@@ -142,7 +142,14 @@ pub(crate) fn remove_instruction<L: Layout>(
     if !outcome.objects.is_empty() && !matches!(objects, Objects::And(..)) {
         return Ok(outcome);
     }
-    Ok(outcome.with(off_the_battlefield(run, objects, kind, count, false)?)?)
+    Ok(outcome.with(off_the_battlefield(
+        run,
+        objects,
+        kind,
+        count,
+        false,
+        run.you(),
+    )?)?)
 }
 
 /// [`CounterEffect::RemoveAllCounters`](vellum_card::CounterEffect::RemoveAllCounters): "Remove all

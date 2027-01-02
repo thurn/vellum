@@ -3994,12 +3994,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Cheering Crowd",
-    "scenario": "generated 10: wait for a step twice on the battlefield",
-    "gap": "The scenario ends at turn 3's question whether to put a counter on Cheering Crowd, which it leaves unanswered. XMage asks it before the run ends and finds no choice queued."
-  },
-  {
-    "oracle": "xmage",
     "card": "Amazing Acrobatics",
     "scenario": "generated 40: respond to Leonin Scimitar spell from hand",
     "gap": "XMage test commands name a target for a spell on the stack, and the exporter writes none for the counter mode of a modal spell, so XMage reports a missing TARGET def."

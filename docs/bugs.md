@@ -45,6 +45,22 @@ was not found and fixed in the same session. Newest first.
   `a_modal_trigger_put_back_on_the_stack_is_one_dilemma` in
   `engine/crates/vellum_rules_tests/tests/all/dilemmas.rs`.
 
+- **Cards whose text has another player put counters credited the ability's
+  controller, and `counters::add_by` did not put counters on cards in exile or
+  on the stack** (CR 122.6). Quicksilver Fountain, Hunted Nightmare, Cheering
+  Crowd, Pardic Dragon and Fraying Line used `Effect::AddCounters`, so
+  `Putter::resolving` recorded the ability's controller instead of the player
+  named by the text; `counters::add_by` only called `put_held`, which skips
+  off-the-battlefield objects such as a suspended Pardic Dragon in exile, and
+  `off_the_battlefield` did not attach `Putter` to `Event::CountersAdded`. Those
+  five cards now use `player_adds_counters` (`CounterEffect::AddCountersBy`),
+  `add_by` falls back to `off_the_battlefield` and records `got_counters` for
+  `put_with::put`, and `off_the_battlefield` takes the putting player. Guard:
+  two scenarios on Hunted Nightmare with Vorinclex, Monstrous Raider (checking
+  both halving and doubling) and the existing suspended-counter scenario on
+  Pardic Dragon. No type makes a card whose text names another player use
+  `AddCountersBy`.
+
 - **A permanent's own shield counter or protection prevented damage without
   asking alongside its own prevention-and-draw or removal ability** (CR 616.1).
   When a permanent such as Swans of Bryn Argoll had a shield counter or

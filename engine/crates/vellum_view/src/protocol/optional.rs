@@ -63,7 +63,13 @@ pub(super) fn words<L: Layout>(
             objects: Objects::This,
             kind,
             count: Amount::Fixed(count),
-        } => Some(render_counters(kind, count)),
+        }
+        | Effect::Counters(CounterEffect::AddCountersBy {
+            objects: Objects::This,
+            kind,
+            count,
+            ..
+        }) => Some(render_counters(kind, count)),
         _ => None,
     }
 }
@@ -98,10 +104,16 @@ pub(super) fn does(ability: &Ability) -> Option<Does> {
             count: Amount::Fixed(_),
             ..
         }
-        | Effect::Counters(CounterEffect::AddCounterKinds {
-            objects: Objects::This,
-            ..
-        }) => Some(Does::PutCountersOnIt),
+        | Effect::Counters(
+            CounterEffect::AddCounterKinds {
+                objects: Objects::This,
+                ..
+            }
+            | CounterEffect::AddCountersBy {
+                objects: Objects::This,
+                ..
+            },
+        ) => Some(Does::PutCountersOnIt),
         ref effect if copies_one_spell(effect) && triggers_on_a_spell(ability) => {
             Some(Does::CopyThatSpell)
         }

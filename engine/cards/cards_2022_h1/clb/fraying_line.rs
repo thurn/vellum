@@ -37,7 +37,7 @@ pub static CARD: CardDef = Printed::FrayingLine
                             permanents_controlled_by(&Players::ThatPlayer, creature()),
                             Prompt::new(Purpose::Choose).most(1),
                         ),
-                        add_counters(those(), CounterKind::Rope, 1),
+                        player_adds_counters(that_player(), those(), CounterKind::Rope, 1),
                     ]),
                     &sequence(&[
                         exile(FRAYED),

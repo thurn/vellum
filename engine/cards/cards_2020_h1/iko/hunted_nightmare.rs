@@ -24,7 +24,12 @@ pub static CARD: CardDef = Printed::HuntedNightmare
                 ),
                 Prompt::new(Purpose::Choose).most(1),
             ),
-            add_counters(those(), CounterKind::Deathtouch, 1),
+            player_adds_counters(
+                Players::Target(SpecIx::new(0)),
+                those(),
+                CounterKind::Deathtouch,
+                1,
+            ),
         ]))])
     .card();
 
@@ -32,5 +37,37 @@ pub static CARD: CardDef = Printed::HuntedNightmare
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const NIGHTMARE: &str = Card::HuntedNightmare;
+    const VORINCLEX: &str = Card::VorinclexMonstrousRaider;
+    const BEAR: &str = Card::GrizzlyBears;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Your Vorinclex halves the deathtouch counter the opponent puts")
+            .interaction(&[VORINCLEX])
+            .battlefield(P0, &[VORINCLEX, Card::Swamp, Card::Swamp, Card::Swamp])
+            .hand(P0, &[NIGHTMARE])
+            .battlefield(P1, &[BEAR])
+            .library(P0, &[Card::Swamp; 3])
+            .library(P1, &[Card::Forest; 3])
+            .actions(&[
+                ME.casts(NIGHTMARE),
+                Resolve,
+                Resolve,
+                THEM.counters(BEAR, CounterKind::Deathtouch, 0),
+            ]),
+        Scenario::new("Opponent's Vorinclex doubles the deathtouch counter they put")
+            .interaction(&[VORINCLEX])
+            .battlefield(P0, &[Card::Swamp, Card::Swamp, Card::Swamp])
+            .hand(P0, &[NIGHTMARE])
+            .battlefield(P1, &[VORINCLEX, BEAR])
+            .library(P0, &[Card::Swamp; 3])
+            .library(P1, &[Card::Forest; 3])
+            .actions(&[
+                ME.casts(NIGHTMARE),
+                Resolve,
+                Resolve,
+                THEM.chooses(DecisionKind::ChooseObject, BEAR),
+                THEM.counters(BEAR, CounterKind::Deathtouch, 2),
+            ]),
+    ];
 }
