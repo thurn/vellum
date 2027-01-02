@@ -286,7 +286,11 @@ impl Ctx {
             spell
         };
         let (when, cast, suffix) = if trigger.this_turn {
-            ("when", cast.replacen(" cast", " next cast", 1), " this turn")
+            (
+                "when",
+                cast.replacen(" cast", " next cast", 1),
+                " this turn",
+            )
         } else {
             ("whenever", cast.to_owned(), "")
         };
