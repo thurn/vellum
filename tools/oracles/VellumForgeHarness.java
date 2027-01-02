@@ -6066,13 +6066,17 @@ public final class VellumForgeHarness {
 
         /** Whether the cost of `paying` has more shards of `color` than the pool has mana of it. */
         boolean needs(SpellAbility paying, String color, String modeMana) {
+            if (paying.getPayCosts() == null) {
+                return false;
+            }
+            boolean colorless = "C".equals(color);
             byte code = forge.card.MagicColor.fromName(color);
-            if (code == 0 || paying.getPayCosts() == null) {
+            if (code == 0 && !colorless) {
                 return false;
             }
             int shards = 0;
             for (forge.card.mana.ManaCostShard shard : paying.getPayCosts().getTotalMana()) {
-                if (shard.isMonoColor() && shard.isColor(code)) {
+                if (colorless ? shard.isColorless() : shard.isMonoColor() && shard.isColor(code)) {
                     shards++;
                 }
             }

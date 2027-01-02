@@ -29477,5 +29477,30 @@
       "before putting it onto the battlefield. It enters the battlefield with ",
       "that face up. See rule 305, 'Lands.'\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Petrified Hamlet",
+    "scenario": [
+      "a doubled enter trigger grants both named lands the colorless ability"
+    ],
+    "reason": [
+      "XMage's ChooseACardNameEffect stores one name under the source's id, ",
+      "so the second resolution of a doubled enter trigger overwrites the ",
+      "first: the first named land loses the granted {T}: Add {C} and cannot ",
+      "pay Endbringer's {C}{C} cost."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/ChooseACardNameEffect",
+      ".java#apply"
+    ],
+    "cr": [
+      "CR 607.2d (https://yawgatog.com/resources/magic-rules/#R6072d): \"If ",
+      "an object has an ability printed on it that causes a player to 'choose ",
+      "a [value]' and an ability printed on it that refers to 'the chosen ",
+      "[value],' 'the last chosen [value],' or similar, those abilities are ",
+      "linked. The second ability refers only to a choice made as a result of ",
+      "the first ability.\""
+    ]
   }
 ]

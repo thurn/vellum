@@ -16188,24 +16188,6 @@
     "gap": "The exporter queues a Blue color choice when the restricted blue mana is spent, but XMage's fixed-color ability asks for none, so the choice is left unused."
   },
   {
-    "oracle": "forge",
-    "card": "Petrified Hamlet",
-    "scenario": "the named land gains a colorless mana ability",
-    "gap": "The Forge harness reports \"Forge did not play\" for Spatial Contortion, whose {C} has to come from the colorless ability the named Islands gain. XMage plays the scenario. Forge's card script grants the same ability, so the fault is likely in how the harness pays, which nobody has traced."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Petrified Hamlet",
-    "scenario": "a doubled enter trigger grants both named lands the colorless ability",
-    "gap": "XMage's ChooseACardNameEffect stores one name under the source's id, so the first named land loses the granted {T}: Add {C} (CR 607.2d; the stopping scenario records this as a divergence). `card diverge` refuses this scenario because the Forge harness cannot pay it, so record it as a divergence once Forge can."
-  },
-  {
-    "oracle": "forge",
-    "card": "Petrified Hamlet",
-    "scenario": "a doubled enter trigger grants both named lands the colorless ability",
-    "gap": "The Forge harness reports \"Forge did not play\" for Endbringer's {C}{C} ability, which only the colorless ability the two named lands gain can pay. This is the same untraced payment fault as for this card's other grant scenario. Forge plays the scenario that stops both named lands."
-  },
-  {
     "oracle": "xmage",
     "card": "Pox Plague",
     "scenario": "Pox Plague rounds each of three players' halves down",
