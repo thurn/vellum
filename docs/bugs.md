@@ -145,6 +145,23 @@ was not found and fixed in the same session. Newest first.
   stops a batch resolution rule from leaving a stack intact when a state-based
   action tracks triggers per source.
 
+- **Quandrix Command shuffled cards from the wrong graveyard** (CR 700.2c). Cast
+  to counter an opponent's spell and shuffle cards "from their graveyard", it
+  offered the opponent's graveyard whoever its fourth mode targeted. A target
+  spec names the earlier one it depends on by its place in the mode, and the
+  rules code read that as a place among all of the spell's targets, here the
+  countered spell. `restricted::among_all` now converts the place for each such
+  relation. Guard: a scenario on Quandrix Command, the only modal card with one
+  so far. No type separates the two ways of counting.
+
+- **Tempt with Glory ignored an opponent who accepted with no creatures** (CR
+  118.12). The caster got one counter on each creature instead of two. The offer
+  counted an opponent only if their action changed something, a rule meant for a
+  card that can't enter the battlefield. An accepted instruction to put counters
+  on each of no objects now counts. Guard: two scenarios on Tempt with Glory. No
+  type separates an action that is impossible from one that has nothing to act
+  on. The mistake came in with `0fb6a2fea94`.
+
 - **Swift Reconfiguration left an Equipment creature an Equipment** (CR 205.1a).
   Enchanted, Rabbit Battery was an Equipment Vehicle, and Arlinn's 0 would have
   kept any creature type she had gained. Both card files added a subtype where
@@ -17073,7 +17090,6 @@ was not found and fixed in the same session. Newest first.
   for battlefield sources, so `State::share_triggers` and `part_one_token` give
   each token its own resolution. Guard: paired games (`just card pairs`) and the
   removal of those cards from `data/token-stack-differences.txt`.
-
 - **A modal triggered ability that remembers chosen modes recorded them on the
   shared stack** (CR 700.2b, CR 603.3c). With three alike tokens of Demonic
   Pact, Gala Greeters, Monument to Endurance, Parapet Thrasher, Kimoyo Beads or
@@ -17087,7 +17103,6 @@ was not found and fixed in the same session. Newest first.
   `modal.choose.unchosen` trigger on the stack. Guard: paired games
   (`just card pairs`) and the removal of those cards from
   `data/token-stack-differences.txt`.
-
 - **A total-power "other" cost counted a stacked token toward its own saddle
   cost** (CR 702.171a). With three 1/1 Brightfield Glider tokens (Saddle 3) or
   two 2/2 Seraphic Steed tokens (Saddle 4) in one stack, the engine offered to
@@ -17100,7 +17115,6 @@ was not found and fixed in the same session. Newest first.
   `stacked_mounts_do_not_count_themselves_toward_saddle_with_crew_rules` in
   `saddle.rs`, paired games (`just card pairs`), and removing both cards from
   `data/token-stack-differences.txt`.
-
 - **Tokens whose self-only static ability granted an anthem stacked into one
   slot** (CR 711.2a, CR 722.2a). Levelers and Spacecraft such as Coralhelm
   Commander, Kabira Vindicator, Lumen-Class Frigate, and Class-4 Tactical Cube
@@ -17123,7 +17137,6 @@ was not found and fixed in the same session. Newest first.
   permanent. It now reads `State::counters_of`. Guard:
   `each_creature_counts_its_own_counters_in_a_stack` in `counter_each.rs`, and
   Clamavus's paired games.
-
 - **Token stacks that left the battlefield together were counted as one object**
   (CR 111.1, CR 608.2h). Hellfire, Reign of Terror, Mogg Infestation, Join the
   Collective and Seeds of Innocence counted fewer deaths or destructions when
@@ -17142,7 +17155,6 @@ was not found and fixed in the same session. Newest first.
   `for_each_object_repeats_for_each_token_of_a_destroyed_stack` in
   `stack_departures.rs`, plus paired games (`just card pairs`) and the removal
   of the eight agreeing cards from `data/token-stack-differences.txt`.
-
 - **A batched triggered ability skipped its intervening "if" check on later
   copies** (CR 603.4). With three Spirit Mirror, Demonic Rising or Ophiomancer
   tokens in one stack, all three resolved as one batch and created three tokens

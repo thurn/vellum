@@ -82,7 +82,8 @@ pub(super) fn instruction<L: Layout>(
 /// search is not offered a search (see CR 101.2: "the “can’t” effect takes precedence"), and
 /// every search that is accepted counts, whatever it finds. Any other acceptance counts only
 /// if the action did something: a player whose card can't enter the battlefield did not
-/// return it.
+/// return it. A player who has no objects to put counters on still accepted, because "each
+/// creature they control" asks for none of them ([`counters_on_none`]).
 ///
 /// Tokens that an offered action ends in creating are created for everyone who accepted in one
 /// event, as are the ones the controller then creates for each of them (see CR 608.2f).
@@ -113,10 +114,11 @@ fn offer_each<L: Layout>(
     for player in run.state().players_in_turn_order_from(first, accepted) {
         run.registers.that_player = Some(player);
         run.registers.outcome = before;
+        let none = counters_on_none(run, own);
         for step in own {
             run.carry_out(step)?;
         }
-        if searches || (!own.is_empty() && run.registers.outcome.did) {
+        if searches || none || (!own.is_empty() && run.registers.outcome.did) {
             done.insert(player);
         }
     }
@@ -149,6 +151,18 @@ fn offer_each<L: Layout>(
     outcome.number = L::Count::from(u8::try_from(done.count()).expect("few players"));
     outcome.did = !done.is_empty();
     Ok(outcome)
+}
+
+/// Whether `steps` is only "put counters on each [object]" and there is no such object. A player
+/// who agrees to that has done it (see CR 118.12): the clause "checks whether the player chose to
+/// pay an optional cost or started to pay a mandatory cost, regardless of what events actually
+/// occurred."
+fn counters_on_none<L: Layout>(run: &mut Run<'_, '_, L>, steps: &[Effect]) -> bool {
+    let [Effect::AddCounters { objects, .. }] = *steps else {
+        return false;
+    };
+    matches!(objects, Objects::All { .. } | Objects::InZoneOf { .. })
+        && run.scene().objects(objects).is_empty()
 }
 
 /// The instructions of `effect`, split before a last one that has `by` create a fixed number of

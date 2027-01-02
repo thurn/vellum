@@ -18454,5 +18454,257 @@
     "scenario": "generated 14: cast from hand with Dryad Arbor and a Forest",
     "gap": "XMage asks its player for a target in the search of Fblthp's enters trigger that the exporter does not supply.",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA"
+  },
+  {
+    "oracle": "forge",
+    "card": "Accursed Witch",
+    "scenario": "Grapeshot costs less to target the player enchanted by Infectious Curse",
+    "gap": "Accursed Witch's reduction depends on the target. The harness tests whether Grapeshot can be cast before a target is chosen, so Forge prices it without the reduction and the harness says that the cast is not available. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Accursed Witch",
+    "scenario": "Grapeshot is not reduced by an Accursed Witch with protection from red",
+    "gap": "The harness says that Grapeshot cannot be cast on turn 1, when Accursed Witch has no protection yet: it tests the cast before a target is chosen, so Forge prices it without the reduction, which depends on the target. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Accursed Witch",
+    "scenario": "Grapeshot that targets Accursed Witch costs less",
+    "gap": "Accursed Witch's reduction depends on the target. The harness tests whether Grapeshot can be cast before a target is chosen, so Forge prices it without the reduction and the harness says that the cast is not available. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Aquamorph Entity",
+    "scenario": "Aquamorph Entity cast with Illusionary Mask chooses its form as it attacks",
+    "gap": "Forge lists Aquamorph Entity's form choices in reverse order (1/5 at index 0, 5/1 at index 1) compared to Oracle text order, so the Forge exporter's positional index selects the opposite form."
+  },
+  {
+    "oracle": "forge",
+    "card": "Aquamorph Entity",
+    "scenario": "Aquamorph Entity cast with Illusionary Mask chooses its form as it blocks",
+    "gap": "Forge lists Aquamorph Entity's form choices in reverse order (1/5 at index 0, 5/1 at index 1) compared to Oracle text order, so the Forge exporter's positional index selects the opposite form."
+  },
+  {
+    "oracle": "forge",
+    "card": "Blessing of Frost",
+    "scenario": "generated 10: cast from hand with contrasting creatures of your own",
+    "gap": "Forge never asks how to distribute the counters, so the exporter has no prompt that takes Vellum's distribute-counters answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Crashing Wave",
+    "scenario": "counters go to creatures tapped before the spell and to its target",
+    "gap": "Forge never asks how to distribute the counters, so the exporter has no prompt that takes Vellum's distribute-counters answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Dirgur Island Dragon",
+    "scenario": "an Omen cast from the graveyard with Kess is shuffled into its owner's library",
+    "gap": "Forge makes the Omen's shuffle a replacement effect and asks which applies first, that one or Kess's exile. CR 721.3d has the spell's controller shuffle it as it resolves, so Vellum asks nothing, the script has no answer, and Forge's AI picks the exile."
+  },
+  {
+    "oracle": "forge",
+    "card": "Nissa's Encouragement",
+    "scenario": "One card of each name is found in the library and the graveyard",
+    "gap": "Brambleweft Behemoth is only in the graveyard, where it must be found, so Vellum takes it without asking. Forge searches once for each name and the harness answers from Vellum's picks, so the search for the Behemoth finds nothing."
+  },
+  {
+    "oracle": "forge",
+    "card": "Odric, Lunarch Marshal",
+    "scenario": "generated 79: wait for a step twice on the battlefield",
+    "gap": "Odric triggers in each combat. The script passes priority until turn 4's combat with fewer passes than Forge asks for, so the harness reaches the second trigger's resolve at the end of turn 3, with an empty stack. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Phyrexian Censor",
+    "scenario": "generated 16: cast past spell cap with nonmatching on the battlefield",
+    "gap": "Vellum records only the pick of Phyrexian Censor and adds Phyrexian Dreadnought itself, the one creature that brings the total power to 12. The harness gives Forge the Censor alone, so Forge sacrifices just the Dreadnought. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Smuggler's Surprise",
+    "scenario": "generated 127: act on a group with one member from hand and on to the next upkeep",
+    "gap": "Forge does not ask for the up-to-two choice of the first two modes where nothing is picked, so the script's second answer of none is never read and the game runs on until it ends."
+  },
+  {
+    "oracle": "forge",
+    "card": "Spinning Darkness",
+    "scenario": "Spinning Darkness offers mana and its three black cards",
+    "gap": "The harness does not pay the cost \"exile the top three black cards of your graveyard\" (FromTopGrave), so Forge never casts the spell with it. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "The Valeyard",
+    "scenario": "Brago's Representative's extra vote comes before The Valeyard's optional one",
+    "gap": "Forge asks how many additional votes the player wants before the first vote, and Vellum offers the optional vote after the others, so the script's answers fall out of step."
+  },
+  {
+    "oracle": "forge",
+    "card": "Xenosquirrels",
+    "scenario": "Xenosquirrels raises a main phase's roll of 5 to 6, which visits Information Booth",
+    "gap": "The scenario starts in the draw step and its first answers belong to the roll as the main phase begins. The harness looks for that question at the first priority, in the draw step, and reports that Forge never asked it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Blessing of Frost",
+    "scenario": "A creature that reaches power 4 from the counters draws a card",
+    "gap": "Only one creature can take the counters, so Vellum gives it all of them without asking. XMage still asks for the division, and the script has no answer for it (\"Missing TARGET def\"). Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Crashing Wave",
+    "scenario": "the only tapped creature gets every counter",
+    "gap": "Only one creature can take the counters, so Vellum gives it all of them without asking. XMage still asks for the division, and the script has no answer for it (\"Missing TARGET def\"). Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Invoke Justice",
+    "scenario": "The returned creature may take all four counters",
+    "gap": "Only one creature can take the counters, so Vellum gives it all of them without asking. XMage still asks for the division, and the script has no answer for it (\"Missing TARGET def\"). Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Invoke Justice",
+    "scenario": "generated 1: cast from hand with a creature card in your graveyard",
+    "gap": "Only one creature can take the counters, so Vellum gives it all of them without asking. XMage still asks for the division, and the script has no answer for it (\"Missing TARGET def\"). Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stumpsquall Hydra",
+    "scenario": "generated 10: cast from hand",
+    "gap": "Only one creature can take the counters, so Vellum gives it all of them without asking. XMage still asks for the division, and the script has no answer for it (\"Missing TARGET def\"). Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stumpsquall Hydra",
+    "scenario": "with the Hydra gone, a commander may still get all its counters",
+    "gap": "Only one creature can take the counters, so Vellum gives it all of them without asking. XMage still asks for the division, and the script has no answer for it (\"Missing TARGET def\"). Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Glasspool Mimic",
+    "scenario": "Glasspool Mimic put onto the battlefield by Aether Vial enters as a copy",
+    "gap": "XMage takes the card that Aether Vial puts onto the battlefield as a choice, and the exporter writes it as a target, so the test ends with that target unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Goldberry, River-Daughter",
+    "scenario": "Goldberry's only counter moves without a question",
+    "gap": "Only one counter can move, so Vellum moves it without asking. XMage still asks for it, and the script has no answer (\"Missing CHOICE def\"). Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Melek, Izzet Paragon",
+    "scenario": "Melek lets its controller cast the adventure sorcery of a creature card on top of their library",
+    "gap": "The harness's test of whether a cast from the library is available looks for Curious Pair itself, a creature card, and not for its Adventure, so it says no. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Metallic Mimic",
+    "scenario": "Hardened Scales adds to the counter Metallic Mimic gives an entering Construct",
+    "gap": "Two replacement effects add counters to the entering creature. XMage asks which applies first, which Vellum does not, and the script has no answer for it (\"Missing CHOICE def\"). Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Metallic Mimic",
+    "scenario": "Hardened Scales adds to the counters of a creature Vigor Mortis returns beside Metallic Mimic",
+    "gap": "Two replacement effects add counters to the entering creature. XMage asks which applies first, which Vellum does not, and the script has no answer for it (\"Missing CHOICE def\"). Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Midnight Crusader Shuttle",
+    "scenario": "a creature with defender is taken, attacks its former controller and returns",
+    "gap": "XMage takes the creature to gain control of as a choice, and the exporter writes it as a target, so the test player reports \"Missing CHOICE def\". Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mishra, Artificer Prodigy",
+    "scenario": "generated 6: cast two matching spells on the battlefield",
+    "gap": "XMage asks about the graveyard, the hand and the library in turn, each with its own yes or no, and the exporter writes the answers for one question about all three, so choices are left unused at the end. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Planar Overlay",
+    "scenario": "generated 1: cast with every land tapped from hand",
+    "gap": "XMage asks each player for a land of each basic land type, also where one land alone qualifies, which Vellum answers without asking. The exporter has no answer for those picks of this choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Scythe Specter",
+    "scenario": "Scythe Specter passes over an opponent with an empty hand",
+    "gap": "XMage asks a player for a discard that Vellum does not ask about, and the script has no answer for it (\"Missing TARGET def\" for the third player). Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shambling Swarm",
+    "scenario": "generated 19: attack on the battlefield with filter partners",
+    "gap": "XMage's test player stops with most of the script unplayed and fails with \"must have 0 actions\". Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Starlight Spectacular",
+    "scenario": "two Spectaculars each have their own order",
+    "gap": "Two triggers of the same ability each ask for an order of creatures, and XMage's test player reports a wrong choice command for the picks that the exporter writes. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Day of the Doctor",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage's own code fails with a null card in its test run as the saga resolves, before it reaches the end of the script. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Eleventh Hour",
+    "scenario": "Prisoner Zero copying a crewed Vehicle is no longer a Vehicle",
+    "gap": "XMage's test player stops with most of the script unplayed and fails with \"must have 0 actions\", so it never reaches the check of Prisoner Zero's subtypes."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The First Tyrannic War",
+    "scenario": "A Clone copying a creature with X gets a counter for each land",
+    "gap": "XMage asks for the zero or one creature card directly, and the exporter writes Vellum's pick as a yes and then a target, so XMage's test player reports a wrong choice command."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The First Tyrannic War",
+    "scenario": "A Clone copying a creature without X gets no counters",
+    "gap": "XMage asks for the zero or one creature card directly, and the exporter writes Vellum's pick as a yes and then a target, so XMage's test player reports a wrong choice command."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The First Tyrannic War",
+    "scenario": "A creature without X in its cost gets no counters",
+    "gap": "XMage asks for the zero or one creature card directly, and the exporter writes Vellum's pick as a yes and then a target, so XMage's test player reports a wrong choice command."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The First Tyrannic War",
+    "scenario": "generated 10: cast from hand with contrasting creatures of your own",
+    "gap": "XMage asks for the zero or one creature card directly, and the exporter writes Vellum's pick as a yes and then a target, so XMage's test player reports a wrong choice command."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Valeyard",
+    "scenario": "Brago's Representative's extra vote comes before The Valeyard's optional one",
+    "gap": "XMage asks about the optional additional vote in a question that the script has no answer for (\"Missing CHOICE def\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ureni, the Song Unending",
+    "scenario": "generated 81: cast from hand with exclusive partners",
+    "gap": "Jace is the only target and takes all the damage, so Vellum does not ask for a division and the exporter writes a target with no amount, which XMage's divided target refuses. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Urza's Sylex",
+    "scenario": "generated 20: activate ability 0 on the battlefield with regeneration shields",
+    "gap": "The harness does not script each player choosing six lands to keep as one forced multi-object choice, so the recorded answers fall out of step with the oracle's."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Quandrix Command",
+    "scenario": "generated 136: respond to Leonin Scimitar spell from hand",
+    "gap": "Vellum does not ask for the single legal target of either chosen mode (Leonin Scimitar on the stack and Counterspell in p0's graveyard), and XMage reports \"Missing TARGET def\" for PlayerB. Forge plays the scenario."
   }
 ]

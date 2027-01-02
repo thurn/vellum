@@ -49,6 +49,13 @@ pub(crate) fn still_legal_for_spec<L: Layout>(
     if !s.is_current(r) {
         return false;
     }
+    let among_all;
+    let spec = if restricted::restricts(spec) {
+        among_all = restricted::among_all(s, t, entry, spec, target.spec());
+        &among_all
+    } else {
+        spec
+    };
     entry_candidates(s, t, entry, spec, itself)
         .objects
         .contains(r.slot)

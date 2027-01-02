@@ -52,5 +52,45 @@ pub static CARD: CardDef = Printed::QuandrixCommand
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const COMMAND: &str = Card::QuandrixCommand;
+    const BEARS: &str = Card::GrizzlyBears;
+    const UNSHUFFLED: &[&str] = &[
+        Card::Swamp,
+        Card::Island,
+        Card::Forest,
+        Card::Plains,
+        Card::HillGiant,
+        Card::Counterspell,
+        Card::LightningBolt,
+        Card::WetlandSambar,
+    ];
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The fourth mode's "their graveyard" is that of the player it targets, not of the owner
+        // of the creature that the first mode targets.
+        Scenario::new("the fourth mode takes cards from the graveyard of its own target player")
+            .battlefield(P0, &[Card::Island, Card::Forest, Card::Forest])
+            .hand(P0, &[COMMAND])
+            .graveyard(P0, &[Card::Plains])
+            .library(P0, &[Card::Island])
+            .battlefield(P1, &[BEARS])
+            .graveyard(P1, &[Card::Mountain])
+            .library(P1, UNSHUFFLED)
+            .actions(&[
+                ME.casts(COMMAND),
+                ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
+                ME.answers(DecisionKind::Mode, Pick::Number { n: 3 }),
+                ME.targets_player(ME),
+                ME.answers(DecisionKind::TargetCount, Pick::Number { n: 1 }),
+                ME.targets(Card::Plains),
+                Resolve,
+                THEM.has(Zone::Hand, BEARS, 1),
+                ME.has(Zone::Graveyard, Card::Plains, 0),
+                ME.has(Zone::Library, Card::Plains, 1),
+                THEM.has(Zone::Graveyard, Card::Mountain, 1),
+                // Only the target player shuffles, so the other draws the card that was on top.
+                advance_to(2, TurnStep::PrecombatMain),
+                THEM.has(Zone::Hand, Card::Swamp, 1),
+            ]),
+    ];
 }

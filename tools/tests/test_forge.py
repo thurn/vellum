@@ -4155,6 +4155,7 @@ def test_the_object_vellum_paid_is_put_on_the_activation(
         ("pay-any-life", False),
         ("read-ahead", False),
         ("add-counter-kind", False),
+        ("name-position", False),
         ("choose-keyword", False),
     ],
 )

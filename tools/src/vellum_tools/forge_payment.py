@@ -178,13 +178,14 @@ def resolve_after_choice(before: JsonObject, after: JsonObject) -> JsonObject | 
         "reroll-stored-dice",
         "sticker-object",
         "choose-sticker",
+        "name-position",
     ):
         # Forge asks learn's one card, whether to forage, which token to create or card to
         # copy, an entering permanent's anchor word, form or starting chapter, the door to
         # unlock or lock, which instruction to follow, a letter, which counter or keyword to grant,
         # the sector an ability acts on, which roll to ignore, change, exchange or
         # make again, the life to pay, each player's bid or vote, or the object and
-        # sticker to place, while the spell or ability resolves.
+        # sticker to place and where its words go, while the spell or ability resolves.
         return None
     if before.get("purpose") in (
         "choose-pile",

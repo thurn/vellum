@@ -779,6 +779,22 @@ pub(super) fn target<L: Layout>(
     mode.targets.get(spec.index())
 }
 
+/// How many target specs of the modal spell or ability `entry` come before those of the chosen
+/// mode that the spec at `ix` is in. 0 where `entry` has no modes.
+#[cold]
+#[inline(never)]
+pub(super) fn specs_before_mode<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    ix: SpecIx,
+) -> usize {
+    let modal = entry.ability_in(t).and_then(vellum_card::Ability::modes);
+    modal
+        .and_then(|modal| modal.target(s.entry_modes(entry), ix))
+        .map_or(0, |(_, in_mode)| ix.index() - in_mode.index())
+}
+
 /// The legal targets across all chosen modes (see CR 608.2b).
 #[cold]
 #[inline(never)]

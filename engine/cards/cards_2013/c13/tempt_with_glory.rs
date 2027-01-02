@@ -32,3 +32,42 @@ pub static CARD: CardDef = Printed::TemptWithGlory
     ]))])
     .flavor_words(&[FlavorWord::new(0, "Tempting offer")])
     .card();
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const TEMPT: &str = Card::TemptWithGlory;
+    const BEARS: &str = Prop::GreenCreature;
+    const BOARD: &[&str] = &[
+        Card::Plains,
+        Card::Plains,
+        Card::Plains,
+        Card::Plains,
+        Card::Plains,
+        Card::Plains,
+        BEARS,
+    ];
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The 2013-10-17 ruling counts the opponents who accepted the offer, whatever they
+        // control.
+        Scenario::new("an opponent with no creatures who accepts earns another counter")
+            .battlefield(P0, BOARD)
+            .hand(P0, &[TEMPT])
+            .actions(&[
+                ME.casts(TEMPT),
+                Resolve,
+                THEM.yes(),
+                ME.counters(BEARS, CounterKind::PlusOne, 2),
+            ]),
+        Scenario::new("an opponent with no creatures who declines earns no counter")
+            .battlefield(P0, BOARD)
+            .hand(P0, &[TEMPT])
+            .actions(&[
+                ME.casts(TEMPT),
+                Resolve,
+                THEM.no(),
+                ME.counters(BEARS, CounterKind::PlusOne, 1),
+            ]),
+    ];
+}
