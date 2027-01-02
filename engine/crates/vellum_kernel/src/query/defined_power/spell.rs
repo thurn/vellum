@@ -36,7 +36,7 @@ impl<L: Layout> State<L> {
         if !(t.can(Capability::DefinesPt)
             || t.can(Capability::ReachesElsewhere) && self.reaches_elsewhere())
         {
-            return (values.power(t).into(), values.toughness(t).into());
+            return (values.power(t).to_i64(), values.toughness(t).to_i64());
         }
         let read = |amount: &Amount, you, words: &Words| {
             self.defined_of_spell(t, slot, amount, you, words)

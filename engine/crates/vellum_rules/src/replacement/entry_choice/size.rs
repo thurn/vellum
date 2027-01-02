@@ -85,7 +85,10 @@ fn sized<L: Layout>(
 ) -> Result<Move<L>, Full> {
     let values = entering_values(s, t, m.slot, m.entry, selected_copy(sink, m.slot));
     // Nothing to set: it is that size already.
-    let now = (i64::from(values.power(t)), i64::from(values.toughness(t)));
+    let now = (
+        vellum_kernel::Number::to_i64(values.power(t)),
+        vellum_kernel::Number::to_i64(values.toughness(t)),
+    );
     if now == (power, toughness) {
         return Ok(m);
     }

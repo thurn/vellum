@@ -37,11 +37,11 @@ pub(crate) fn create_with_size<L: Layout>(
     let controller = run.resolution().entry.controller();
     let arrival = (arrival, arrival::counters(run, arrival)?);
     let what = defined(run, token)?
-        .with_addition(Addition::defined(DefinedStat::Power, power.to_i64()))?
+        .with_addition(Addition::defined(DefinedStat::Power, power.to_i64())?)?
         .with_addition(Addition::defined(
             DefinedStat::Toughness,
             toughness.to_i64(),
-        ))?;
+        )?)?;
     let (game, resolution) = run.resolving();
     let tokens: Bitboard<L::Slot> = arrival::arrive(
         game,

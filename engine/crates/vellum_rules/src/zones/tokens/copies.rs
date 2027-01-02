@@ -76,8 +76,8 @@ fn apply_exception<L: Layout>(
     };
     if let Some((power, toughness)) = defined {
         return what
-            .with_addition(Addition::defined(DefinedStat::Power, power))?
-            .with_addition(Addition::defined(DefinedStat::Toughness, toughness));
+            .with_addition(Addition::defined(DefinedStat::Power, power)?)?
+            .with_addition(Addition::defined(DefinedStat::Toughness, toughness)?);
     }
     Ok(what)
 }

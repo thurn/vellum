@@ -164,13 +164,16 @@ impl<L: Layout> State<L> {
     /// permanent before the other layers apply. The exceptions of a copy effect are read only
     /// behind its [`Flag::Copy`].
     #[inline]
-    pub fn copiable_pt(&self, t: &GameTable, slot: L::Slot) -> (i8, i8) {
+    pub fn copiable_pt(&self, t: &GameTable, slot: L::Slot) -> (L::Pt, L::Pt) {
         let o = self.object(slot);
         if o.flags.has(Flag::Copy) {
             return self.excepted_pt(t, slot);
         }
         let face = Copiable::of_object(o).face(t);
-        (face.power.unwrap_or(0), face.toughness.unwrap_or(0))
+        (
+            L::Pt::from(face.power.unwrap_or(0)),
+            L::Pt::from(face.toughness.unwrap_or(0)),
+        )
     }
 
     /// What layer 1 gives the permanent in `slot`, which has a copy effect on it
@@ -215,8 +218,8 @@ impl<L: Layout> State<L> {
             }
         }
         if let Some((power, toughness)) = pt {
-            printed.power = L::Pt::from(power);
-            printed.toughness = L::Pt::from(toughness);
+            printed.power = power;
+            printed.toughness = toughness;
             for (ability, index) in values.face(t).abilities.iter().zip(0u8..) {
                 if defines_pt(ability) {
                     printed.lost = printed
@@ -298,7 +301,7 @@ impl<L: Layout> State<L> {
     /// [`State::copiable_pt`] of an object with a copy effect on it.
     #[cold]
     #[inline(never)]
-    fn excepted_pt(&self, t: &GameTable, slot: L::Slot) -> (i8, i8) {
+    fn excepted_pt(&self, t: &GameTable, slot: L::Slot) -> (L::Pt, L::Pt) {
         let values = self.copiable(slot);
         (values.power(t), values.toughness(t))
     }

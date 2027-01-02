@@ -27,10 +27,10 @@ impl<L: Layout> Copiable<L> {
         toughness: i64,
     ) -> Result<Copiable<L>, Full> {
         let defined = [
-            Addition::defined(DefinedStat::Power, power),
-            Addition::defined(DefinedStat::Toughness, toughness),
+            Addition::defined(DefinedStat::Power, power)?,
+            Addition::defined(DefinedStat::Toughness, toughness)?,
         ];
-        let last = self.last_pt_exception(t).map(|(place, _)| place);
+        let last = self.last_pt_exception(t).map(|(place, _, _)| place);
         let is = |place: usize, stat| {
             (self.additions.as_ref().get(place).copied().flatten())
                 .and_then(Addition::defined_value)

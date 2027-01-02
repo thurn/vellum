@@ -365,6 +365,14 @@ const CARP: &str = names::ANCIENT_CARP;
 /// "Lhurgoyf's power is equal to the number of creature cards in all graveyards and its
 /// toughness is equal to that number plus 1."
 const GOYF: &str = names::LHURGOYF;
+/// "Lord of Extinction's power and toughness are each equal to the number of cards in all
+/// graveyards."
+const EXTINCTION: &str = names::LORD_OF_EXTINCTION;
+const EXTINCTION_GRAVEYARD: [&str; 149] = {
+    let mut cards = [names::PLAINS; 149];
+    cards[0] = EXTINCTION;
+    cards
+};
 /// "Create a token that's a copy of target creature you control."
 const COUNTERPART: &str = names::CACKLING_COUNTERPART;
 const ZOMBIE: &str = "Zombie Token";
@@ -424,6 +432,29 @@ const SIZED_BY_A_CARD: &[Scenario] = &[
             Resolve,
             ME.token_pt(GOYF, 1, 1),
             ME.token_pt(ZOMBIE, 2, 3),
+        ]),
+    // 149 cards start in the graveyard plus the sacrificed Soul Separator make 150; the game is
+    // dealt in Large and the Zombie keeps Lord of Extinction's full 150/150 instead of 127/127.
+    Scenario::new("Soul Separator's Zombie keeps power and toughness above 127")
+        .at(1, P0, TurnStep::PrecombatMain)
+        .interaction(&[EXTINCTION])
+        .battlefield(
+            P0,
+            &[
+                SEPARATOR,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+            ],
+        )
+        .graveyard(P0, &EXTINCTION_GRAVEYARD)
+        .actions(&[
+            ME.activates(SEPARATOR, 0),
+            Resolve,
+            ME.token_pt(EXTINCTION, 1, 1),
+            ME.token_pt(ZOMBIE, 150, 150),
         ]),
     Scenario::new("Doubling Season doubles both of Soul Separator's tokens")
         .at(1, P0, TurnStep::PrecombatMain)

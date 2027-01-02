@@ -28,7 +28,7 @@ use crate::event::{Listens, Replaces};
 use crate::fit::{Misfit, room};
 use crate::fixed::Full;
 use crate::ids::{CardId, CardIx};
-use crate::layout::{Layout, Small};
+use crate::layout::{Layout, Number as _, Small};
 use crate::object::Object;
 use crate::rule_changes::Rules;
 use crate::static_ability::Inputs;
@@ -416,13 +416,17 @@ impl<L: Layout> Copiable<L> {
     }
 
     /// Whether a state of layout `M` holds these values: whether `M` has room for their
-    /// additions.
+    /// additions and every defined power or toughness fits `M`'s card index.
     pub(crate) fn fits<M: Layout>(&self) -> Result<(), Misfit> {
         room(
             "a copy's exceptions",
             self.additions.len(),
             M::Additions::default().as_ref().len(),
-        )
+        )?;
+        for addition in self.additions.iter() {
+            addition.fits::<M::Card>()?;
+        }
+        Ok(())
     }
 
     /// The shape of the definition supplying these values, including through a copy effect.
@@ -538,7 +542,7 @@ impl<L: Layout> Copiable<L> {
         self,
         t: &GameTable,
     ) -> impl Iterator<Item = (L::Card, FaceIx, bool)> {
-        let last_pt = self.last_pt_exception(t).map(|(place, _)| place);
+        let last_pt = self.last_pt_exception(t).map(|(place, _, _)| place);
         let additions = self.additions;
         (0..additions.len())
             .filter_map(move |place| additions.as_ref()[place].map(|addition| (place, addition)))
@@ -681,19 +685,19 @@ impl<L: Layout> Copiable<L> {
     ///
     /// [CR 208.1]: https://yawgatog.com/resources/magic-rules/#R2081
     #[inline]
-    pub fn power(self, t: &GameTable) -> i8 {
+    pub fn power(self, t: &GameTable) -> L::Pt {
         match self.excepted_pt(t) {
             Some((power, _)) => power,
-            None => self.face(t).power.unwrap_or(0),
+            None => L::Pt::from(self.face(t).power.unwrap_or(0)),
         }
     }
 
     /// Toughness, 0 where the face has none (see CR 208.1): "the second is its toughness".
     #[inline]
-    pub fn toughness(self, t: &GameTable) -> i8 {
+    pub fn toughness(self, t: &GameTable) -> L::Pt {
         match self.excepted_pt(t) {
             Some((_, toughness)) => toughness,
-            None => self.face(t).toughness.unwrap_or(0),
+            None => L::Pt::from(self.face(t).toughness.unwrap_or(0)),
         }
     }
 
@@ -701,7 +705,7 @@ impl<L: Layout> Copiable<L> {
     /// 707.9b): "The final set of values for that characteristic becomes part of the copiable
     /// values of the copy." For values with no exception, one test.
     #[inline]
-    pub fn excepted_pt(self, t: &GameTable) -> Option<(i8, i8)> {
+    pub fn excepted_pt(self, t: &GameTable) -> Option<(L::Pt, L::Pt)> {
         if self.additions.is_empty() {
             None
         } else {
@@ -712,8 +716,9 @@ impl<L: Layout> Copiable<L> {
     /// [`Copiable::excepted_pt`] of values with exceptions.
     #[cold]
     #[inline(never)]
-    fn pt_of_additions(self, t: &GameTable) -> Option<(i8, i8)> {
-        self.last_pt_exception(t).map(|(_, pt)| pt)
+    fn pt_of_additions(self, t: &GameTable) -> Option<(L::Pt, L::Pt)> {
+        self.last_pt_exception(t)
+            .map(|(_, power, toughness)| (power, toughness))
     }
 
     /// A copy that sets power and toughness omits the printed abilities that define either
@@ -735,28 +740,31 @@ impl<L: Layout> Copiable<L> {
     }
 
     /// The last power and toughness exception and its position among the additions.
-    fn last_pt_exception(self, t: &GameTable) -> Option<(usize, (i8, i8))> {
+    fn last_pt_exception(self, t: &GameTable) -> Option<(usize, L::Pt, L::Pt)> {
         self.additions
             .iter()
             .enumerate()
             .fold(None, |pt, (place, addition)| {
                 if let Some((stat, value)) = addition.defined_value() {
-                    let (power, toughness) = pt.map_or((0, 0), |(_, pt)| pt);
+                    let value = L::Pt::saturating_from_i64(value);
+                    let (power, toughness) =
+                        pt.map_or((L::Pt::ZERO, L::Pt::ZERO), |(_, p, t)| (p, t));
                     return Some(match stat {
-                        DefinedStat::Power => (place, (value, toughness)),
-                        DefinedStat::Toughness => (place, (power, value)),
+                        DefinedStat::Power => (place, value, toughness),
+                        DefinedStat::Toughness => (place, power, value),
                     });
                 }
                 (addition.changes(t).iter()).fold(pt, |pt, change| match *change {
                     CopyChange::PowerToughness(power, toughness) => {
-                        Some((place, (power, toughness)))
+                        Some((place, L::Pt::from(power), L::Pt::from(toughness)))
                     }
                     // The face that entered as the copy, whose printed values these are.
                     CopyChange::SourcePowerToughness => {
                         let face = t.def(addition.card()).face(addition.face());
                         Some((
                             place,
-                            (face.power.unwrap_or(0), face.toughness.unwrap_or(0)),
+                            L::Pt::from(face.power.unwrap_or(0)),
+                            L::Pt::from(face.toughness.unwrap_or(0)),
                         ))
                     }
                     CopyChange::HalfLastPowerToughnessUp

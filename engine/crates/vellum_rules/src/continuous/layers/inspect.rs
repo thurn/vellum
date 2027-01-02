@@ -277,8 +277,8 @@ impl<L: Layout> LayerReport<L> {
                 self.push(AppliedLayer::Effect(layer), source, after, Vec::new());
             } else {
                 let (p, tough) = s.copiable_pt(t, slot);
-                after.power = p.into();
-                after.toughness = tough.into();
+                after.power = p;
+                after.toughness = tough;
                 after.keywords = s.keywords(t, slot);
                 self.base(s, t, slot, after);
                 self.text(s, slot, after);

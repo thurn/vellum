@@ -87,8 +87,13 @@ impl<C: CardId> Addition<C> {
     /// that no card of the game names: the game numbers its subtypes below it.
     const NO_TYPE: usize = 254;
     /// What a defined number is stored above, so that the least of them is the card index 0:
-    /// a [`Small`](crate::Small) game's card indices end at 254.
-    const BIAS: i16 = 127;
+    /// a [`Small`](crate::Small) game's card indices end at 254 (`-127..=127`), and a
+    /// [`Large`](crate::Large) game's at 65,534 (`-32,767..=32,767`).
+    #[allow(
+        clippy::cast_possible_wrap,
+        reason = "CardId::COUNT is at most u16::MAX"
+    )]
+    const BIAS: i64 = (C::COUNT / 2) as i64;
 
     /// The exception at `except` of the face `face` of the card at `card`.
     ///
@@ -174,33 +179,39 @@ impl<C: CardId> Addition<C> {
     /// The base `stat` of a token, `value`, as the effect creating it defines it (see
     /// [CR 111.3]): "The characteristic values defined this way are functionally equivalent to the
     /// characteristic values that are printed on a card; for example, they define the token's
-    /// copiable values." A number past -127 or 127, the range of a copy exception's, is held at it.
+    /// copiable values."
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if `value` is outside what the layout's card index holds (`-127..=127` in
+    /// [`Small`](crate::Small), `-32,767..=32,767` in [`Large`](crate::Large)).
     ///
     /// [CR 111.3]: https://yawgatog.com/resources/magic-rules/#R1113
-    #[must_use]
-    pub fn defined(stat: DefinedStat, value: i64) -> Addition<C> {
-        let bias = i64::from(Addition::<C>::BIAS);
-        let stored = value.clamp(-bias, bias) + bias;
-        Addition {
-            card: C::from_index(usize::try_from(stored).unwrap_or(0)),
+    pub fn defined(stat: DefinedStat, value: i64) -> Result<Addition<C>, Full> {
+        let bias = Addition::<C>::BIAS;
+        if !(-bias..=bias).contains(&value) {
+            return Err(Full::here());
+        }
+        let stored = usize::try_from(value + bias).map_err(|_| Full::here())?;
+        Ok(Addition {
+            card: C::from_index(stored),
             entry: match stat {
                 DefinedStat::Power => Addition::<C>::POWER,
                 DefinedStat::Toughness => Addition::<C>::TOUGHNESS,
             },
-        }
+        })
     }
 
     /// The number it defines, if it is one ([`Addition::defined`]).
     #[inline]
-    pub fn defined_value(self) -> Option<(DefinedStat, i8)> {
+    pub fn defined_value(self) -> Option<(DefinedStat, i64)> {
         let stat = match self.entry {
             entry if entry == Addition::<C>::POWER => DefinedStat::Power,
             entry if entry == Addition::<C>::TOUGHNESS => DefinedStat::Toughness,
             _ => return None,
         };
-        let stored = i16::try_from(self.card.index()).unwrap_or(0);
-        let value = i8::try_from(stored - Addition::<C>::BIAS).unwrap_or(0);
-        Some((stat, value))
+        let stored = i64::try_from(self.card.index()).unwrap_or(0);
+        Some((stat, stored - Addition::<C>::BIAS))
     }
 
     /// The color and the creature type, by the game's number for it, that a token's creator chose
@@ -348,9 +359,32 @@ impl<C: CardId> Addition<C> {
         }
     }
 
+    /// Whether a layout whose card index is `D` can hold this addition.
+    pub(crate) fn fits<D: CardId>(self) -> Result<(), crate::fit::Misfit> {
+        if let Some((stat, value)) = self.defined_value() {
+            let max = Addition::<D>::BIAS;
+            let min = -max;
+            if !(min..=max).contains(&value) {
+                return Err(crate::fit::Misfit::ValueOutOfRange {
+                    quantity: match stat {
+                        DefinedStat::Power => "defined power",
+                        DefinedStat::Toughness => "defined toughness",
+                    },
+                    value,
+                    min,
+                    max,
+                });
+            }
+        }
+        Ok(())
+    }
+
     /// The addition with its card numbered by another layout.
     #[inline]
     pub(crate) fn relayout<D: CardId>(self) -> Addition<D> {
+        if let Some((stat, value)) = self.defined_value() {
+            return Addition::defined(stat, value).expect("a defined stat past the layout's range");
+        }
         Addition {
             card: crate::relayout::card(self.card),
             entry: self.entry,

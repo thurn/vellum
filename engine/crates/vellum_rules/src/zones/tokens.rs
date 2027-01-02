@@ -553,6 +553,15 @@ pub(crate) fn create_with_stats<L: Layout>(
         let s = run.state();
         (s.power(table, card), s.toughness(table, card))
     };
+    // Off-battlefield power and toughness queries saturate at `L::Pt`'s bounds in `Small`
+    // (`i8`), so hitting either extreme stalls into `Large` to read the unsaturating value.
+    if power == L::Pt::MAX
+        || power == L::Pt::MIN
+        || toughness == L::Pt::MAX
+        || toughness == L::Pt::MIN
+    {
+        return Err(Full::here().into());
+    }
     let count = run.scene().amount(Amount::Fixed(1))?;
     let controller = run.resolution().entry.controller();
     let what = defined(run, token)?;
@@ -561,11 +570,11 @@ pub(crate) fn create_with_stats<L: Layout>(
         .with_addition(Addition::defined(
             DefinedStat::Power,
             vellum_kernel::Number::to_i64(power),
-        ))?
+        )?)?
         .with_addition(Addition::defined(
             DefinedStat::Toughness,
             vellum_kernel::Number::to_i64(toughness),
-        ))?;
+        )?)?;
     let tokens = create(game, controller, what, count, TokenEntry::default())?;
     Ok(created(run, tokens)?)
 }

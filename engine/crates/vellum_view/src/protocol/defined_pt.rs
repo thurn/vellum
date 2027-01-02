@@ -96,7 +96,10 @@ pub(super) fn copy<L: Layout>(
             .map(<[i8; 2]>::from);
     }
     let (power, toughness) = obs.copiable(slot)?.excepted_pt(t)?;
-    Some([power, toughness])
+    Some([
+        vellum_engine::SignedNumber::to_i8_saturating(power),
+        vellum_engine::SignedNumber::to_i8_saturating(toughness),
+    ])
 }
 
 /// The type line of a face-down permanent that the effect listed a subtype for: "Artifact Creature

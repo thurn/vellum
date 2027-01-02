@@ -6,6 +6,23 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A token or copy with defined power or toughness above 127 was clamped to
+  127** (CR 111.3, CR 707.2). `Addition::defined` biased its value by a fixed
+  127 into `card: C` and clamped to `-127..=127`, `Copiable::excepted_pt` and
+  `State::copiable_pt` returned `(i8, i8)`, and `create_with_stats` did not
+  stall `Small` into `Large` when an off-battlefield power or toughness query
+  saturated at `i8::MAX` or `i8::MIN`, so `Soul Separator` targeting
+  `Lord of Extinction` with 150 cards in graveyards made a 127/127 Zombie
+  instead of a 150/150 one. `Addition::defined` now biases by `C::COUNT / 2`
+  (`-127..=127` in `Small`, `-32,767..=32,767` in `Large`), returns
+  `Result<Addition<C>, Full>` when out of range, re-encodes on
+  `Addition::relayout`, and checks range in `Copiable::fits`;
+  `Copiable::excepted_pt`, `Copiable::power`, `Copiable::toughness`, and
+  `State::copiable_pt` now return `L::Pt`; and `create_with_stats` returns
+  `Full` at `L::Pt`'s extremes so `Small` replays in `Large`. Guard: "Soul
+  Separator's Zombie keeps power and toughness above 127" in
+  `engine/crates/vellum_cards/src/library/excepted_copies.rs`.
+
 - **Mana abilities removing counters from stacked tokens only counted one
   token's counters** (CR 111.1, CR 118.3). In `mana::rich::terms`, `counters`
   used `counter_repeats` without multiplying by `s.multiplicity(slot)`, so a
@@ -17246,6 +17263,7 @@ was not found and fixed in the same session. Newest first.
   `State::count_by` when `s.note_visited` records a new visit for the stack.
   Guard: paired games (`just card pairs`) and removing Storybook Ride from
   `data/token-stack-differences.txt`.
+
 - **`DistributeMovedCounters` stopped asking about remaining tokens in a stack
   when the player gave 0 counters to earlier ones** (CR 608.2d). With Forgotten
   Ancient holding one +1/+1 counter and three Grizzly Bears tokens sharing one

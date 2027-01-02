@@ -32,8 +32,8 @@ pub struct Exception {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Defined {
-    Power(i8),
-    Toughness(i8),
+    Power(i64),
+    Toughness(i64),
     /// The color by its place among the five, and the type by its name, or none for one that no
     /// card of the game names.
     #[serde(rename_all = "camelCase")]
@@ -83,10 +83,10 @@ impl Defined {
     /// The addition it is in the game of table `t`.
     fn addition<C: vellum_engine::CardId>(&self, t: &GameTable) -> Result<Addition<C>, String> {
         Ok(match self {
-            &Defined::Power(value) => Addition::defined(DefinedStat::Power, i64::from(value)),
-            &Defined::Toughness(value) => {
-                Addition::defined(DefinedStat::Toughness, i64::from(value))
-            }
+            &Defined::Power(value) => Addition::defined(DefinedStat::Power, value)
+                .map_err(|_| format!("defined power {value} is past the layout"))?,
+            &Defined::Toughness(value) => Addition::defined(DefinedStat::Toughness, value)
+                .map_err(|_| format!("defined toughness {value} is past the layout"))?,
             Defined::Chosen {
                 color,
                 creature_type,

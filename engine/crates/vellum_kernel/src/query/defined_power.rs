@@ -46,8 +46,7 @@ impl<L: Layout> State<L> {
         {
             self.trace_pt(t, slot, &mut |_, _, _| {})
         } else {
-            let (power, toughness) = self.copiable_pt(t, slot);
-            (L::Pt::from(power), L::Pt::from(toughness))
+            self.copiable_pt(t, slot)
         }
     }
 
@@ -80,8 +79,7 @@ impl<L: Layout> State<L> {
         let zone = self.object(slot).zone;
         let values = self.copiable(slot);
         if self.lost_abilities_in_graveyard(t, slot) {
-            let (p, tough) = self.copiable_pt(t, slot);
-            let (mut power, mut toughness) = (L::Pt::from(p), L::Pt::from(tough));
+            let (mut power, mut toughness) = self.copiable_pt(t, slot);
             if let Some(size) = self.sticker_size_elsewhere(t, slot, values) {
                 (power, toughness) = size;
                 record(vellum_card::Layer::PtSetting, power, toughness);
@@ -137,8 +135,8 @@ impl<L: Layout> State<L> {
         defined: &dyn Fn(&Amount, Option<Seat>, &Words) -> usize,
         record: &mut dyn FnMut(vellum_card::Layer, L::Pt, L::Pt),
     ) -> (L::Pt, L::Pt) {
-        let mut power = L::Pt::from(values.power(t));
-        let mut toughness = L::Pt::from(values.toughness(t));
+        let mut power = values.power(t);
+        let mut toughness = values.toughness(t);
         let omits_definitions = values.omits_pt_definitions(t);
         let self_static = values.facts(t).has_off_battlefield_static();
         let reaches = t.can(Capability::ReachesElsewhere) && self.reaches_elsewhere();
