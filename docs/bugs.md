@@ -17630,7 +17630,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules/src/casting/targets.rs` called
   `restricted::narrow_graveyards` only with a non-modal ability's own specs. It
   now looks up the active mode's specs via `distinct::group` or the spliced
-  card's specs via `splice::target_group`, and passes the spec index relative
-  to that group. Guard: `modal_x_cards_come_from_a_graveyard_that_holds_x` and
+  card's specs via `splice::target_group`, and passes the spec index relative to
+  that group. Guard: `modal_x_cards_come_from_a_graveyard_that_holds_x` and
   `spliced_x_cards_come_from_a_graveyard_that_holds_x` in
   `engine/crates/vellum_rules_tests/tests/all/graveyard_targets.rs`.
