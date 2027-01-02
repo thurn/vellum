@@ -40,7 +40,7 @@ use crate::table::GameTable;
 /// such a name has. Of creature types, only those it lists are offered, as "choose Elf or Goblin"
 /// says ([`is_listed_type`]), and so of basic land types ([`is_listed_land_type`]). `words` are
 /// the text changes on the object that enters ([`State::words_of`] of `slot`), so a text change
-/// on a spell changes what it offers as it enters (see [CR 400.7a], [CR 612.1]).
+/// on a spell changes what it offers as it enters (see [CR 400.7a], see [CR 612.1]).
 ///
 /// [CR 400.7a]: https://yawgatog.com/resources/magic-rules/#R4007a
 /// [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
