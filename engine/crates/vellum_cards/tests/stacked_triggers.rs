@@ -37,7 +37,7 @@ fn pass_until(t: &GameTable, s: &mut State<Large>, mut stop: impl FnMut(&State<L
                 };
                 apply(s, t, &mut Scratch::new(), &mut Replay, choice);
             }
-            _ => return,
+            Step::Over(_) => return,
         }
     }
     panic!(
