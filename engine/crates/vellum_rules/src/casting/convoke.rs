@@ -568,14 +568,24 @@ fn mana_pays<L: Layout>(
     beside_outlets: bool,
     rest: Rest<'_, L>,
 ) -> Result<bool, Full> {
-    let cost = left_to_pay.by_mana(s, t, c.player, || paying);
-    if beside_outlets {
-        super::outlets::rest_payable(s, t, c, cost)
-    } else if let Some(other) = rest.other {
-        other.payable(s, t, cost, spent | rest.held, paying)
-    } else {
-        mana::payable(s, t, c.player, cost, spent, paying)
+    let pays = |cost| {
+        if beside_outlets {
+            super::outlets::rest_payable(s, t, c, cost)
+        } else if let Some(other) = rest.other {
+            other.payable(s, t, cost, spent | rest.held, paying)
+        } else {
+            mana::payable(s, t, c.player, cost, spent, paying)
+        }
+    };
+    if left_to_pay.is_multi_way() {
+        for way in left_to_pay.ways_by_mana(s, t, c.player, paying) {
+            if pays(way)? {
+                return Ok(true);
+            }
+        }
+        return Ok(false);
     }
+    pays(left_to_pay.by_mana(s, t, c.player, || paying))
 }
 
 /// The colored and hybrid symbols this creature can pay for (see CR 107.4e). A monocolored

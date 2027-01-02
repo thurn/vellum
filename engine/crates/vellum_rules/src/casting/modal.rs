@@ -400,7 +400,7 @@ fn payable_on_stack<L: Layout>(
             &crate::continuous::rule_change::Less::generic(less),
         )?;
         let symbols = fit_cost::<L>(cost)?;
-        Ok::<_, Full>((symbols, as_mana_pays(s, t, object, c, symbols)?))
+        Ok::<_, Full>((symbols, as_mana_pays(s, t, entry, c, symbols)?))
     };
     let by_part = escalate::escalates(t, entry);
     let mut pays = |picks| {

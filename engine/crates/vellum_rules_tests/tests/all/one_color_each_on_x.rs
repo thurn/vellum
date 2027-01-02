@@ -196,12 +196,14 @@ fn a_reduction_comes_off_the_other_generic_mana() {
 }
 
 #[test]
-fn creatures_tapped_for_convoke_pay_for_x_in_their_colors() {
-    // Only the creatures have a color.
+fn creatures_tapped_for_convoke_pay_for_x_as_generic_mana() {
+    // {X} is generic mana (CR 107.4b), so convoke lets any creature tap for it without spending
+    // mana (CR 702.51a), including the colorless Engineer.
     for (creatures, most) in [
-        (&[&GOBLIN][..], 1),
-        (&[&SOLDIER], 1),
-        (&[&GOBLIN, &SOLDIER], 2),
+        (&[][..], 1),
+        (&[&GOBLIN][..], 2),
+        (&[&SOLDIER], 2),
+        (&[&GOBLIN, &SOLDIER], 3),
     ] {
         let mut permanents = vec![&ENGINEER, &WASTE, &WASTE];
         permanents.extend(creatures);

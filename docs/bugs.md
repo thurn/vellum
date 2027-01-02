@@ -17662,3 +17662,19 @@ was not found and fixed in the same session. Newest first.
   `a_color_added_as_cast_counts_the_clone_as_its_own_cast` and
   `a_color_removed_as_cast_keeps_the_spell_from_counting_as_its_own` in
   `engine/crates/vellum_rules_tests/tests/all/cast_another.rs`.
+- **Convoke could not tap a non-black creature for a restricted {X}, and eight
+  black creatures paying for it returned `Full` even in the `Large` layout** (CR
+  107.4b, CR 702.51a). `raised_by_symbol` in
+  `engine/crates/vellum_rules/src/casting/costs.rs` called
+  `restricted_x::reserve` before returning the cost by its symbols to
+  `convoke.rs` and `for_objects.rs`, turning {X} into colored symbols so
+  non-black creatures could not pay for {X} and each black creature tapping for
+  {X} incremented `Casting::paid_colors` (which holds at most seven symbols per
+  color). `restricted_x::reserve` now runs in `as_mana_pays` for only the part
+  of {X} not already paid by objects (`c.substituted`), and `ForObjects` keeps
+  {X} as generic mana for convoke, improvise, delve and waterbend while
+  reserving the restricted mana for the unpaid remainder of {X} when checking
+  mana payment. Guard: the non-black creature and eight-black-creature convoke
+  scenarios in `engine/cards/cards_2003/mrd/consume_spirit.rs` and
+  `creatures_tapped_for_convoke_pay_for_x_as_generic_mana` in
+  `engine/crates/vellum_rules_tests/tests/all/one_color_each_on_x.rs`.

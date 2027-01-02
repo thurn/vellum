@@ -8,7 +8,6 @@ use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::{activations, total_by_symbol};
-use crate::bitboard::Bitboard;
 use crate::card::{Ability, Castings, Cost, Face, ManaColor, ManaCost};
 use crate::casting::any_mana::Spends;
 use crate::fixed::Full;
@@ -16,11 +15,12 @@ use crate::layout::Layout;
 use crate::state::{Casting, ObjectRef, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 
-/// Makes the mana for the announced X of the spell `entry`, cast as `face`, symbols of the one kind of mana that
-/// may pay for it ([`vellum_card::CostPart::SpendOnlyOnX`]), or hybrid symbols of the two kinds
-/// ([`vellum_card::CostPart::SpendOnlyOnXColors`]). `cost` is what is still to pay. A
-/// reduction of generic mana comes off the other generic mana before X, as `XMage` and Forge both play
-/// it: no rule says which it is. So X needs that kind of mana for as much of it as generic mana is left.
+/// Makes the mana for the unpaid part of the announced X of the spell `entry`, cast as `face`,
+/// symbols of the one kind of mana that may pay for it ([`vellum_card::CostPart::SpendOnlyOnX`]),
+/// or hybrid symbols of the two kinds ([`vellum_card::CostPart::SpendOnlyOnXColors`]). `cost` is
+/// what is still to pay. A reduction of generic mana comes off the other generic mana before X, as
+/// `XMage` and Forge both play it: no rule says which it is. Objects tapped or exiled for generic
+/// mana (`c.substituted`) pay X first, since they do not spend mana (see CR 107.4b, see CR 702.51a).
 #[cold]
 #[inline(never)]
 pub(super) fn reserve<L: Layout>(
@@ -33,12 +33,42 @@ pub(super) fn reserve<L: Layout>(
 ) -> Result<PaymentCost<L>, Full> {
     if face.x_mana().is_some() || face.x_colors().is_some() {
         let printed = Cost::of(face.cost, face.additional_cost);
-        activations::restrict_x(&mut cost, &printed, entry.x.to_u64(), 0)?;
+        activations::restrict_x(
+            &mut cost,
+            &printed,
+            entry.x.to_u64(),
+            u64::from(c.substituted),
+        )?;
     }
     if face.spends_one_of_each_color_on_x(costs) {
         return one_of_each_color(s, t, entry, c, cost);
     }
     Ok(cost)
+}
+
+/// `cost`, by the symbols of `entry`, with the unpaid part of its restricted {X} reserved as
+/// colored or hybrid symbols ([`reserve`]).
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face of the stack entry being paid for"
+)]
+fn with_reserved_x<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    c: &Casting<L>,
+    cost: PaymentCost<L>,
+) -> Result<PaymentCost<L>, Full> {
+    let StackItem::Spell {
+        card, face, costs, ..
+    } = entry.item
+    else {
+        return Ok(cost);
+    };
+    let face = t.def(card).face(face);
+    reserve(s, t, entry, c, (face, costs), cost)
 }
 
 /// The most that X can be where no more than one mana of each color may be spent on it.
@@ -59,7 +89,11 @@ fn one_of_each_color<L: Layout>(
     c: &Casting<L>,
     cost: PaymentCost<L>,
 ) -> Result<PaymentCost<L>, Full> {
-    let needed = entry.x.to_u64().min(cost.generic.to_u64());
+    let needed = entry
+        .x
+        .to_u64()
+        .saturating_sub(u64::from(c.substituted))
+        .min(cost.generic.to_u64());
     let Some(object) = entry.object().filter(|_| needed > 0) else {
         return Ok(cost);
     };
@@ -94,21 +128,7 @@ fn one_of_each_color<L: Layout>(
     for &set in &sets {
         let way = with(set)?;
         let as_paid = super::with_any_mana(s, t, c, object, way)?;
-        // Creatures tapped for convoke pay for symbols of their colors too (see CR 702.51a).
-        // `way` is given as the cost by its symbols, which asking for that would come back here.
-        if crate::mana::payable(s, t, c.player, as_paid, exclude, paying)?
-            || t.can(Capability::PaysWithObjects)
-                && crate::casting::convoke::entry_pays(
-                    s,
-                    t,
-                    c,
-                    entry,
-                    as_paid,
-                    Some(way),
-                    Bitboard::EMPTY,
-                    exclude,
-                )?
-        {
+        if crate::mana::payable(s, t, c.player, as_paid, exclude, paying)? {
             return Ok(way);
         }
     }
@@ -173,20 +193,19 @@ fn sets_by_hand<L: Layout>(
     c: &Casting<L>,
     remaining: PaymentCost<L>,
 ) -> Result<Vec<PaymentCost<L>>, Full> {
-    let mut without_x = entry.clone();
-    without_x.x = L::Count::ZERO;
     let colored = |cost: &PaymentCost<L>| {
         (cost.symbols[..5].iter()).fold(0u64, |all, &n| all.saturating_add(n.to_u64()))
     };
+    let own = total_by_symbol(s, t, entry, c, 0)?;
     // Another colored symbol, which some effect added, may be what mana of its color paid for.
-    if colored(&total_by_symbol(s, t, &without_x, c, 0)?) > 0 {
+    if colored(&own) > 0 {
         return Ok(vec![]);
     }
     let Some(spell) = entry.spell() else {
         return Ok(vec![]);
     };
     let spent = s.colors_spent(spell.slot);
-    let on_x = colored(&total_by_symbol(s, t, entry, c, 0)?);
+    let on_x = colored(&with_reserved_x(s, t, entry, c, own)?);
     let left = colored(&remaining).saturating_add(remaining.generic.to_u64());
     let mut ways = Vec::new();
     for set in 0..1u8 << COLORS {
@@ -289,6 +308,14 @@ fn reserved<L: Layout>(
     // What convoke has paid is taken from both totals, and the smaller may not have so many symbols.
     let mut unpaid = *c;
     unpaid.paid_colors = 0;
+    if entry.spell().is_some() {
+        let own = total_by_symbol(s, t, entry, &unpaid, 0)?;
+        let all = with_reserved_x(s, t, entry, &unpaid, own)?;
+        return Ok(
+            u8::try_from(all.symbols_of(color).saturating_sub(own.symbols_of(color)))
+                .unwrap_or(u8::MAX),
+        );
+    }
     let mut without_x = entry.clone();
     without_x.x = L::Count::ZERO;
     let all = total_by_symbol(s, t, entry, &unpaid, 0)?.symbols_of(color);
@@ -372,7 +399,9 @@ pub(in crate::casting) fn counted_despite_permission<L: Layout>(
         | Spends::OwnAnyType { .. }
         | Spends::AnyType => None,
     };
-    let on_x = total_by_symbol(s, t, entry, c, 0)?.hybrid.count(pair);
+    let on_x = with_reserved_x(s, t, entry, c, total_by_symbol(s, t, entry, c, 0)?)?
+        .hybrid
+        .count(pair);
     let either = cost.hybrid.count(pair);
     let generic = cost.generic.to_u64();
     let mut ways = Vec::new();
@@ -418,7 +447,7 @@ pub(in crate::casting) fn note_counted<L: Layout>(
     let (Some((color, pair)), Some(spell)) = (counted(t, entry), entry.spell()) else {
         return Ok(());
     };
-    let cost = total_by_symbol(s, t, entry, c, 0)?;
+    let cost = with_reserved_x(s, t, entry, c, total_by_symbol(s, t, entry, c, 0)?)?;
     let own: u64 = cost.symbols[color.index()].into();
     let spent = u64::from(s.color_spent(spell.slot, color));
     let needed = own.saturating_sub(others_paying(s, t, spell, color));

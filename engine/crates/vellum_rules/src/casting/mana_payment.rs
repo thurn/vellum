@@ -533,7 +533,7 @@ fn plans_with_color_as<L: Layout>(
     let Some((from, to)) = color_as(s, t, entry).filter(|_| cost.phyrexian() == 0) else {
         return plans_as(s, t, sink, c, cost, greedy);
     };
-    let mut printed = ForObjects::of_entry(s, t, entry, c, *cost, None)?.cost;
+    let mut printed = ForObjects::of_entry(s, t, entry, c, *cost, None)?.with_restricted_x()?;
     if color_as::own_color_first(s, c.player, from) {
         let plans = plans_as(s, t, sink, c, &mut printed, greedy)?;
         if !plans.is_empty() {

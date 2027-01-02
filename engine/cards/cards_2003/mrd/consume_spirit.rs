@@ -36,6 +36,7 @@ pub mod scenarios {
     const SPHERE: &str = Card::SphereOfResistance;
     const CAETUS: &str = Card::InvasionOfSegovia;
     const CORPSE: &str = Card::WalkingCorpse;
+    const BEARS: &str = Card::GrizzlyBears;
     const KRRIK: &str = Card::KrrikSonOfYawgmoth;
 
     pub const SCENARIOS: &[Scenario] = &[
@@ -124,6 +125,57 @@ pub mod scenarios {
                 Resolve,
                 ME.life(22),
                 THEM.life(18),
+            ]),
+        // {X} is generic mana (CR 107.4b), so convoke lets a creature of any color tap for X,
+        // while mana spent on any unpaid part of X must still be black.
+        Scenario::new("convoke taps a non-black creature for X, and blue mana cannot pay the rest")
+            .interaction(&[CAETUS])
+            .hand(P0, &[SPIRIT])
+            .battlefield(P0, &[BEARS, Card::Swamp, Card::Island, Card::Island])
+            .permanents(P0, &[Permanent::new(CAETUS).transformed()])
+            .actions(&[
+                ME.casts(SPIRIT),
+                ME.deciding(DecisionKind::X, 3),
+                ME.x(2),
+                ME.targets_player(THEM),
+                ME.chooses(DecisionKind::ManaPayment, BEARS),
+                ME.tapped(BEARS, 1),
+                ME.tapped(Card::Swamp, 1),
+                ME.tapped(Card::Island, 1),
+                Resolve,
+                ME.life(22),
+                THEM.life(18),
+            ]),
+        Scenario::new("eight black creatures pay for Consume Spirit with convoke")
+            .interaction(&[CAETUS, CORPSE])
+            .hand(P0, &[SPIRIT])
+            .battlefield(
+                P0,
+                &[
+                    CORPSE,
+                    CORPSE,
+                    CORPSE,
+                    CORPSE,
+                    CORPSE,
+                    CORPSE,
+                    CORPSE,
+                    CORPSE,
+                    Card::Swamp,
+                    Card::Island,
+                ],
+            )
+            .permanents(P0, &[Permanent::new(CAETUS).transformed().tapped()])
+            .actions(&[
+                ME.casts(SPIRIT),
+                ME.deciding(DecisionKind::X, 9),
+                ME.x(8),
+                ME.targets_player(THEM),
+                ME.tapped(CORPSE, 8),
+                ME.tapped(Card::Swamp, 1),
+                ME.tapped(Card::Island, 1),
+                Resolve,
+                ME.life(28),
+                THEM.life(12),
             ]),
     ];
 }

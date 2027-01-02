@@ -377,7 +377,7 @@ fn covers_after<L: Layout>(
                 return Ok(false);
             };
             let mana = match entry.spell() {
-                Some(spell) => as_mana_pays(s, t, spell, &chosen, left)?,
+                Some(_) => as_mana_pays(s, t, entry, &chosen, left)?,
                 None => left,
             };
             payability.covers_by(s, t, &chosen, entry, mana, Some(left))

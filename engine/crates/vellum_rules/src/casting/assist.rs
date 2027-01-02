@@ -496,12 +496,11 @@ pub(super) fn paid<L: Layout>(
     let locked = total.filter(|&total| total != now.generic && !t.can(Capability::PaysWithObjects));
     c.substituted = u8::try_from(now.generic.to_u64().min(n.into())).expect("at most a u8");
     if let Some(total) = locked {
-        let spell = top(s).object().expect("a spell");
         let rest = PaymentCost::<L> {
             generic: total - paid,
             ..now
         };
-        let cost = as_mana_pays(s, t, spell, &c, rest)?;
+        let cost = as_mana_pays(s, t, top(s), &c, rest)?;
         c.step = CastStep::PlanAfterMana { cost };
     }
     // One of them may have sacrificed what the caster's mana came from too, such as a permanent that

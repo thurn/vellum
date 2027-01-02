@@ -353,21 +353,40 @@ pub(super) fn total_cost_raised<L: Layout>(
 ) -> Result<PaymentCost<L>, Full> {
     let cost = raised_by_symbol(s, t, entry, c, more, raise)?;
     match entry.item {
-        StackItem::Spell { object, .. } => as_mana_pays(s, t, object, c, cost),
+        StackItem::Spell { .. } => as_mana_pays(s, t, entry, c, cost),
         StackItem::Activated { .. } | StackItem::Triggered { .. } => Ok(cost),
     }
 }
 
-/// `cost`, the total cost of the spell `object` that `c` casts by its own symbols, as mana pays it
-/// ([`with_any_mana`]).
+/// `cost`, the total cost of the spell `entry` that `c` casts by its own symbols, as mana pays it:
+/// reserving the mana restricted to its {X} ([`restricted_x::reserve`]) and applying any permission
+/// to spend other mana on its symbols ([`with_any_mana`]).
 #[inline]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face of the stack entry being paid for"
+)]
 pub(super) fn as_mana_pays<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    object: ObjectRef<L>,
+    entry: &StackEntry<L>,
     c: &Casting<L>,
-    cost: PaymentCost<L>,
+    mut cost: PaymentCost<L>,
 ) -> Result<PaymentCost<L>, Full> {
+    let StackItem::Spell {
+        object,
+        card,
+        face,
+        costs,
+        ..
+    } = entry.item
+    else {
+        return Ok(cost);
+    };
+    if t.can(Capability::SpendOnlyOnX) {
+        let face = t.def(card).face(face);
+        cost = restricted_x::reserve(s, t, entry, c, (face, costs), cost)?;
+    }
     if super::color_for_life::undecided(s, t, c) {
         Ok(cost)
     } else {
@@ -435,10 +454,6 @@ fn raised_by_symbol<L: Layout>(
                 cost = super::convoke::after_paying_monocolored::<L>(cost, c);
             } else {
                 cost.generic -= L::Mana::from(c.substituted);
-            }
-            // Convoke's creatures may have paid for symbols that X reserved.
-            if t.can(Capability::SpendOnlyOnX) {
-                cost = restricted_x::reserve(s, t, entry, c, (face, costs), cost)?;
             }
             less_symbols_paid::<L>(&mut cost, c);
             cost
