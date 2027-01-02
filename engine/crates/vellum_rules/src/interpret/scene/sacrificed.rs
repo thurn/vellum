@@ -126,13 +126,8 @@ impl<L: Layout> Scene<'_, L> {
         let Some(object) = self.paid_object().filter(|_| self.paid_gone()) else {
             return self.objects(paid);
         };
-        // One merged or melded permanent is several cards in exile (see CR 731.3c).
-        let exiled = self
-            .s
-            .each_token(self.found_in(object, Zone::Exile))
-            .sole()
-            .map_or(Bitboard::EMPTY, |slot| self.s.exiled_together(slot));
-        exiled | self.found_in(object, Zone::Graveyard)
+        // One merged or melded permanent is several cards in exile or a graveyard (see CR 731.3c).
+        self.found_in(object, Zone::Exile) | self.found_in(object, Zone::Graveyard)
     }
 
     /// Whether `mine`, the subtypes of an object, have a creature type in common with each object

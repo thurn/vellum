@@ -6,6 +6,7 @@ use super::{Kinds, Layout, Memo, State, Zone};
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::layout::{Number as _, Queue as _};
+use crate::object::ObjectRef;
 
 impl<L: Layout> State<L> {
     /// Whether any permanent is made of several cards now, a merged or melded one with a
@@ -48,22 +49,22 @@ impl<L: Layout> State<L> {
     }
 
     /// The cards in exile that went there together from one merged or melded permanent,
-    /// with the card in `slot` among them ([`Memo::ExiledFromPileOf`]): `slot` alone for any
+    /// with the card in `slot` among them ([`Memo::LeftPileOf`]): `slot` alone for any
     /// other card. The permanent's own card is among them only while it is the object that
-    /// went to exile ([`super::Link`]). One AND while no such card is in exile.
+    /// went to exile ([`super::Link`]). One AND while no such card is in exile or a graveyard.
     #[inline]
     pub fn exiled_together(&self, slot: L::Slot) -> Bitboard<L::Slot> {
-        if self.memos.kinds.0 & Kinds::EXILED_FROM_PILE == 0 {
+        if self.memos.kinds.0 & Kinds::LEFT_PILE == 0 {
             return Bitboard::single(slot);
         }
         self.exiled_together_now(slot)
     }
 
     /// `exiled`, cards in exile, with every card that went there together with one of them
-    /// ([`State::exiled_together`]). One AND while no such card is in exile.
+    /// ([`State::exiled_together`]). One AND while no such card is in exile or a graveyard.
     #[inline]
     pub fn all_exiled_together(&self, exiled: Bitboard<L::Slot>) -> Bitboard<L::Slot> {
-        if self.memos.kinds.0 & Kinds::EXILED_FROM_PILE == 0 {
+        if self.memos.kinds.0 & Kinds::LEFT_PILE == 0 {
             return exiled;
         }
         exiled.fold(Bitboard::EMPTY, |all, slot| {
@@ -71,194 +72,57 @@ impl<L: Layout> State<L> {
         })
     }
 
+    /// The cards in `zone` (exile or a graveyard) that went there together from the merged or
+    /// melded permanent `became` (the permanent's own object as it arrived in `zone`, even if it
+    /// was a token that has since ceased to exist or a card that has since moved on). One AND
+    /// while no such card is in exile or a graveyard.
+    #[inline]
+    pub fn pile_together_in(&self, became: ObjectRef<L>, zone: Zone) -> Bitboard<L::Slot> {
+        if self.memos.kinds.0 & Kinds::LEFT_PILE == 0 {
+            return Bitboard::EMPTY;
+        }
+        self.pile_together_in_now(became, zone)
+    }
+
     /// The rare path of [`State::exiled_together`], out of line.
     #[cold]
     #[inline(never)]
     fn exiled_together_now(&self, slot: L::Slot) -> Bitboard<L::Slot> {
-        let pile = self.memos.of(Kinds::EXILED_FROM_PILE);
-        let leader = pile
-            .iter()
-            .find_map(|e| match e.memo {
-                Memo::ExiledFromPileOf(leader) => (e.slot == slot).then_some(leader),
-                Memo::Paid(_)
-                | Memo::X(_)
-                | Memo::ExiledWith(_)
-                | Memo::LastChosenBy(_)
-                | Memo::ExiledFor(_)
-                | Memo::EncodedOn(_)
-                | Memo::ExiledCombatCast(_)
-                | Memo::Haunts(_)
-                | Memo::ExiledUntil(_)
-                | Memo::Chosen(_)
-                | Memo::ShelvedUnder(_)
-                | Memo::SecretChoice { .. }
-                | Memo::SecretOpponent { .. }
-                | Memo::FaceUnderCopy(_)
-                | Memo::NotedLife(_)
-                | Memo::NotedCardName(_)
-                | Memo::EntryLifePaid(_)
-                | Memo::NotedType(_)
-                | Memo::StoredDie(..)
-                | Memo::NotedMana(_)
-                | Memo::NotedManaOf(..)
-                | Memo::NotedCounters(..)
-                | Memo::LinkedPlayer(_)
-                | Memo::Really(_)
-                | Memo::PutOntoBattlefieldWith(_)
-                | Memo::AssimilatedWith(_)
-                | Memo::CounterPutBy(_)
-                | Memo::PhasedOutUnder(_)
-                | Memo::PhasedOutUntil(_)
-                | Memo::PhasedOutUntilRoll(..)
-                | Memo::PhasedOutWith(_)
-                | Memo::PhasesInTapped
-                | Memo::ControlledBy(_)
-                | Memo::OwesSacrifice(..)
-                | Memo::PutOntoBattlefieldBy(_)
-                | Memo::PartOf(_)
-                | Memo::ExileViewers(_)
-                | Memo::FaceDownUnder(_)
-                | Memo::Morphed
-                | Memo::TurnsUpWhenUsed
-                | Memo::Holds(_)
-                | Memo::TributePaid
-                | Memo::Doors(_)
-                | Memo::DamageTaken(_)
-                | Memo::Damaged
-                | Memo::NoncombatDamaged
-                | Memo::CombatDamagedCreature
-                | Memo::DamagedAnotherCreature
-                | Memo::Resolutions(..)
-                | Memo::AbilityUsedThisTurn(_)
-                | Memo::AbilityTriggered { .. }
-                | Memo::CastFromGraveyard(_)
-                | Memo::ClassLevel(_)
-                | Memo::Modes(_)
-                | Memo::ColorsSpent(_)
-                | Memo::ManaSpent(_)
-                | Memo::ColorSpent(_, _)
-                | Memo::ManaSpentFrom(_, _)
-                | Memo::NumberForSpell(_)
-                | Memo::ConvokedBy(_)
-                | Memo::EmergeToughness(_)
-                | Memo::DelvedKeywords(_)
-                | Memo::DelvedHexproof(_)
-                | Memo::LastDrawn
-                | Memo::Drawn
-                | Memo::DiscardedOn { .. }
-                | Memo::LorePutBy(_)
-                | Memo::TargetedBy(_)
-                | Memo::LoyaltyExtra(_)
-                | Memo::AlsoExertedBy(_)
-                | Memo::Solved
-                | Memo::Sector(_)
-                | Memo::Attraction(_)
-                | Memo::WorldRank(_)
-                | Memo::Monstrous
-                | Memo::AttackedBattle
-                | Memo::DealtCombatDamage
-                | Memo::Marks(_)
-                | Memo::CombatBand(_)
-                | Memo::LeftRight(_)
-                | Memo::Prepared(_)
-                | Memo::Cast
-                | Memo::Convoked(_)
-                | Memo::ChosenAsEntered(_)
-                | Memo::WasAttachedTo(_)
-                | Memo::CrewedBy(_)
-                | Memo::CrewedByKinds(_)
-                | Memo::SacrificedWith(_)
-                | Memo::BuriedWith(_)
-                | Memo::ExiledFaceDownWith(_)
-                | Memo::Mounted(_)
-                | Memo::Crewed(_)
-                | Memo::TappedToPayFor(_)
-                | Memo::DamagedBy(_)
-                | Memo::DiedDamagedBy(_)
-                | Memo::DamagedThisGameBy(_)
-                | Memo::SoleTarget(_)
-                | Memo::ResolvingTarget(_)
-                | Memo::EmblemOf(_)
-                | Memo::ReturnSource(_)
-                | Memo::ExileOfferedBy(_)
-                | Memo::ExilesAsResolves(_)
-                | Memo::ConvokerLeft(_)
-                | Memo::WasBlocking(_)
-                | Memo::BlockedEarlierBy(_)
-                | Memo::InBlockThisTurnWith(_)
-                | Memo::WasBlockedBy(_)
-                | Memo::PutIntoGraveyardThisCombat
-                | Memo::BlockedThisTurn
-                | Memo::CameUnderControlThisTurn
-                | Memo::DeclaredThisCombat
-                | Memo::PutIntoGraveyardThisTurn(_)
-                | Memo::CombatDamaged(_)
-                | Memo::DamagedPlayers(_)
-                | Memo::AttackedOrBlockedSinceUpkeep(_)
-                | Memo::InBlockSinceUpkeep(_)
-                | Memo::Attacks(..)
-                | Memo::RecentAttacks(..)
-                | Memo::TurnsAttacked(..)
-                | Memo::Met(..)
-                | Memo::EnteredSinceTurnOf(_)
-                | Memo::CostAttackedPlayer(_)
-                | Memo::CostAttackedPlaneswalker(_)
-                | Memo::PairedWith(_)
-                | Memo::LastExiled(_)
-                | Memo::PairedUnder(_)
-                | Memo::CreatedBy(_)
-                | Memo::RingBearer(_)
-                | Memo::Protector(_)
-                | Memo::Manifested
-                | Memo::CraftMaterial
-                | Memo::ExiledByAbilityOf(_)
-                | Memo::ExiledBeforeShuffle(_)
-                | Memo::TurnedFaceDown
-                | Memo::CastFrom(_)
-                | Memo::EnteredFrom(_)
-                | Memo::Spliced(_)
-                | Memo::Kicked(_)
-                | Memo::Devoured(_)
-                | Memo::DevouredMatching(_)
-                | Memo::Mutated(_)
-                | Memo::GiftTo(_)
-                | Memo::AbilityUsedOnce(_)
-                | Memo::ModeChosen { .. }
-                | Memo::CastRank(..)
-                | Memo::CastOrdinal(..)
-                | Memo::HeldAsCast(_)
-                | Memo::AmountAsCast(..)
-                | Memo::SpellTakenFrom(_)
-                | Memo::ExileOfferedTo(_)
-                | Memo::ExiledBy(_)
-                | Memo::MadeExiledBy(_)
-                | Memo::ExilesInsteadFor(_)
-                | Memo::AssistUndone(_)
-                | Memo::AssistedBy(..)
-                | Memo::ExiledThisTurnBy(_)
-                | Memo::SurveilledBy(_)
-                | Memo::MilledThisTurn
-                | Memo::PhyrexianLife(_)
-                | Memo::PaidCounters(..)
-                | Memo::CountersLeaving(..)
-                | Memo::TimesPaid(..)
-                | Memo::GrantedReplicate(..)
-                | Memo::GrantedReplicateCost(..)
-                | Memo::GrantedReplicateLife(_)
-                | Memo::AddedParts(_)
-                | Memo::CastThisTurn(..)
-                | Memo::FirstEntry(..)
-                | Memo::FirstEntryLastTurn(..)
-                | Memo::ModeChosenThisTurn { .. }
-                | Memo::ReducedWith(_) => None,
-            })
-            .unwrap_or_else(|| super::Link::to(self.object_ref(slot)));
-        let mut together = Bitboard::single(slot);
-        if leader.is(self.object_ref(leader.slot)) && self.object(leader.slot).zone == Zone::Exile {
+        if self.object(slot).zone != Zone::Exile {
+            return Bitboard::single(slot);
+        }
+        Bitboard::single(slot) | self.pile_together_in_now(self.object_ref(slot), Zone::Exile)
+    }
+
+    /// The rare path of [`State::pile_together_in`], out of line.
+    #[cold]
+    #[inline(never)]
+    fn pile_together_in_now(&self, became: ObjectRef<L>, zone: Zone) -> Bitboard<L::Slot> {
+        if !matches!(zone, Zone::Exile | Zone::Graveyard) {
+            return Bitboard::EMPTY;
+        }
+        let pile = self.memos.of(Kinds::LEFT_PILE);
+        let leader = if self.is_current(became) && self.object(became.slot).zone == zone {
+            pile.iter()
+                .find_map(|e| {
+                    if let Memo::LeftPileOf(leader) = e.memo
+                        && e.slot == became.slot
+                    {
+                        Some(leader)
+                    } else {
+                        None
+                    }
+                })
+                .unwrap_or_else(|| super::Link::to(became))
+        } else {
+            super::Link::to(became)
+        };
+        let mut together = Bitboard::EMPTY;
+        if leader.is(self.object_ref(leader.slot)) && self.object(leader.slot).zone == zone {
             together.insert(leader.slot);
         }
         for e in pile {
-            if e.memo == Memo::ExiledFromPileOf(leader) {
+            if e.memo == Memo::LeftPileOf(leader) && self.object(e.slot).zone == zone {
                 together.insert(e.slot);
             }
         }

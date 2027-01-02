@@ -44,7 +44,7 @@ impl Kinds {
     /// [`Memo::HeldAsCast`] and [`Memo::AmountAsCast`], what was so as a spell was cast, and [`Memo::TributePaid`], how the
     /// permanent entered.
     pub(super) const CAST: u32 = 1 << 22;
-    pub(super) const EXILED_FROM_PILE: u32 = 1 << 23;
+    pub(super) const LEFT_PILE: u32 = 1 << 23;
     /// Shared by [`Memo::TurnsUpWhenUsed`], rare, and [`Memo::Holds`], a source's effect that
     /// lasts while the source stays.
     pub(super) const TURNS_UP: u32 = 1 << 24;
@@ -68,7 +68,7 @@ impl Kinds {
         | Kinds::PUT_WITH
         | Kinds::PART_OF
         | Kinds::PREPARED
-        | Kinds::EXILED_FROM_PILE
+        | Kinds::LEFT_PILE
         | Kinds::CONVOKED
         | Kinds::COST_ATTACKED;
     /// The kinds whose memo may end as a new object arrives in the slot it names
@@ -76,7 +76,7 @@ impl Kinds {
     pub(super) const LINKS: u32 = Kinds::EXILED_WITH
         | Kinds::PUT_WITH
         | Kinds::EXILED_UNTIL
-        | Kinds::EXILED_FROM_PILE
+        | Kinds::LEFT_PILE
         | Kinds::CONVOKED
         | Kinds::COST_ATTACKED;
 

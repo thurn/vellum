@@ -59,10 +59,10 @@ pub enum Memo<L: Layout = Small> {
     /// it, and stays a face-down component of the merged permanent, which only these players know.
     /// [Rules](super::memo_docs#facedownunder).
     FaceDownUnder(PlayerSet),
-    /// The card was under the merged or melded permanent whose own card this is when that
-    /// permanent was exiled, and the two went to exile together.
-    /// [Rules](super::memo_docs#exiledfrompileof).
-    ExiledFromPileOf(Link<L>),
+    /// The card was under the merged or melded permanent whose own object this is when that
+    /// permanent went to exile or a graveyard, and they went there together.
+    /// [Rules](super::memo_docs#leftpileof).
+    LeftPileOf(Link<L>),
     /// This permanent entered by resolving a face-down spell cast for morph (see CR 702.37c),
     /// or by resolving one an effect cast face down.
     Morphed,

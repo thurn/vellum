@@ -449,6 +449,7 @@ mod many_modal_targets;
 mod matching_durations;
 mod may_pay;
 mod mayhem;
+mod merged_graveyard;
 mod mill_costs;
 mod miracle;
 mod miracle_given;

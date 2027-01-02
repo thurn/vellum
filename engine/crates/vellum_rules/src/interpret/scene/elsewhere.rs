@@ -42,19 +42,16 @@ impl<L: Layout> Scene<'_, L> {
     /// there as a state-based action for not being attached to a permanent." That is the slot's
     /// next incarnation; a card that has moved again since is a later one and is not found.
     ///
-    /// In exile, a merged or melded source is all its cards (see [CR 731.3c]): "it finds all of
-    /// those objects."
+    /// In exile or a graveyard, a merged or melded source is all its cards (see [CR 731.3c]):
+    /// "it finds all of those objects."
     ///
     /// [CR 400.7f]: https://yawgatog.com/resources/magic-rules/#R4007f
     /// [CR 731.3c]: https://yawgatog.com/resources/magic-rules/#R7313c
     pub(super) fn this_in(&self, zone: Zone) -> Bitboard<L::Slot> {
-        let Some(source) = self.subject.of.source else {
-            return Bitboard::EMPTY;
-        };
-        match self.s.each_token(self.found_in(source, zone)).sole() {
-            Some(slot) if zone == Zone::Exile => self.s.exiled_together(slot),
-            found => found.map_or(Bitboard::EMPTY, Bitboard::single),
-        }
+        self.subject
+            .of
+            .source
+            .map_or(Bitboard::EMPTY, |source| self.found_in(source, zone))
     }
 
     /// What the ability triggered on, in its owner's `zone` ([`Objects::TriggeredOnIn`]):
@@ -65,9 +62,11 @@ impl<L: Layout> Scene<'_, L> {
     /// it moved to when the ability triggered, if that zone is a public zone." Each move
     /// makes the slot's next incarnation, so the object the move made is the slot's
     /// incarnation after the one the trigger names, if the slot is still in `zone`. A card
-    /// that has moved again since is a newer incarnation and is not found.
+    /// that has moved again since is a newer incarnation and is not found. In exile or a
+    /// graveyard, a merged or melded permanent is all its cards (see [CR 731.3c]).
     ///
     /// [CR 400.7e]: https://yawgatog.com/resources/magic-rules/#R4007e
+    /// [CR 731.3c]: https://yawgatog.com/resources/magic-rules/#R7313c
     pub(super) fn triggered_on_in(&self, zone: Zone) -> Bitboard<L::Slot> {
         self.subject
             .info
@@ -76,8 +75,38 @@ impl<L: Layout> Scene<'_, L> {
     }
 
     /// `left` itself if it is current and in `zone`, or the new object it became by moving
-    /// there, if that is a public zone and it is still there.
+    /// there, if that is a public zone and it is still there. In exile or a graveyard, a merged
+    /// or melded permanent is every card of it that went there together and is still there,
+    /// including cards under a token leader (see [CR 731.3c]).
+    ///
+    /// [CR 731.3c]: https://yawgatog.com/resources/magic-rules/#R7313c
     pub(super) fn found_in(&self, left: ObjectRef<L>, zone: Zone) -> Bitboard<L::Slot> {
+        let s = self.s;
+        if s.is_current(left) {
+            return if s.object(left.slot).zone() == zone {
+                Bitboard::single(left.slot) | s.pile_together_in(left, zone)
+            } else {
+                Bitboard::EMPTY
+            };
+        }
+        let Some(next) = left.incarnation.checked_add(1) else {
+            return Bitboard::EMPTY;
+        };
+        let now = s.object(left.slot);
+        let self_in_zone = if zone.is_public() && now.zone() == zone && now.incarnation() == next {
+            Bitboard::single(left.slot)
+        } else {
+            Bitboard::EMPTY
+        };
+        let became = ObjectRef {
+            slot: left.slot,
+            incarnation: next,
+        };
+        self_in_zone | s.pile_together_in(became, zone)
+    }
+
+    /// `left`'s own slot alone in `zone` (without expanding a merged or melded pile).
+    pub(super) fn found_slot_in(&self, left: ObjectRef<L>, zone: Zone) -> Bitboard<L::Slot> {
         let s = self.s;
         if s.is_current(left) {
             return if s.object(left.slot).zone() == zone {

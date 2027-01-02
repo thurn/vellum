@@ -108,7 +108,7 @@ impl<L: Layout> Scene<'_, L> {
     #[inline(never)]
     pub(crate) fn exiled_as(&self, objects: Objects) -> Option<L::Slot> {
         let named = match self.departed_permanent(objects) {
-            Some(left) => self.found_in(left, Zone::Exile),
+            Some(left) => self.found_slot_in(left, Zone::Exile),
             None => self.objects(objects) & self.s.in_zone(Zone::Exile),
         };
         self.s.each_token(named).sole()

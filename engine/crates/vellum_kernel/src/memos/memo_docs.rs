@@ -107,16 +107,17 @@
 //!
 //! [CR 731.2e]: https://yawgatog.com/resources/magic-rules/#R7312e
 //!
-//! # `ExiledFromPileOf`
+//! # `LeftPileOf`
 //!
-//! The card was under the merged or melded permanent whose own card this is when that
-//! permanent was exiled, and the two went to exile together. It names that card in exile
-//! by its slot and incarnation ([`Link`]): once the card leaves exile, it and any later
-//! object in its slot are no longer part of the group, even if the card is exiled again. An effect that can
-//! find one of the cards the permanent became finds every one of them (see [CR 713.8c]):
-//! "If an effect can find the new object that a melded permanent becomes as it leaves the
-//! battlefield, it finds both cards." The same holds of a merged permanent (see
-//! [CR 731.3c]). Kept while the card stays in exile.
+//! The card was under the merged or melded permanent whose own object this is when that
+//! permanent went to exile or a graveyard, and they went there together. It names that object
+//! in the destination zone by its slot and incarnation ([`Link`]): once that card leaves the
+//! zone (or ceases to exist, if it was a token), it and any later object in its slot are no
+//! longer part of the group, even if the card returns to that zone. An effect that can find
+//! one of the cards the permanent became finds every one of them still in that zone (see
+//! [CR 713.8c]): "If an effect can find the new object that a melded permanent becomes as it
+//! leaves the battlefield, it finds both cards." The same holds of a merged permanent (see
+//! [CR 731.3c]). Kept while the card stays in exile or that graveyard.
 //!
 //! [CR 713.8c]: https://yawgatog.com/resources/magic-rules/#R7138c
 //! [CR 731.3c]: https://yawgatog.com/resources/magic-rules/#R7313c

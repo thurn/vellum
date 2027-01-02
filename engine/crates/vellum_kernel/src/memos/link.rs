@@ -1,7 +1,7 @@
 //! The object a card in exile was exiled with ([`Memo::ExiledWith`]) or until
 //! ([`Memo::ExiledUntil`]), a permanent was put onto the battlefield with
-//! ([`Memo::PutOntoBattlefieldWith`]), or a card went to exile together with
-//! ([`Memo::ExiledFromPileOf`]): its slot and which of the slot's objects it was.
+//! ([`Memo::PutOntoBattlefieldWith`]), or a card went to exile or a graveyard together with
+//! ([`Memo::LeftPileOf`]): its slot and which of the slot's objects it was.
 //!
 //! The interpreter reads it to find the objects an ability of that object refers to.
 //!
@@ -377,7 +377,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CreatedBy(link)
             | Memo::ExiledUntil(link)
             | Memo::PhasedOutUntil(link)
-            | Memo::ExiledFromPileOf(link)
+            | Memo::LeftPileOf(link)
             | Memo::Convoked(link)
             | Memo::WasAttachedTo(link)
             | Memo::ChosenAsEntered(link)

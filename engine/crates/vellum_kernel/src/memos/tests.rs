@@ -437,7 +437,7 @@ fn a_card_exiled_until_a_permanent_leaves_is_not_exiled_until_a_new_object_in_it
 fn cards_exiled_together_do_not_include_a_new_object_in_the_leaders_slot() {
     let (t, mut s, _) = bears(0);
     let (leader, under, other) = (exiled(&mut s, 0), exiled(&mut s, 1), exiled(&mut s, 2));
-    let pile = Memo::ExiledFromPileOf(Link::to(s.object_ref(leader)));
+    let pile = Memo::LeftPileOf(Link::to(s.object_ref(leader)));
     s.remember(under, pile).unwrap();
     s.remember(other, pile).unwrap();
     let all: Bitboard<Slot> = [leader, under, other].into_iter().collect();
@@ -451,6 +451,31 @@ fn cards_exiled_together_do_not_include_a_new_object_in_the_leaders_slot() {
     let rest: Bitboard<Slot> = [under, other].into_iter().collect();
     assert_eq!(s.exiled_together(under), rest);
     assert_eq!(s.exiled_together(leader), Bitboard::single(leader));
+    derive(&t, &mut s);
+    assert_eq!(s.check_stores(&t), Ok(()));
+}
+
+/// Cards under a token leader that went to a graveyard together stay linked after the token
+/// ceases to exist (and `check_stores` accepts the link to `Zone::Nowhere`).
+#[test]
+fn cards_in_graveyard_under_a_token_leader_are_found_after_it_ceases_to_exist() {
+    let (t, mut s, _) = bears(0);
+    let token = s.library(Seat::P0)[0];
+    let under = s.library(Seat::P0)[1];
+    s.move_object(&mut Sink::off(), token, Zone::Graveyard, Place::Top)
+        .unwrap();
+    s.move_object(&mut Sink::off(), under, Zone::Graveyard, Place::Top)
+        .unwrap();
+    let became = s.object_ref(token);
+    s.remember(under, Memo::LeftPileOf(Link::to(became)))
+        .unwrap();
+    s.cease_to_exist(token).unwrap();
+
+    assert_eq!(
+        s.pile_together_in(became, Zone::Graveyard),
+        Bitboard::single(under)
+    );
+    assert_eq!(s.pile_together_in(became, Zone::Exile), Bitboard::EMPTY);
     derive(&t, &mut s);
     assert_eq!(s.check_stores(&t), Ok(()));
 }

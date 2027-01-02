@@ -180,6 +180,9 @@ impl<L: Layout> Memo<L> {
             | Memo::MilledThisTurn
             | Memo::PhasesInTapped
             | Memo::PhasedOutUntilRoll(..)
+            // The permanent's own object may have moved on or ceased to exist (a token); the
+            // reader checks whether the link still matches the object in its slot.
+            | Memo::LeftPileOf(_)
             | Memo::TributePaid => true,
             // The spell is on the stack while it is being cast, the only time the memo lives.
             Memo::ReducedWith(spell) => zone(spell.slot) == Zone::Stack,
@@ -191,8 +194,6 @@ impl<L: Layout> Memo<L> {
             | Memo::EnteredSinceTurnOf(players)
             | Memo::AttackedOrBlockedSinceUpkeep(players)
             | Memo::InBlockSinceUpkeep(players) => !players.is_empty(),
-            // The card of the permanent it was under left a card or a token in its slot.
-            Memo::ExiledFromPileOf(by) => zone(by.slot) != Zone::Nowhere,
             // An object exiled "until" its exiler leaves returns as it leaves (see CR 610.3).
             // One phased out until then phases in as it leaves.
             Memo::ExiledUntil(by) | Memo::PhasedOutUntil(by) => {
@@ -266,7 +267,8 @@ impl<L: Layout> Memo<L> {
                 && !matches!(zone, Zone::Battlefield | Zone::Merged | Zone::Ante | Zone::Nowhere))
             || (matches!(zone, Zone::Hand | Zone::Graveyard)
                 && matches!(self, Memo::ReducedWith(_)))
-            || (zone == Zone::Graveyard && matches!(self, Memo::WasAttachedTo(_)))
+            || (zone == Zone::Graveyard
+                && matches!(self, Memo::WasAttachedTo(_) | Memo::LeftPileOf(_)))
             || (zone == Zone::Battlefield && matches!(self, Memo::SpellTakenFrom(_)))
             || (zone == Zone::Exile
                 && matches!(self, Memo::Marks(marks)
@@ -448,7 +450,7 @@ impl<L: Layout> Memo<L> {
                 Memo::OwesSacrifice(crate::relayout::card(card), number(n))
             }
             Memo::PartOf(of) => Memo::PartOf(slot(of)),
-            Memo::ExiledFromPileOf(by) => Memo::ExiledFromPileOf(by.relayout()),
+            Memo::LeftPileOf(by) => Memo::LeftPileOf(by.relayout()),
             Memo::FaceDownUnder(knew) => Memo::FaceDownUnder(knew),
             Memo::ExileViewers(viewers) => Memo::ExileViewers(viewers),
             Memo::Morphed => Memo::Morphed,
@@ -756,7 +758,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ExiledCombatCast(_)
             | Memo::Haunts(_)
             | Memo::ExiledUntil(_)
-            | Memo::ExiledFromPileOf(_)
+            | Memo::LeftPileOf(_)
             | Memo::ExileViewers(_)
             | Memo::ExiledFaceDownWith(_)
             | Memo::CraftMaterial

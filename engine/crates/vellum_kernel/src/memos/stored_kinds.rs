@@ -53,7 +53,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CreatedBy(_) => Kinds::PUT_WITH,
             Memo::PhasedOutUnder(_) => Kinds::PHASED_OUT_UNDER,
             Memo::PartOf(_) => Kinds::PART_OF,
-            Memo::ExiledFromPileOf(_) => Kinds::EXILED_FROM_PILE,
+            Memo::LeftPileOf(_) => Kinds::LEFT_PILE,
             Memo::FaceDownUnder(_) | Memo::ExileViewers(_) => Kinds::FACE_DOWN_UNDER,
             Memo::Morphed | Memo::Manifested | Memo::TurnedFaceDown | Memo::Attraction(_) => {
                 Kinds::MORPHED

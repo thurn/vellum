@@ -286,8 +286,9 @@ impl<L: Layout> State<L> {
     /// go in the order they merged, above the permanent's own card; the rules then ask the
     /// owner to arrange them (see [CR 731.3a], [`State::arrange_lowest`]), which a mutator can't
     /// do. A token that ceases to exist leaves its
-    /// cards in its owner's graveyard. Exiled with the permanent's own card, `leader`, each
-    /// remembers it ([`crate::memos::Memo::ExiledFromPileOf`]), so that what finds one finds all.
+    /// cards in its owner's graveyard. Moved to exile or a graveyard with the permanent's own
+    /// object, `leader`, each remembers it ([`crate::memos::Memo::LeftPileOf`]), so that what
+    /// finds one finds all.
     ///
     /// [CR 731.3]: https://yawgatog.com/resources/magic-rules/#R7313
     /// [CR 731.3a]: https://yawgatog.com/resources/magic-rules/#R7313a
@@ -306,19 +307,19 @@ impl<L: Layout> State<L> {
         } else {
             to
         };
-        let together = to == Zone::Exile && !self.object(leader).is_token();
-        // The leader has already moved: the link names the card it is in exile.
+        let together = matches!(to, Zone::Exile | Zone::Graveyard);
+        // The leader has already moved: the link names the card or token it became in `to`.
         let link = crate::memos::Link::to(self.object_ref(leader));
         for &card in pile.as_slice() {
             // See CR 903.9c: a commander card among them may go to the command zone instead.
-            let to = if sink.command_bound.contains(card) {
+            let card_to = if sink.command_bound.contains(card) {
                 Zone::Command
             } else {
                 to
             };
-            self.move_object(sink, card, to, place)?;
-            if together {
-                self.remember(card, crate::memos::Memo::ExiledFromPileOf(link))?;
+            self.move_object(sink, card, card_to, place)?;
+            if together && card_to == to {
+                self.remember(card, crate::memos::Memo::LeftPileOf(link))?;
             }
         }
         Ok(())

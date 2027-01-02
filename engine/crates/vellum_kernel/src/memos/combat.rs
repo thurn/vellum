@@ -265,7 +265,7 @@ impl<L: Layout> State<L> {
                 | Memo::PartOf(_)
                 | Memo::ExileViewers(_)
                 | Memo::FaceDownUnder(_)
-                | Memo::ExiledFromPileOf(_)
+                | Memo::LeftPileOf(_)
                 | Memo::ExiledFaceDownWith(_)
                 | Memo::Morphed
                 | Memo::TurnsUpWhenUsed
