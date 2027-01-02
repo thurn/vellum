@@ -372,6 +372,7 @@ fn moving_with_replacements<L: Layout>(
             copied = entering_as(s, t, sink, &mut proposal, batch)?;
             checked_copy = true;
         }
+        let copied_values = copied.as_ref().map(entering::Taken::values);
         let mut found: Destinations<L::Slot> = Fixed::new();
         let mut add = |source, instead| {
             if applied.as_slice().contains(&Some(source)) {
@@ -400,16 +401,14 @@ fn moving_with_replacements<L: Layout>(
             }
             if to == Zone::Battlefield {
                 // A meld card moves as its combined back face, as it enters ([`entering`]).
-                let values = (copied.as_ref().map(entering::Taken::values))
-                    .or_else(|| selected_copy(sink, slot));
+                let values = copied_values.or_else(|| selected_copy(sink, slot));
                 entering_destinations(s, t, &proposal, values, |source, zone| {
                     add(source, zone.into())
                 })?;
             }
         }
         if own_move::may_enter_unpaid(t, to) {
-            let values = (copied.as_ref().map(entering::Taken::values))
-                .or_else(|| selected_copy(sink, slot));
+            let values = copied_values.or_else(|| selected_copy(sink, slot));
             if let Some((ability, instead)) = own_move::unpaid_destination(s, t, &proposal, values)?
             {
                 add(Source::Own(ability), instead.into())?;
@@ -419,14 +418,7 @@ fn moving_with_replacements<L: Layout>(
             add(Source::Finality, Zone::Exile.into())?;
         }
         let mut lasts = |since, to| add(Source::Lasting(since), to);
-        lasting::destinations(
-            s,
-            t,
-            sink,
-            &proposal,
-            copied.as_ref().map(entering::Taken::values),
-            &mut lasts,
-        )?;
+        lasting::destinations(s, t, sink, &proposal, copied_values, &mut lasts)?;
         let commander = declined != Some(to) && crate::zones::command::replaces(s, slot, to);
         if commander {
             found.push(Some((Source::Commander, Zone::Command.into())))?;

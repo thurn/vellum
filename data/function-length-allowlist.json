@@ -111,7 +111,7 @@
   "engine/crates/vellum_rules/src/reference/sequences/changes.rs::live_mana_changes": 160,
   "engine/crates/vellum_rules/src/reference/sequences/production.rs::reference_could_produce": 104,
   "engine/crates/vellum_rules/src/replacement/damage/lasting.rs::instruction": 105,
-  "engine/crates/vellum_rules/src/replacement/entering.rs::entering": 113,
+  "engine/crates/vellum_rules/src/replacement/entering.rs::entering": 111,
   "engine/crates/vellum_rules/src/replacement/entry_choice.rs::for_each": 106,
   "engine/crates/vellum_rules/src/replacement/event.rs::move_ordered": 389,
   "engine/crates/vellum_rules/src/replacement/mod.rs::moving_with_replacements": 114,
