@@ -445,7 +445,9 @@ def test_outside_listing_passes_when_only_core_modules_exist(
     assert [entry.check for entry in inventory] == [module_checks.EMPTY_OUTSIDE]
     assert inventory[0].inputs == [policy.PATH]
     recording = RecordingRunner()
-    assert module_checks.run_outside(root, inventory[0].check, recording).outcome == "pass"
+    assert (
+        module_checks.run_outside(root, inventory[0].check, recording).outcome == "pass"
+    )
     assert recording.calls == []
 
 
