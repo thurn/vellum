@@ -94,7 +94,7 @@ fn sized<L: Layout>(
     }
     let sized = values.recorded(t).with_defined_pt(t, power, toughness)?;
     let copies = sink.copies.as_mut_slice();
-    if let Some(copy) = copies.iter_mut().find(|copy| copy.copier == m.slot) {
+    if let Some(copy) = copies.iter_mut().rfind(|copy| copy.copier == m.slot) {
         copy.values = sized;
     } else {
         sink.copies.push(EnteringCopy {

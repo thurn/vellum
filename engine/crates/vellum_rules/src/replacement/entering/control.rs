@@ -10,8 +10,9 @@ use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::query::Copiable;
 
 use super::super::{Move, answer, damage, lasting};
-use super::copying::{Taken, entering_copy};
+use super::copying::entering_copy;
 use super::modified::modify;
+use super::taken::Taken;
 use super::{choose, entering_player, kept_entering};
 use crate::card::{Ability, AbilityIx, Replaced, Rewrite};
 use crate::continuous::layers;
@@ -42,13 +43,13 @@ pub(in crate::replacement) fn entering_as<L: Layout>(
 ) -> Result<Option<Taken<L>>, Full> {
     if !s.has_lasting_replacements() {
         let taken = entering_copy(s, t, sink, proposal, batch)?;
-        modify(s, t, sink, proposal, taken.map(|(values, _)| values))?;
+        modify(s, t, sink, proposal, taken.as_ref().map(Taken::values))?;
         return Ok(taken);
     }
     let mut applied = Applied::<L>::new();
     under_another(s, t, sink, proposal, None, true, &mut applied)?;
     let taken = entering_copy(s, t, sink, proposal, batch)?;
-    let copied = taken.map(|(values, _)| values);
+    let copied = taken.as_ref().map(Taken::values);
     under_another(s, t, sink, proposal, copied, false, &mut applied)?;
     modify(s, t, sink, proposal, copied)?;
     Ok(taken)

@@ -27,6 +27,7 @@ mod exiled_pair;
 mod modified;
 mod named_copies;
 pub(super) mod others;
+mod taken;
 use amounts::{counters_if, exiled_to_pay, starting_loyalty};
 use asked::kept_entering;
 pub use asked::life_to_enter;
@@ -44,11 +45,11 @@ pub(crate) use named_copies::{
     enters_as_named_copy, may_replace_token_entry, tokens_enter_as_named_copy,
 };
 pub(crate) use others::{enters_with_additional, gained_types};
+pub(super) use taken::Taken;
 
 use vellum_card::{Amount, CastingKind, ChosenKind, Condition, Objects, PaidAmount, Types};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::effects::enters_with::EntryCounters;
-use vellum_kernel::event::EnteringCopy;
 use vellum_kernel::query::Copiable;
 
 use super::entry_choice::chosen_counters;
@@ -160,7 +161,7 @@ pub(super) fn entering<L: Layout>(
     sink: &mut Sink<L>,
     (slot, batch): (L::Slot, &[L::Slot]),
     mut entry: Entry<L>,
-    taken: Option<copying::Taken<L>>,
+    taken: Option<taken::Taken<L>>,
 ) -> Result<Entry<L>, Full> {
     // A meld card enters as the combined back face the meld instruction gave it, which is no
     // choice of its own (see CR 713.6: "those cards enter the battlefield as a single permanent
@@ -168,7 +169,7 @@ pub(super) fn entering<L: Layout>(
     // An object that enters face down has the characteristics of that, whatever it copies (see
     // CR 708.10).
     let face_down = entry.face.is_face_down();
-    let copied = (taken.map(|(values, _)| values))
+    let copied = (taken.as_ref().map(taken::Taken::values))
         .or_else(|| selected_copy(sink, slot))
         .filter(|_| !face_down);
     let copied = layers::as_it_enters(s, t, slot, entry, copied)?;
@@ -718,15 +719,9 @@ pub(super) fn entering<L: Layout>(
     } else if let Some((_, fewer)) = compleated {
         entry.fewer_loyalty(fewer);
     }
-    if let Some((values, duration)) = taken {
-        // A meld that an effect has enter as a copy of something else is that copy.
-        sink.copies.retain(|copy| copy.copier != slot);
-        sink.copies.push(EnteringCopy {
-            copier: slot,
-            original_face: entry.face,
-            values,
-            duration,
-        })?;
+    if let Some(taken) = taken {
+        let values = taken.values();
+        taken.record(slot, entry.face, sink)?;
         if !face_down {
             entry.face = values.record(t).1;
         }
@@ -741,8 +736,8 @@ pub(super) fn entering<L: Layout>(
 /// ([`copy_to_enter`]). None of one that enters face down, whose copied values show only once it
 /// is turned face up.
 pub(super) fn selected_copy<L: Layout>(sink: &Sink<L>, slot: L::Slot) -> Option<Copiable<L>> {
-    (sink.copies.iter())
-        .find(|copy| copy.copier == slot && !copy.original_face.is_face_down())
+    (sink.copies.as_slice().iter())
+        .rfind(|copy| copy.copier == slot && !copy.original_face.is_face_down())
         .map(|copy| copy.values)
 }
 

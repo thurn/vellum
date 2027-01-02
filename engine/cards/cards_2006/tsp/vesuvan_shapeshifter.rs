@@ -38,6 +38,8 @@ pub mod scenarios {
 
     const SHAPESHIFTER: &str = Card::VesuvanShapeshifter;
     const ANGEL: &str = Card::SerraAngel;
+    const CLONE: &str = Card::Clone;
+    const ANTHEM: &str = Card::GloriousAnthem;
     const ENTITY: &str = Card::AquamorphEntity;
     const ISLAND: &str = Card::Island;
 
@@ -71,6 +73,17 @@ pub mod scenarios {
                 },
                 ME.picks_up_to(ANGEL),
                 ME.controls(ANGEL, 1),
+                advance_to(3, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.done_attacking(),
+                advance_to(4, TurnStep::BeginningOfCombat),
+                THEM.passes(),
+                THEM.done_attacking(),
+                advance_to(5, TurnStep::Upkeep),
+                Resolve,
+                ME.yes(),
+                ME.controls(ANGEL, 0),
+                ME.face_down(SHAPESHIFTER, 1),
             ]),
         setup("Vesuvan Shapeshifter cast face down copies as it turns face up")
             .hand(P0, &[SHAPESHIFTER])
@@ -119,6 +132,37 @@ pub mod scenarios {
             ME.chooses_form(1),
             ME.controls(ENTITY, 1),
             ME.pt(ENTITY, 1, 5),
+        ]),
+        setup(
+            "Clone copying a Vesuvan Shapeshifter then Serra Angel stays a Vesuvan Shapeshifter when turned face down",
+        )
+        .interaction(&[CLONE, ANTHEM])
+        .hand(P0, &[CLONE])
+        .battlefield(P0, &[SHAPESHIFTER, ANTHEM, ISLAND, ISLAND, ISLAND, ISLAND])
+        .battlefield(P1, &[ANGEL])
+        .actions(&[
+            ME.casts(CLONE),
+            Resolve,
+            ME.picks_up_to(SHAPESHIFTER),
+            ME.picks_up_to(ANGEL),
+            ME.controls(ANGEL, 1),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.done_attacking(),
+            advance_to(2, TurnStep::BeginningOfCombat),
+            THEM.passes(),
+            THEM.done_attacking(),
+            advance_to(3, TurnStep::Upkeep),
+            Resolve,
+            ME.yes(),
+            ME.controls(ANGEL, 0),
+            ME.face_down(CLONE, 1),
+            Action::TurnFaceUp {
+                player: P0,
+                card: CLONE,
+            },
+            ME.done_picking(),
+            ME.controls(SHAPESHIFTER, 2),
         ]),
     ];
 }

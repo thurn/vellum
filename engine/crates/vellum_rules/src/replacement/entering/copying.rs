@@ -10,6 +10,7 @@ use vellum_kernel::memos::Inherited;
 use vellum_kernel::query::Copiable;
 
 use super::super::{Move, answer};
+use super::taken::Taken;
 use super::{entering_player, entering_values, exiled_pair, named_copies};
 use crate::actions::coins;
 use crate::bitboard::Bitboard;
@@ -59,7 +60,7 @@ pub(super) fn entering_copy<L: Layout>(
     loop {
         // What it would be on the battlefield now: a face-down object is no copy there.
         let copied =
-            (taken.map(|(values, _)| values)).filter(|_| !proposal.entry.face.is_face_down());
+            (taken.as_ref().map(Taken::values)).filter(|_| !proposal.entry.face.is_face_down());
         if named
             && let Some((values, kept)) =
                 named_copies::next(s, t, sink, proposal, copied, &mut applied)?
@@ -67,7 +68,10 @@ pub(super) fn entering_copy<L: Layout>(
             (listing, asked) = (proposal.slot, false);
             let replaces_x = values.starts_with_loyalty_x(t);
             proposal.entry = proposal.entry.copying(kept, replaces_x);
-            taken = Some((values, Duration::Indefinite));
+            match &mut taken {
+                Some(taken) => taken.layer(values, Duration::Indefinite),
+                None => taken = Some(Taken::single(values, Duration::Indefinite)),
+            }
             continue;
         }
         if asked {
@@ -83,7 +87,7 @@ pub(super) fn entering_copy<L: Layout>(
         listing = chosen.copied;
         // A starting loyalty is the copied permanent's even when it is 0. So is the X of a copy
         // that enters with counters for the X cast: the copied permanent's abilities see 0.
-        let replaces_x = chosen.replaces_x || chosen.values.0.starts_with_loyalty_x(t);
+        let replaces_x = chosen.replaces_x || chosen.values.values().starts_with_loyalty_x(t);
         proposal.entry = proposal.entry.copying(chosen.kept, replaces_x);
         // "Enter tapped as a copy": tapped only if it copies something.
         proposal.entry.tapped |= chosen.tapped;
@@ -103,7 +107,10 @@ pub(super) fn entering_copy<L: Layout>(
         if chosen.copies_counters {
             super::copied_counters::give(s, sink, proposal, chosen.copied)?;
         }
-        taken = Some(chosen.values);
+        match &mut taken {
+            Some(taken) => taken.extend(chosen.values),
+            None => taken = Some(chosen.values),
+        }
         if !named {
             break;
         }
@@ -113,15 +120,15 @@ pub(super) fn entering_copy<L: Layout>(
         return Ok(taken);
     }
     // Most permanents ask nothing as they enter: one look at the face spares both choices below.
-    let values = taken.map(|(values, _)| values);
+    let values = taken.as_ref().map(Taken::values);
     let face = entering_values(s, t, proposal.slot, proposal.entry, values).face(t);
     if !face.asks_as_enters() {
         return Ok(taken);
     }
-    let form = form_to_enter(s, t, sink, proposal, taken, listing)?.or(taken);
-    let values = form.map(|(values, _)| values);
+    form_to_enter(s, t, sink, proposal, &mut taken, listing)?;
+    let values = taken.as_ref().map(Taken::values);
     super::control::under_chosen_opponent(s, t, sink, proposal, values)?;
-    Ok(form)
+    Ok(taken)
 }
 
 /// The last copy the object of `proposal` enters as, having chosen `chosen`, after those in
@@ -155,11 +162,14 @@ fn copy_again<L: Layout>(
     if entry.face.is_face_down() {
         return Ok(chosen);
     }
-    let copied = Some(chosen.values.0);
+    let copied = Some(chosen.values.values());
     let applied = (Some(&applied), batch);
     let Some(mut next) = copy_to_enter(s, t, sink, proposal.slot, entry, copied, applied)? else {
         return Ok(chosen);
     };
+    let mut values = chosen.values;
+    values.extend(next.values);
+    next.values = values;
     next.tapped |= chosen.tapped;
     // The earlier copy's counters are lost with it (see CR 707.9e), but the X the later one's
     // abilities see is still not the one cast.
@@ -179,9 +189,6 @@ impl Copiers<'_> {
         std::ptr::eq(self.ability, ability) || self.before.is_some_and(|b| b.has(ability))
     }
 }
-
-/// The copiable values an entering permanent takes, and how long it has them.
-pub(in crate::replacement) type Taken<L> = (Copiable<L>, Duration);
 
 /// The copiable values of the object of `proposal` in the form its prospective controller
 /// chooses for it, if the face it enters with has it become one of several
@@ -216,14 +223,11 @@ fn form_to_enter<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     proposal: &Move<L>,
-    copied: Option<Taken<L>>,
+    copied: &mut Option<Taken<L>>,
     listing: L::Slot,
-) -> Result<Option<Taken<L>>, Full> {
+) -> Result<(), Full> {
     let (slot, entry) = (proposal.slot, proposal.entry);
-    let (copy, duration) = match copied {
-        Some((values, duration)) => (Some(values), duration),
-        None => (None, Duration::Indefinite),
-    };
+    let copy = copied.as_ref().map(Taken::values);
     let values = entering_values(s, t, slot, entry, copy);
     let face = values.face(t);
     let Some((n, ability, rewrite, forms)) = (0u8..).zip(face.abilities).find_map(|(n, a)| {
@@ -233,10 +237,10 @@ fn form_to_enter<L: Layout>(
             .flatten()
             .map(|forms| (n, a, r.rewrite, forms))
     }) else {
-        return Ok(None);
+        return Ok(());
     };
     if layers::lost_entering(s, t, slot, entry, face, copy)?.contains(AbilityIx::new(n)) {
-        return Ok(None);
+        return Ok(());
     }
     let player = entering_player(s, slot, entry.controller);
     let (card, face_up) = values.record(t);
@@ -254,7 +258,11 @@ fn form_to_enter<L: Layout>(
     crate::coverage::hit(ability);
     let form = Addition::new(card, face_up, form);
     let values = (values.recorded(t)).with_addition_read(form, t, &s.words_as_spell(slot))?;
-    Ok(Some((values, duration)))
+    match copied {
+        Some(taken) => taken.set_values(values),
+        None => *copied = Some(Taken::single(values, Duration::Indefinite)),
+    }
+    Ok(())
 }
 
 /// The one of `forms` that `player` chooses, whose words the object in `shown` has
@@ -391,7 +399,7 @@ fn copy_to_enter<L: Layout>(
         });
     }
     Ok(Some(ChosenCopy {
-        values: (values, crate::continuous::lasting(offer.duration, player)),
+        values: Taken::single(values, crate::continuous::lasting(offer.duration, player)),
         kept,
         copied,
         ability: offer.ability,

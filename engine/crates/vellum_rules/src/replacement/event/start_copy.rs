@@ -42,6 +42,10 @@ pub(super) fn start_copy<L: Layout>(
         s.remember(slot, crate::state::Memo::FaceUnderCopy(copy.original_face))?;
     }
     s.enter_as_copy(permanent, copy.values, copy.duration)?;
+    while let Some(i) = (sink.copies.iter()).position(|copy| copy.copier == slot) {
+        let copy = sink.copies.remove(i);
+        s.enter_as_copy(permanent, copy.values, copy.duration)?;
+    }
     match sink.linked.iter().position(|linked| linked.copier == slot) {
         Some(i) => {
             let linked = sink.linked.swap_remove(i);
