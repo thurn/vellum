@@ -330,7 +330,7 @@ impl<L: Layout> Gathered<L> {
     /// ([`Prevented::life_to_gain`]).
     fn life_to_gain(&self, game: &Game<'_, L>, player: Seat) -> Result<i64, Full> {
         let (s, t) = (game.state(), game.table());
-        let mut gains: Vec<(ObjectRef<L>, i64)> = Vec::new();
+        let mut gains: Vec<(ObjectRef<L>, i64, u64)> = Vec::new();
         for row in &self.rows {
             // A permanent that has left the battlefield is dealt none.
             if matches!(row.to, Recipient::Permanent(r) if s.permanent(r).is_none())
@@ -339,10 +339,14 @@ impl<L: Layout> Gathered<L> {
                 continue;
             }
             let amount = to_each_token(s, row.to, row.amount, self.combat).to_i64();
-            if let Some((_, total)) = gains.iter_mut().find(|(from, _)| *from == row.source) {
+            let tokens = row.dealers.tokens();
+            if let Some((_, total, events)) =
+                gains.iter_mut().find(|(from, ..)| *from == row.source)
+            {
                 *total = total.checked_add(amount).ok_or_else(Full::here)?;
+                *events = (*events).max(tokens);
             } else {
-                gains.push((row.source, amount));
+                gains.push((row.source, amount, tokens));
             }
         }
         // The lifelink of combat damage is no spell's or ability's doing.
@@ -353,12 +357,12 @@ impl<L: Layout> Gathered<L> {
             life = life.checked_add(more).ok_or_else(Full::here)?;
             Ok(())
         };
-        for (source, amount) in gains {
+        for (source, amount, dealers) in gains {
             // Each token of an attacking stack is a source of its own.
             let events = if self.combat {
                 super::tokens_of(s, source)
             } else {
-                1
+                dealers
             };
             gain(
                 resolving,
@@ -434,7 +438,7 @@ impl<L: Layout> Gathered<L> {
         at_once: Option<&mut AtOnce<L>>,
     ) -> Result<(), Full> {
         let at_once = std::cell::RefCell::new(at_once);
-        let mut gains: Vec<(ObjectRef<L>, Seat, L::Count)> = Vec::new();
+        let mut gains: Vec<(ObjectRef<L>, Seat, L::Count, u64)> = Vec::new();
         let noted = std::cell::RefCell::new(excess);
         self.deal(
             game,
@@ -454,16 +458,27 @@ impl<L: Layout> Gathered<L> {
                     return Ok(());
                 };
                 let life = to_each_token(game.state, row.to, row.amount, false);
-                if let Some((.., total)) = gains.iter_mut().find(|(from, ..)| *from == row.source) {
+                let tokens = row.dealers.tokens();
+                if let Some((.., total, events)) =
+                    gains.iter_mut().find(|(from, ..)| *from == row.source)
+                {
                     *total = total.checked_add(life).ok_or_else(Full::here)?;
+                    *events = (*events).max(tokens);
                 } else {
-                    gains.push((row.source, controller, life));
+                    gains.push((row.source, controller, life, tokens));
                 }
                 Ok(())
             },
         )?;
-        for (_, controller, amount) in gains {
-            life::gain(game, controller, amount.to_layout().ok_or_else(Full::here)?)?;
+        for (_, controller, amount, tokens) in gains {
+            let life = amount.to_layout().ok_or_else(Full::here)?;
+            let events = tokens.min(amount.to_u64());
+            if events > 1 {
+                let events = L::Count::try_from_u64(events).ok_or_else(Full::here)?;
+                life::gain_apart(game, controller, life, events)?;
+            } else {
+                life::gain(game, controller, life)?;
+            }
         }
         Ok(())
     }
