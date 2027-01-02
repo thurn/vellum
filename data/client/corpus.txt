@@ -4809,6 +4809,8 @@ grist-the-hunger-tide/grist-counts-itself-after-paying-its-last-five-loyalty-cou
 grist-the-hunger-tide/grist-repeats-after-milling-an-insect-even-if-its-source-was-bounced
 grist-the-hunger-tide/grist-repeats-after-milling-an-insect-even-if-its-source-was-bounced-next-turn
 grist-the-hunger-tide/grist-repeats-after-milling-an-insect-even-if-its-source-was-bounced-pass
+grist-the-hunger-tide/grist-repeats-when-one-of-several-milled-cards-is-an-insect
+grist-the-hunger-tide/grist-repeats-when-one-of-several-milled-cards-is-an-insect-pass
 grist-the-hunger-tide/grist-skips-the-sacrifice-when-only-the-opponent-controls-a-creature
 grist-the-hunger-tide/grist-skips-the-sacrifice-when-only-the-opponent-controls-a-creature-pass
 grist-the-hunger-tide/grist-targets-a-planeswalker-only-after-the-sacrifice-even-if-grist-left
