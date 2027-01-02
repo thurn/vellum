@@ -195,7 +195,7 @@ pub(super) fn file(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
     // Retire a train held on an exclusion conflict once its deferred landing's replacement has
     // landed on staging outside the cut, so verifiers stop warming the old cut and cut a new one.
     let retired = {
-        let tx = conn.transaction()?;
+        let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         let retired = train::restoration::retire_held_if_replaced(&tx, now)?;
         if retired {
             tx.commit()?;
