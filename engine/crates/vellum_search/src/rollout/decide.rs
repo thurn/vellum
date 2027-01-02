@@ -106,6 +106,7 @@ impl RolloutPolicy {
                     Purpose::PayLife | Purpose::Repeat => {
                         obs.player(p.me).life() > L::Life::from(10u8)
                     }
+                    Purpose::MayPay | Purpose::UnlessPaysLife if p.pays_against_own() => false,
                     Purpose::UnlessPaysLife => {
                         let life = obs.player(p.me).life().quantity_i64();
                         life - i64::from(d.prompt.count) > 5
@@ -400,28 +401,10 @@ impl RolloutPolicy {
                     Some(slot) => small_token(obs, p.me, slot).then_some(1),
                     None => Some(0),
                 }),
-            // An optional payment of several permanents, all or none, is made only with cheap
-            // ones ([`cheap_to_lose`]): declined while there are fewer of them than it takes.
+            // An optional payment of several permanents, all or none, is declined when it would
+            // act against our own spell or permanent, or without enough cheap permanents.
             DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::MaySacrifice => {
-                let mut offers_end = false;
-                let mut cheap = 0;
-                for option in d.candidates.options() {
-                    match option {
-                        Opt::Done => offers_end = true,
-                        Opt::Object(slot) if cheap_to_lose(obs, slot) => {
-                            cheap += obs.shown().multiplicity(slot);
-                        }
-                        _ => {}
-                    }
-                }
-                let decline = offers_end && cheap < u64::from(d.prompt.count);
-                pick.choose_fixed(d, |c| {
-                    Some(match c.object() {
-                        Some(slot) => i32::from(cheap_to_lose(obs, slot)),
-                        None if decline => 2,
-                        None => -1,
-                    })
-                })
+                p.may_sacrifice(d, pick)
             }
             // A payment of creatures with a total power is declined, and one begun ends as soon as it
             // may: creatures of that much power are worth more than what they are given up for.
@@ -835,7 +818,7 @@ fn life_for_x<L: Layout>(t: &GameTable, obs: Observation<'_, L>, player: Seat) -
 
 /// Whether `slot` is a token that is no creature, or has power 1 or less: what a rollout gives
 /// up for an optional payment of permanents.
-fn cheap_to_lose<L: Layout>(obs: Observation<'_, L>, slot: L::Slot) -> bool {
+pub(super) fn cheap_to_lose<L: Layout>(obs: Observation<'_, L>, slot: L::Slot) -> bool {
     let derived = obs.derived(slot);
     obs.object(slot).is_token()
         && (!derived.types.contains(vellum_engine::card::Types::CREATURE) || { derived.power }

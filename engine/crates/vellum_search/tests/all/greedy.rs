@@ -589,6 +589,61 @@ fn life_to_counter_a_spell_is_paid_only_while_more_than_five_would_be_left() {
     assert_eq!(pays(EXTORTION, 12), Some(Opt::Yes));
 }
 
+/// A player offered an optional payment whose effect counters or removes their own spell or
+/// permanent declines: the "any player may [pay]. If a player does, [counter it / put it on
+/// top of its owner's library]" cards ask the caster first, who keeps their life, hand,
+/// creatures and lands.
+#[test]
+fn caster_declines_to_pay_against_own_any_player_may_spell() {
+    use names::{
+        BRAIN_GORGERS, DASH_HOPES, GRIZZLY_BEARS, LIGHTNING_BOLT, MOUNTAIN, PHANTASMAGORIAN,
+        PLAINS, SHIVAN_WUMPUS, SWAMP, TEMPORAL_EXTORTION,
+    };
+    use vellum_scenario::prelude::{ME, Resolve, THEM};
+
+    const EXTORTION: Scenario = Scenario::new("own temporal extortion")
+        .hand(P0, &[TEMPORAL_EXTORTION])
+        .battlefield(P0, &[SWAMP; 4])
+        .actions(&[ME.casts(TEMPORAL_EXTORTION), Resolve]);
+    const HOPES: Scenario = Scenario::new("own dash hopes")
+        .hand(P0, &[LIGHTNING_BOLT, DASH_HOPES])
+        .battlefield(P0, &[MOUNTAIN, SWAMP, SWAMP])
+        .actions(&[
+            ME.casts(LIGHTNING_BOLT),
+            ME.targets_player(THEM),
+            ME.casts(DASH_HOPES),
+            Resolve,
+        ]);
+    const PHANTASM: Scenario = Scenario::new("own phantasmagorian")
+        .hand(P0, &[PHANTASMAGORIAN, PLAINS, PLAINS, PLAINS])
+        .battlefield(P0, &[SWAMP; 7])
+        .actions(&[ME.casts(PHANTASMAGORIAN), Resolve]);
+    const GORGERS: Scenario = Scenario::new("own brain gorgers")
+        .hand(P0, &[BRAIN_GORGERS])
+        .battlefield(P0, &[SWAMP, SWAMP, SWAMP, SWAMP, GRIZZLY_BEARS])
+        .actions(&[ME.casts(BRAIN_GORGERS), Resolve]);
+    const WUMPUS: Scenario = Scenario::new("own shivan wumpus")
+        .hand(P0, &[SHIVAN_WUMPUS])
+        .battlefield(P0, &[MOUNTAIN; 4])
+        .library(P0, &[PLAINS])
+        .actions(&[ME.casts(SHIVAN_WUMPUS), Resolve, Resolve]);
+
+    assert_eq!(
+        answer_for(&EXTORTION, Purpose::UnlessPaysLife).1,
+        Some(Opt::No)
+    );
+    assert_eq!(answer_for(&HOPES, Purpose::UnlessPaysLife).1, Some(Opt::No));
+    assert_eq!(answer_for(&PHANTASM, Purpose::MayPay).1, Some(Opt::No));
+    assert_eq!(
+        answer_for(&GORGERS, Purpose::MaySacrifice).1,
+        Some(Opt::Done)
+    );
+    assert_eq!(
+        answer_for(&WUMPUS, Purpose::MaySacrifice).1,
+        Some(Opt::Done)
+    );
+}
+
 /// "Distribute up to that many +1/+1 counters": the policy distributes all it may, not the one
 /// counter per target that the first option is.
 #[test]

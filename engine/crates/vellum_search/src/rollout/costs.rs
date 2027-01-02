@@ -10,7 +10,9 @@
 //! [`Purpose::Forage`]: vellum_engine::card::Purpose::Forage
 
 use crate::bounded::Quantity as _;
-use vellum_engine::card::{CostAction, CostPart, Words};
+use vellum_engine::card::{
+    Ability, Behavior, Condition, CostAction, CostPart, Effect, Objects, Players, Words,
+};
 use vellum_engine::filter::Filter;
 use vellum_engine::{Choice, Decision, Layout, Opt, UnsignedNumber as _, Zone, ZoneKey};
 
@@ -56,6 +58,51 @@ impl<L: Layout> Policy<'_, L> {
                 }
             }
             _ => Some(0),
+        })
+    }
+
+    /// Whether paying the resolving ability's optional cost would counter or remove a spell or
+    /// permanent the seat's team controls: an "any player may [pay]. If a player does, [counter
+    /// this / move this off the battlefield]" composition.
+    pub(super) fn pays_against_own(&self) -> bool {
+        let Some(entry) = self
+            .obs
+            .resolving_entry()
+            .or_else(|| self.obs.shown().stack().last())
+        else {
+            return false;
+        };
+        if !self.friends.contains(entry.controller()) {
+            return false;
+        }
+        let Some(Behavior::Data(body)) = entry.ability_in(self.t).map(Ability::body) else {
+            return false;
+        };
+        any_player_removes_this(body)
+    }
+
+    /// An optional payment of several permanents, all or none, is declined when it would act
+    /// against the seat's own spell or permanent ([`Self::pays_against_own`]), or while fewer
+    /// cheap permanents ([`super::decide::cheap_to_lose`]) than it takes are offered.
+    pub(super) fn may_sacrifice(&self, d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Choice {
+        let mut offers_end = false;
+        let mut cheap = 0;
+        for option in d.candidates.options() {
+            match option {
+                Opt::Done => offers_end = true,
+                Opt::Object(slot) if super::decide::cheap_to_lose(self.obs, slot) => {
+                    cheap += self.obs.shown().multiplicity(slot);
+                }
+                _ => {}
+            }
+        }
+        let decline = offers_end && (self.pays_against_own() || cheap < u64::from(d.prompt.count));
+        pick.choose_fixed(d, |c| {
+            Some(match c.object() {
+                Some(slot) => i32::from(super::decide::cheap_to_lose(self.obs, slot)),
+                None if decline => 2,
+                None => -1,
+            })
         })
     }
 
@@ -124,4 +171,50 @@ pub(super) fn forage<L: Layout>(d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Cho
         Some(Opt::Done) => Some(0),
         _ => None,
     })
+}
+
+/// Whether `body` is "any player may [pay]. If a player does, [counter this / move this off the
+/// battlefield]", matching `vellum_card_text`'s `any_player_may` composition.
+fn any_player_removes_this(body: &Effect) -> bool {
+    let Effect::ForEachPlayer {
+        players: Players::EachPlayer,
+        starting_with_you: false,
+        effect:
+            &Effect::Sequence(
+                &[
+                    Effect::MayPay {
+                        player: Players::ThatPlayer,
+                        ..
+                    },
+                    Effect::If {
+                        condition: Condition::Did,
+                        then,
+                        otherwise: None,
+                    },
+                ],
+            ),
+    } = *body
+    else {
+        return false;
+    };
+    matches!(
+        *then,
+        Effect::Counter(Objects::This)
+            | Effect::CounterInto {
+                spells: Objects::This,
+                ..
+            }
+            | Effect::Destroy {
+                objects: Objects::This,
+                ..
+            }
+            | Effect::Exile(Objects::This)
+            | Effect::Sacrifice(Objects::This)
+            | Effect::ReturnToHand(Objects::This)
+            | Effect::PutIntoGraveyard(Objects::This)
+            | Effect::PutIntoLibrary {
+                objects: Objects::This,
+                ..
+            }
+    )
 }
