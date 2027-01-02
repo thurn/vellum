@@ -17694,10 +17694,11 @@ was not found and fixed in the same session. Newest first.
   `creatures_tapped_for_convoke_pay_for_x_as_generic_mana` in
   `engine/crates/vellum_rules_tests/tests/all/one_color_each_on_x.rs`.
 - **Opponents kept knowing the order of cards put on the bottom of a library in
-  any order** (CR 401.4). In `engine/crates/vellum_rules/src/zones/library/put.rs`,
-  `put_rest` moved each picked card for `LibraryRest::Bottom(LibraryOrder::Any)`
-  with `put_into` without calling `State::hide_library_order`, unlike
-  `order_on_top` and `arrange_in_place`. `put_rest` now calls
+  any order** (CR 401.4). In
+  `engine/crates/vellum_rules/src/zones/library/put.rs`, `put_rest` moved each
+  picked card for `LibraryRest::Bottom(LibraryOrder::Any)` with `put_into`
+  without calling `State::hide_library_order`, unlike `order_on_top` and
+  `arrange_in_place`. `put_rest` now calls
   `game.state.hide_library_order(player, left)` before the picks whenever the
   cards left are not all interchangeable, so only the player ordering them knows
   their positions afterwards. Guard:
