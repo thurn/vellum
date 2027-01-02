@@ -73,5 +73,55 @@ pub mod scenarios {
                 Resolve,
                 ME.controls(ROBOT, 2),
             ]),
+        BASE.titled(
+            "casting an artifact creature beside Muldrotha with Overflow Submatrix's permission adds a finality counter",
+        )
+        .interaction(&[Card::MuldrothaTheGravetide])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(SELF).sick(),
+                Permanent::new(Card::MuldrothaTheGravetide).sick(),
+                Permanent::new(Card::Forest),
+                Permanent::new(Card::Forest),
+            ],
+        )
+        .graveyard(P0, &[ROBOT, BEARS])
+        .actions(&[
+            ME.casts(ROBOT),
+            ME.deciding(DecisionKind::ChooseObject, 2),
+            ME.chooses(DecisionKind::ChooseObject, SELF),
+            Resolve,
+            ME.counters(ROBOT, CounterKind::Finality, 1),
+            // Muldrotha's creature permission is still open.
+            ME.casts(BEARS),
+            Resolve,
+            ME.controls(BEARS, 1),
+        ]),
+        BASE.titled(
+            "casting an artifact creature beside Muldrotha with Muldrotha's permission adds no finality counter and leaves Overflow Submatrix open",
+        )
+        .interaction(&[Card::MuldrothaTheGravetide, Card::Memnite])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(SELF).sick(),
+                Permanent::new(Card::MuldrothaTheGravetide).sick(),
+            ],
+        )
+        .graveyard(P0, &[ROBOT, Card::Memnite])
+        .actions(&[
+            ME.casts(ROBOT),
+            ME.deciding(DecisionKind::ChooseObject, 2),
+            ME.chooses(DecisionKind::ChooseObject, Card::MuldrothaTheGravetide),
+            ME.chooses_named("Artifact"),
+            Resolve,
+            ME.counters(ROBOT, CounterKind::Finality, 0),
+            // Overflow Submatrix is still open for the second artifact creature.
+            ME.casts(Card::Memnite),
+            ME.chooses(DecisionKind::ChooseObject, SELF),
+            Resolve,
+            ME.counters(Card::Memnite, CounterKind::Finality, 1),
+        ]),
     ];
 }

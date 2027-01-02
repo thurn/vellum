@@ -55,26 +55,51 @@ pub mod scenarios {
         .library(P0, &[BEARS; 4])
         .library(P1, &[MOUNTAIN; 4]);
 
-    pub const SCENARIOS: &[Scenario] = &[BASE
-        .titled("the exiled card is copied for its mana cost and keeps the ability")
-        .hand(P0, &[SELF, MOUNTAIN, MOUNTAIN])
-        .actions(&[
-            ME.casts(SELF),
-            Resolve,
-            Resolve,
-            ME.has(Zone::Exile, BEARS, 1),
-            ME.activates_given(BEARS, 0),
-            Resolve,
-            ME.chooses(DecisionKind::CastOffer, BEARS),
-            Resolve,
-            ME.controls(BEARS, 1),
-            // The card stays in exile and keeps the ability.
-            ME.has(Zone::Exile, BEARS, 1),
-            ME.has(Zone::Exile, MOUNTAIN, 1),
-            ME.activates_given(BEARS, 0),
-            Resolve,
-            // One untapped land doesn't pay for a second copy.
-            ME.controls(BEARS, 1),
-            ME.has(Zone::Exile, MOUNTAIN, 2),
-        ])];
+    pub const SCENARIOS: &[Scenario] = &[
+        BASE.titled("the exiled card is copied for its mana cost and keeps the ability")
+            .hand(P0, &[SELF, MOUNTAIN, MOUNTAIN])
+            .actions(&[
+                ME.casts(SELF),
+                Resolve,
+                Resolve,
+                ME.has(Zone::Exile, BEARS, 1),
+                ME.activates_given(BEARS, 0),
+                Resolve,
+                ME.chooses(DecisionKind::CastOffer, BEARS),
+                Resolve,
+                ME.controls(BEARS, 1),
+                // The card stays in exile and keeps the ability.
+                ME.has(Zone::Exile, BEARS, 1),
+                ME.has(Zone::Exile, MOUNTAIN, 1),
+                ME.activates_given(BEARS, 0),
+                Resolve,
+                // One untapped land doesn't pay for a second copy.
+                ME.controls(BEARS, 1),
+                ME.has(Zone::Exile, MOUNTAIN, 2),
+            ]),
+        BASE.titled("the exiled card is still copied after leaving exile")
+            .interaction(&[Card::PullFromEternity])
+            .hand(P0, &[SELF, MOUNTAIN])
+            .battlefield(P1, &[Card::Plains])
+            .hand(P1, &[Card::PullFromEternity])
+            .actions(&[
+                ME.casts(SELF),
+                Resolve,
+                Resolve,
+                ME.has(Zone::Exile, BEARS, 1),
+                ME.activates_given(BEARS, 0),
+                THEM.casts(Card::PullFromEternity),
+                THEM.targets(BEARS),
+                // Pull from Eternity resolves, moving Grizzly Bears to the graveyard, and then
+                // the activated ability resolves and still offers a copy in exile using last
+                // known information.
+                Resolve,
+                ME.has(Zone::Graveyard, BEARS, 1),
+                ME.chooses(DecisionKind::CastOffer, BEARS),
+                Resolve,
+                ME.controls(BEARS, 1),
+                ME.has(Zone::Exile, BEARS, 0),
+                ME.has(Zone::Graveyard, BEARS, 1),
+            ]),
+    ];
 }

@@ -17814,3 +17814,17 @@ was not found and fixed in the same session. Newest first.
   the payer to arrange them from top to bottom whenever two or more
   non-interchangeable cards arrive in their library. Guard: the bottom-order
   scenario in `engine/cards/cards_2002/jud/battlefield_scrounger.rs`.
+- **Copying a source card to cast during resolution offered nothing after the
+  card left its zone** (CR 608.2h, CR 707.12). When an ability such as the one
+  Q, Stacking the Deck grants to an exiled card resolved with
+  `Effect::MayCast { copy: true, card: Objects::This, .. }` after the card had
+  already left exile, `Scene::objects(Objects::This)` returned empty because
+  `Scene::source` checks that the source is still present, and
+  `may_cast_instruction` in `engine/crates/vellum_rules/src/casting/start.rs`
+  offered no cast. `departed::offer` in
+  `engine/crates/vellum_rules/src/casting/start/departed.rs` now falls back to
+  the source card's last known copiable values (or its card identity when an
+  ability was granted by another card), creates the copy in the zone the ability
+  functioned in, and cleans it up if declined. Guard: the
+  `the exiled card is still copied after leaving exile` scenario in
+  `engine/cards/cards_2026_q4/trk/q_stacking_the_deck.rs`.

@@ -14417,6 +14417,12 @@
     "gap": "Forge's AI, which plays the harness's side, turns down every triggered ability whose first instruction is to shuffle (ShuffleAi.doTriggerNoCost), so the enters ability never goes on the stack and the harness stops with 'Resolve with an empty stack at step 2'."
   },
   {
+    "oracle": "forge",
+    "card": "Q, Stacking the Deck",
+    "scenario": "the exiled card is still copied after leaving exile",
+    "gap": "Forge's AI, which plays the harness's side, turns down every triggered ability whose first instruction is to shuffle (ShuffleAi.doTriggerNoCost), so the enters ability never goes on the stack and the harness stops with 'Resolve with an empty stack at step 2'."
+  },
+  {
     "oracle": "xmage",
     "card": "Tempting Wurm",
     "scenario": "generated 2: cast from hand",

@@ -35,6 +35,10 @@ pub mod scenarios {
         .library(P0, &[ISLAND; 4])
         .library(P1, &[ISLAND; 4]);
 
+    const PAIR: Scenario = Scenario::setup()
+        .library(P0, &[ISLAND; 4])
+        .library(P1, &[ISLAND; 4]);
+
     pub const SCENARIOS: &[Scenario] = &[
         BASE.titled("a creature is cast from outside the game, and then nothing more that turn")
             .battlefield(P0, &[SELF, FOREST, FOREST, ISLAND, Card::Plains])
@@ -79,5 +83,183 @@ pub mod scenarios {
                 Resolve,
                 ME.controls(BEARS, 2),
             ]),
+        PAIR.titled(
+            "casting a creature beside Muldrotha with Muldrotha's permission leaves The Holodeck open for outside the game",
+        )
+        .interaction(&[Card::MuldrothaTheGravetide])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(SELF),
+                Permanent::new(Card::MuldrothaTheGravetide).sick(),
+                Permanent::new(FOREST),
+                Permanent::new(FOREST),
+                Permanent::new(FOREST),
+                Permanent::new(FOREST),
+            ],
+        )
+        .sideboard(P0, &[BEARS])
+        .graveyard(P0, &[BEARS])
+        .actions(&[
+            ME.casts(BEARS),
+            ME.deciding(DecisionKind::ChooseObject, 2),
+            ME.chooses(DecisionKind::ChooseObject, Card::MuldrothaTheGravetide),
+            Resolve,
+            ME.controls(BEARS, 1),
+            ME.casts(BEARS),
+            Resolve,
+            ME.controls(BEARS, 2),
+        ]),
+        PAIR.titled(
+            "casting a creature beside Muldrotha with The Holodeck's permission uses it up and leaves Muldrotha open",
+        )
+        .interaction(&[Card::MuldrothaTheGravetide])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(SELF),
+                Permanent::new(Card::MuldrothaTheGravetide).sick(),
+                Permanent::new(FOREST),
+                Permanent::new(FOREST),
+                Permanent::new(FOREST),
+                Permanent::new(FOREST),
+                Permanent::new(ISLAND),
+            ],
+        )
+        .hand(P0, &[THOPTER])
+        .sideboard(P0, &[Prop::Vanilla])
+        .graveyard(P0, &[BEARS, BEARS])
+        .actions(&[
+            ME.casts(BEARS),
+            ME.deciding(DecisionKind::ChooseObject, 2),
+            ME.chooses(DecisionKind::ChooseObject, SELF),
+            Resolve,
+            ME.controls(BEARS, 1),
+            // Passing, the Thopter in hand and the second Bears via Muldrotha, not the sideboard card.
+            ME.deciding(DecisionKind::Priority, 3),
+            ME.casts(BEARS),
+            Resolve,
+            ME.controls(BEARS, 2),
+        ]),
+        PAIR.titled(
+            "casting a spell beside Serra Paragon with Serra Paragon's permission gives the exile trigger and leaves The Holodeck open",
+        )
+        .interaction(&[Card::SerraParagon, Card::Murder])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(SELF),
+                Permanent::new(Card::SerraParagon).sick(),
+                Permanent::new(FOREST),
+                Permanent::new(FOREST),
+            ],
+        )
+        .sideboard(P0, &[THOPTER])
+        .graveyard(P0, &[BEARS])
+        .battlefield(P1, &[Card::Swamp, Card::Swamp, Card::Swamp])
+        .hand(P1, &[Card::Murder])
+        .actions(&[
+            ME.casts(BEARS),
+            ME.deciding(DecisionKind::ChooseObject, 2),
+            ME.chooses(DecisionKind::ChooseObject, Card::SerraParagon),
+            Resolve,
+            ME.casts(THOPTER),
+            Resolve,
+            ME.controls(THOPTER, 1),
+            ME.passes(),
+            THEM.casts(Card::Murder),
+            THEM.targets(BEARS),
+            Resolve,
+            ME.has(Zone::Exile, BEARS, 1),
+            ME.life(22),
+        ]),
+        PAIR.titled(
+            "casting a spell beside Serra Paragon with The Holodeck's permission leaves Serra Paragon open and adds no exile trigger",
+        )
+        .interaction(&[Card::SerraParagon, Card::Murder])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(SELF),
+                Permanent::new(Card::SerraParagon).sick(),
+                Permanent::new(FOREST),
+                Permanent::new(FOREST),
+            ],
+        )
+        .graveyard(P0, &[BEARS, THOPTER])
+        .battlefield(P1, &[Card::Swamp, Card::Swamp, Card::Swamp])
+        .hand(P1, &[Card::Murder])
+        .actions(&[
+            ME.casts(BEARS),
+            ME.deciding(DecisionKind::ChooseObject, 2),
+            ME.chooses(DecisionKind::ChooseObject, SELF),
+            Resolve,
+            ME.casts(THOPTER),
+            Resolve,
+            ME.controls(THOPTER, 1),
+            ME.passes(),
+            THEM.casts(Card::Murder),
+            THEM.targets(BEARS),
+            ME.has(Zone::Graveyard, BEARS, 1),
+            ME.life(20),
+        ]),
+        PAIR.titled(
+            "playing a land beside Serra Paragon with Serra Paragon's permission gives the exile trigger and leaves The Holodeck open",
+        )
+        .interaction(&[Card::SerraParagon, Card::StoneRain])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(SELF),
+                Permanent::new(Card::SerraParagon).sick(),
+            ],
+        )
+        .sideboard(P0, &[THOPTER])
+        .graveyard(P0, &[ISLAND])
+        .battlefield(P1, &[Card::Mountain, Card::Mountain, Card::Mountain])
+        .hand(P1, &[Card::StoneRain])
+        .actions(&[
+            ME.plays(ISLAND),
+            ME.deciding(DecisionKind::ChooseObject, 2),
+            ME.chooses(DecisionKind::ChooseObject, Card::SerraParagon),
+            ME.casts(THOPTER),
+            Resolve,
+            ME.controls(THOPTER, 1),
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.casts(Card::StoneRain),
+            THEM.targets(ISLAND),
+            Resolve,
+            Resolve,
+            ME.has(Zone::Exile, ISLAND, 1),
+            ME.life(22),
+        ]),
+        PAIR.titled(
+            "playing a land beside Serra Paragon with The Holodeck's permission leaves Serra Paragon open and adds no exile trigger",
+        )
+        .interaction(&[Card::SerraParagon, Card::StoneRain])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(SELF),
+                Permanent::new(Card::SerraParagon).sick(),
+            ],
+        )
+        .graveyard(P0, &[ISLAND, THOPTER])
+        .battlefield(P1, &[Card::Mountain, Card::Mountain, Card::Mountain])
+        .hand(P1, &[Card::StoneRain])
+        .actions(&[
+            ME.plays(ISLAND),
+            ME.deciding(DecisionKind::ChooseObject, 2),
+            ME.chooses(DecisionKind::ChooseObject, SELF),
+            ME.casts(THOPTER),
+            Resolve,
+            ME.controls(THOPTER, 1),
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.casts(Card::StoneRain),
+            THEM.targets(ISLAND),
+            Resolve,
+            ME.has(Zone::Graveyard, ISLAND, 1),
+            ME.life(20),
+        ]),
     ];
 }

@@ -314,31 +314,81 @@ const ALTERNATIVE_COST: &[Scenario] = &[
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 /// Gisa and Geralf's permission covers one Zombie creature spell each turn.
-const ZOMBIE_CAST: &[Scenario] =
-    &[
-        Scenario::new("Gisa and Geralf cast one Zombie from the graveyard a turn")
-            .interaction(&[GHOUL])
-            .permanents(
-                P0,
-                &[
-                    Permanent::new(GISA_AND_GERALF).sick(),
-                    Permanent::new(SWAMP),
-                    Permanent::new(SWAMP),
-                    Permanent::new(ISLAND),
-                ],
-            )
-            .graveyard(P0, &[GHOUL, GHOUL, ELK])
-            .actions(&[
-                // Passing, or a Zombie: not the creature that isn't one.
-                ME.deciding(DecisionKind::Priority, 2),
-                ME.casts(GHOUL),
-                Resolve,
-                ME.controls(GHOUL, 1),
-                ME.has(Zone::Graveyard, GHOUL, 1),
-                // The permission is used: only passing is left.
-                ME.deciding(DecisionKind::Priority, 1),
-            ]),
-    ];
+const ZOMBIE_CAST: &[Scenario] = &[
+    Scenario::new("Gisa and Geralf cast one Zombie from the graveyard a turn")
+        .interaction(&[GHOUL])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(GISA_AND_GERALF).sick(),
+                Permanent::new(SWAMP),
+                Permanent::new(SWAMP),
+                Permanent::new(ISLAND),
+            ],
+        )
+        .graveyard(P0, &[GHOUL, GHOUL, ELK])
+        .actions(&[
+            // Passing, or a Zombie: not the creature that isn't one.
+            ME.deciding(DecisionKind::Priority, 2),
+            ME.casts(GHOUL),
+            Resolve,
+            ME.controls(GHOUL, 1),
+            ME.has(Zone::Graveyard, GHOUL, 1),
+            // The permission is used: only passing is left.
+            ME.deciding(DecisionKind::Priority, 1),
+        ]),
+    Scenario::new(
+        "Casting a Zombie beside Karador with Gisa and Geralf's permission leaves Karador open for another creature",
+    )
+    .interaction(&[GHOUL, names::KARADOR_GHOST_CHIEFTAIN])
+    .permanents(
+        P0,
+        &[
+            Permanent::new(names::KARADOR_GHOST_CHIEFTAIN).sick(),
+            Permanent::new(GISA_AND_GERALF).sick(),
+            Permanent::new(SWAMP),
+            Permanent::new(ISLAND),
+            Permanent::new(ISLAND),
+        ],
+    )
+    .graveyard(P0, &[GHOUL, ELK])
+    .actions(&[
+        ME.casts(GHOUL),
+        ME.chooses(DecisionKind::ChooseObject, GISA_AND_GERALF),
+        Resolve,
+        ME.controls(GHOUL, 1),
+        ME.casts(ELK),
+        Resolve,
+        ME.controls(ELK, 1),
+    ]),
+    Scenario::new(
+        "Casting a Zombie beside Karador with Karador's permission leaves Gisa and Geralf open for another Zombie",
+    )
+    .interaction(&[GHOUL, names::KARADOR_GHOST_CHIEFTAIN])
+    .permanents(
+        P0,
+        &[
+            Permanent::new(names::KARADOR_GHOST_CHIEFTAIN).sick(),
+            Permanent::new(GISA_AND_GERALF).sick(),
+            Permanent::new(SWAMP),
+            Permanent::new(SWAMP),
+            Permanent::new(ISLAND),
+            Permanent::new(ISLAND),
+        ],
+    )
+    .graveyard(P0, &[GHOUL, GHOUL, ELK])
+    .actions(&[
+        ME.casts(GHOUL),
+        ME.chooses(DecisionKind::ChooseObject, names::KARADOR_GHOST_CHIEFTAIN),
+        Resolve,
+        ME.controls(GHOUL, 1),
+        // Passing or the second Zombie via Gisa and Geralf, not the non-Zombie Elk.
+        ME.deciding(DecisionKind::Priority, 2),
+        ME.casts(GHOUL),
+        Resolve,
+        ME.controls(GHOUL, 2),
+    ]),
+];
 
 /// Danitha's permission covers one Aura or Equipment spell each turn.
 const EQUIPMENT_CAST: &[Scenario] =

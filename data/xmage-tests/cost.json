@@ -1024,8 +1024,9 @@
   },
   "cards/cost/modification/KaradorGhostChieftainTest.java::test_castFromGraveyardWithDifferentApproversOtherCast": {
     "hash": "24f1d19ae3bd",
-    "failing": "a cast from a graveyard that two permanents permit takes the first one's permission without asking",
-    "bug": true
+    "scenario": [
+      "Casting a Zombie beside Karador with Gisa and Geralf's permission leaves Karador open for another creature"
+    ]
   },
   "cards/cost/modification/MizzixOfTheIzmagnusTest.java::testReduceFlashbackCosts": {
     "hash": "d66cf70267fe",

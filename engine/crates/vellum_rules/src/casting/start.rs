@@ -42,6 +42,7 @@ use super::permit::{Beyond, allows_face, grant};
 use super::targets::random::cost_awaits_draw;
 
 mod any_number;
+mod departed;
 mod increase;
 mod kind;
 mod limited_free;
@@ -786,6 +787,9 @@ pub(crate) fn may_cast_instruction<L: Layout>(
     let Some(player) = run.one(player) else {
         return Ok(Outcome::NOTHING);
     };
+    if copy && matches!(card, Objects::This) && cards.is_empty() {
+        return departed::offer(run, player, terms, below, face, within_x, instead, shared);
+    }
     let (game, resolution) = run.resolving();
     if within_x {
         cards = kind::within_spent(game.state, game.table, cards, resolution.entry.spent_on_x());

@@ -348,6 +348,15 @@ fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision
         (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::AttachTo => {
             assert_sole_subject_excluded(d, "attachment", at);
         }
+        // Choosing which permanent's permission lets a card be played from a graveyard or
+        // library: `about` is the card being played, and each offered permanent is on the
+        // battlefield.
+        (Shape::Pick, Part::Pick)
+            if d.prompt.purpose == Purpose::PlayPermission && !d.about.is_empty() =>
+        {
+            assert_sole_subject_excluded(d, "card being played", at);
+            assert_on_battlefield(state, offered(d), at);
+        }
         // Removing counters from permanents as something enters (Sin, Unending Cataclysm):
         // `about` is the entering object, and each offered permanent is on the battlefield
         // (under any player's control) and is not the entering object.
