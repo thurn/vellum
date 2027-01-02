@@ -199,18 +199,20 @@ const LANDS_ARE_DESERTS: &[Scenario] = &[
             Resolve,
             ME.controls(SAND_WARRIOR, 2),
         ]),
-    Scenario::new("a modal land's back face in the graveyard is a Desert that Hazezon lets you play")
-        .interaction(&[HAZEZON, PATHWAY])
-        .battlefield(P0, &[CHANTER, HAZEZON])
-        .graveyard(P0, &[PATHWAY])
-        .actions(&[
-            // To play the front face, to play the back face, to activate Dune Chanter, or to pass.
-            ME.deciding(DecisionKind::Priority, 4),
-            ME.plays(PATHWAY_BACK),
-            ME.has(Zone::Graveyard, PATHWAY, 0),
-            Resolve,
-            ME.controls(SAND_WARRIOR, 2),
-        ]),
+    Scenario::new(
+        "a modal land's back face in the graveyard is a Desert that Hazezon lets you play",
+    )
+    .interaction(&[HAZEZON, PATHWAY])
+    .battlefield(P0, &[CHANTER, HAZEZON])
+    .graveyard(P0, &[PATHWAY])
+    .actions(&[
+        // To play the front face, to play the back face, to activate Dune Chanter, or to pass.
+        ME.deciding(DecisionKind::Priority, 4),
+        ME.plays(PATHWAY_BACK),
+        ME.has(Zone::Graveyard, PATHWAY, 0),
+        Resolve,
+        ME.controls(SAND_WARRIOR, 2),
+    ]),
     Scenario::new("a modal land in the graveyard without Dune Chanter offers neither face")
         .interaction(&[HAZEZON, PATHWAY, BOLT])
         .battlefield(P0, &[HAZEZON, MOUNTAIN])
