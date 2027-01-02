@@ -50,6 +50,10 @@ pub(super) struct Kept<L: Layout> {
     amount: u64,
 }
 
+/// A limited shield or redirection found in [`Prevented::share`], with its owning permanent (if
+/// any) and remaining amount.
+type Limited<S> = (Candidate<S>, Option<S>, u64);
+
 /// The damage that one source would deal to one recipient.
 struct Part<L: Layout> {
     damage: Damage<L>,
@@ -125,7 +129,6 @@ impl<L: Layout> Prevented<L> {
         if parts.len() < 2 {
             return Ok(());
         }
-        type Limited<S> = (Candidate<S>, Option<S>, u64);
         let mut limited: Vec<Limited<L::Slot>> = Vec::new();
         for part in &mut parts {
             let all = candidates(s, t, &part.damage, self, &[])?;
