@@ -2,14 +2,17 @@ import AppKit
 import MetalKit
 
 final class LiveView: MTKView, MTKViewDelegate {
-  let renderer: Renderer
-  var state = Study()
+  let view: GalleryView
+  var gallery = Gallery()
+  var state: Study {
+    get { gallery.state }
+    set { gallery.state = newValue }
+  }
   var last = CACurrentMediaTime()
   var tracker: NSTrackingArea?
-  var changed: (() -> Void)?
   var dirty = true
   init(_ renderer: Renderer) {
-    self.renderer = renderer
+    self.view = GalleryView(renderer)
     super.init(frame: .zero, device: renderer.device)
     colorPixelFormat = .bgra8Unorm
     colorspace = colorSpace
@@ -36,9 +39,15 @@ final class LiveView: MTKView, MTKViewDelegate {
   }
   func track(_ event: NSEvent) {
     let p = convert(event.locationInWindow, from: nil)
-    state.pointer = Pt(
-      Float(1440 * p.x / bounds.width),
-      Float(900 * (isFlipped ? p.y : bounds.height - p.y) / bounds.height))
+    gallery.point(
+      CGPoint(
+        x: 1440 * p.x / bounds.width,
+        y: 900 * (isFlipped ? p.y : bounds.height - p.y) / bounds.height))
+    dirty = true
+    if gallery.action != nil {
+      NSCursor.pointingHand.set()
+      return
+    }
     switch state.hit(state.pointer) {
     case .field: NSCursor.iBeam.set()
     case nil: NSCursor.arrow.set()
@@ -47,19 +56,23 @@ final class LiveView: MTKView, MTKViewDelegate {
   }
   func notify() {
     dirty = true
-    changed?()
+    window?.title =
+      gallery.expanded
+      ? "Nebula  ·  \(GalleryScreen.all[gallery.index].title)  ·  Esc returns to the gallery"
+      : "Nebula  ·  Screen gallery"
   }
   override func mouseEntered(with event: NSEvent) { track(event) }
   override func mouseMoved(with event: NSEvent) { track(event) }
   override func cursorUpdate(with event: NSEvent) { track(event) }
   override func mouseExited(with event: NSEvent) {
-    state.pointer = [-1000, -1000]
+    gallery.point(CGPoint(x: -500, y: -500))
+    dirty = true
     NSCursor.arrow.set()
   }
   override func mouseDown(with event: NSEvent) {
     window?.makeFirstResponder(self)
     track(event)
-    state.click()
+    gallery.click()
     notify()
   }
   override func mouseDragged(with event: NSEvent) { track(event) }
@@ -83,7 +96,7 @@ final class LiveView: MTKView, MTKViewDelegate {
   }
   override func keyDown(with event: NSEvent) {
     if event.keyCode == 53 {
-      state.escape()
+      gallery.escape()
       notify()
       return
     }
@@ -112,17 +125,24 @@ final class LiveView: MTKView, MTKViewDelegate {
       return
     }
     if event.isARepeat { return }
-    let pages = Page.allCases
     switch event.keyCode {
     case 49: state.replay(event.modifierFlags.contains(.shift))
-    case 123: state.show(pages[(state.page.rawValue + 3) % 4])
-    case 124, 48: state.show(pages[(state.page.rawValue + 1) % 4])
+    case 126: gallery.choose(gallery.index - 1)
+    case 125: gallery.choose(gallery.index + 1)
+    case 123: gallery.nextState(-1)
+    case 124: gallery.nextState(1)
+    case 48: gallery.nextState(event.modifierFlags.contains(.shift) ? -1 : 1)
     default:
-      switch event.charactersIgnoringModifiers?.lowercased() {
-      case "1", "2", "3", "4":
-        if let n = Int(event.charactersIgnoringModifiers ?? "") { state.show(pages[n - 1]) }
+      let key = event.charactersIgnoringModifiers?.lowercased() ?? ""
+      switch key {
       case "p": state.paused.toggle()
-      default: super.keyDown(with: event)
+      case "f": gallery.focus()
+      default:
+        if let n = Int(key) {
+          gallery.choose(n == 0 ? 9 : n - 1)
+        } else {
+          super.keyDown(with: event)
+        }
       }
     }
     notify()
@@ -136,7 +156,7 @@ final class LiveView: MTKView, MTKViewDelegate {
     state.tick(min(Float(now - last), 0.067))
     if before != state.page { notify() }
     guard let d = currentDrawable else { return }
-    renderer.draw(d.texture, state, drawable: d)
+    self.view.draw(d.texture, gallery, drawable: d)
     dirty = false
   }
 }
@@ -145,8 +165,6 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
   let renderer: Renderer
   var window: NSWindow!
   var canvas: LiveView!
-  var layouts: NSSegmentedControl!
-  var replay: NSButton!, pause: NSButton!
   init(_ renderer: Renderer) { self.renderer = renderer }
   func applicationDidFinishLaunching(_ notification: Notification) {
     let menu = NSMenu()
@@ -163,70 +181,35 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let screen = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
     let w = floor(min(1620, screen.width - 52, (screen.height - 140) * 1.60))
     let win = NSWindow(
-      contentRect: NSRect(x: 0, y: 0, width: w, height: w / 1.60 + 54),
+      contentRect: NSRect(x: 0, y: 0, width: w, height: w / 1.60),
       styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false
     )
     window = win
     win.isReleasedWhenClosed = false
     win.delegate = self
-    win.title = "Nebula  ·  Nebula Menus"
     win.appearance = NSAppearance(named: .darkAqua)
     win.backgroundColor = color(0x161425)
     let container = win.contentView!
     canvas = LiveView(renderer)
-    layouts = NSSegmentedControl(
-      labels: Page.allCases.map(\.title), trackingMode: .selectOne, target: self,
-      action: #selector(layoutChanged))
-    replay = NSButton(title: "Ripple", target: self, action: #selector(play))
-    pause = NSButton(title: "Pause", target: self, action: #selector(togglePause))
-    layouts.toolTip = "Tab moves to the next scene. Esc returns from the match to the menu."
-    replay.toolTip = "Space plays the primary response. Shift-Space plays the secondary."
-    let bar = NSStackView(views: [layouts, replay, pause])
-    bar.orientation = .horizontal
-    bar.spacing = 12
-    for element in [canvas as NSView, bar as NSView] {
-      container.addSubview(element)
-      element.translatesAutoresizingMaskIntoConstraints = false
-    }
+    container.addSubview(canvas)
+    canvas.translatesAutoresizingMaskIntoConstraints = false
     NSLayoutConstraint.activate([
       canvas.centerXAnchor.constraint(equalTo: container.centerXAnchor),
-      canvas.centerYAnchor.constraint(equalTo: container.centerYAnchor, constant: -27),
+      canvas.centerYAnchor.constraint(equalTo: container.centerYAnchor),
       canvas.widthAnchor.constraint(equalTo: canvas.heightAnchor, multiplier: 1.6),
       canvas.widthAnchor.constraint(lessThanOrEqualTo: container.widthAnchor),
-      canvas.heightAnchor.constraint(lessThanOrEqualTo: container.heightAnchor, constant: -54),
-      bar.centerXAnchor.constraint(equalTo: container.centerXAnchor),
-      bar.centerYAnchor.constraint(equalTo: container.bottomAnchor, constant: -27),
-      pause.widthAnchor.constraint(equalToConstant: 83),
+      canvas.heightAnchor.constraint(lessThanOrEqualTo: container.heightAnchor),
     ])
     let fill = canvas.widthAnchor.constraint(equalTo: container.widthAnchor)
     fill.priority = .defaultHigh
     fill.isActive = true
-    win.contentMinSize = NSSize(width: max(900, bar.fittingSize.width + 40), height: 510)
-    canvas.changed = { [weak self] in self?.sync() }
-    sync()
+    win.contentMinSize = NSSize(width: 960, height: 600)
+    canvas.notify()
     win.center()
     win.makeKeyAndOrderFront(nil)
     win.makeFirstResponder(canvas)
     win.acceptsMouseMovedEvents = true
     NSApplication.shared.activate(ignoringOtherApps: true)
-  }
-  func sync() {
-    let s = canvas.state
-    layouts.selectedSegment = s.page.rawValue
-    pause.title = s.paused ? "Resume" : "Pause"
-    window.makeFirstResponder(canvas)
-  }
-  @objc func layoutChanged() {
-    canvas.state.show(Page.allCases[layouts.selectedSegment])
-    canvas.notify()
-  }
-  @objc func play() {
-    canvas.state.replay(false)
-    canvas.notify()
-  }
-  @objc func togglePause() {
-    canvas.state.paused.toggle()
-    canvas.notify()
   }
   func windowDidResignKey(_ notification: Notification) {
     canvas.state.down = nil

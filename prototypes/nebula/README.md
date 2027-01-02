@@ -1,9 +1,9 @@
 # Nebula design studies
 
-Start with [Nebula Menus](menus). It puts the current Multiplayer experiments
-and the in-game prompts in one macOS app. The studies are local Swift and Metal
-mockups. They simulate presses, invite entry and screen changes. They never
-create a lobby, send an invite or play a game.
+Start with the [Nebula Menus gallery](menus). Each thumbnail opens a whole
+screen. Related states share a row beneath its live preview. The studies are
+local Swift and Metal mockups. They simulate presses, invite entry and screen
+changes. They never create a lobby, send an invite or play a game.
 
 **These prototypes are temporary.** At the end of design iteration, we will
 migrate the Vellum client to the new Nebula design system. As part of that
@@ -52,12 +52,19 @@ build also builds the original Buttons study to draw the shared icon. The apps
 compile their Metal shaders at runtime. Generated files stay under the ignored
 `out/` directory.
 
-- Use **1** through **4** for Direct, Selector, In play and Opening hand when
-  the invite field is unfocused. Any nonblank text works as a sample invite.
-- Hosting, joining or rejoining opens the mock match. **Esc** returns to the
-  menu.
+- Pick a thumbnail or use the up and down arrows to change screens. **1**
+  through **9** jump to the first nine screens and **0** jumps to the tenth. The
+  sidebar shows three screens per page.
+- Choose a state beneath the preview or use the left and right arrows.
+  Multiplayer groups Direct, Direct with an invite, Selector, Selector with an
+  invite and Selector with Rejoin selected. Any nonblank invite text works.
+- Click **Expand** or press **F** for a full-window preview. **Esc** returns to
+  the gallery. Hosting, joining or rejoining opens the mock match. In the
+  gallery, **Esc** from the match returns to the menu with the invite intact.
 - **Ripple** or **Space** replays the primary ripple in place. **Shift-Space**
-  replays the in-game secondary. **Pause** freezes the animation.
+  replays the in-game secondary. **Pause** freezes the animation. While the
+  invite field has focus, press **Esc** to leave the field before using keyboard
+  shortcuts.
 
 ## Recover an earlier study
 
@@ -81,6 +88,12 @@ Hold Option in the Panel or Desktop view to see the reference. Keep screenshots,
 builds and recordings out of Git.
 
 ## Continue iterating
+
+Register each screen once in `GalleryScreen.all` in
+[Gallery.swift](menus/Gallery.swift). Add its starting states to `Preset` and
+map them to and from `Study`. Group new states of an existing screen with its
+original entry. The [gallery renderer](menus/GalleryView.swift) uses the same
+live texture for the large preview and its selected thumbnail.
 
 Start in [Interaction.swift](menus/Interaction.swift) for screen state, hit
 targets and timing, [Lobby.swift](menus/Lobby.swift) for Multiplayer, and

@@ -53,6 +53,16 @@ func proofs(_ r: Renderer, _ folder: String) throws {
   try save("InPlay")
   s.show(.hand)
   try save("OpeningHand")
+  let view = GalleryView(r)
+  var gallery = Gallery()
+  view.draw(target, gallery)
+  try png(target, folder + "/Gallery.png")
+  gallery.load(.join)
+  view.draw(target, gallery)
+  try png(target, folder + "/GalleryInvite.png")
+  gallery.load(.play)
+  view.draw(target, gallery)
+  try png(target, folder + "/GalleryPlay.png")
 }
 
 func check(_ r: Renderer) {
@@ -130,6 +140,7 @@ func check(_ r: Renderer) {
     precondition(s.page == .selector && s.selected == route)
   }
   print("Selector paths passed")
+  checkGallery(r)
   for page in Page.allCases {
     var s = Study()
     s.show(page)
@@ -208,4 +219,74 @@ func reel(_ r: Renderer) {
       FileHandle.standardOutput.write(bytes(image))
     }
   }
+}
+
+// Gallery controls and the embedded study share a mouse. Drive both with
+// canvas coordinates to catch a preview whose click targets drift on resize.
+func checkGallery(_ r: Renderer) {
+  var g = Gallery()
+  let view = GalleryView(r)
+  let target = r.target(1440, 900)
+  func click(_ p: CGPoint) {
+    g.point(p)
+    g.click()
+    g.state.down = nil
+  }
+  func tap(_ box: CGRect) { click(CGPoint(x: box.midX, y: box.midY)) }
+  func clickInPreview(_ x: CGFloat, _ y: CGFloat) {
+    let area = g.viewport
+    click(CGPoint(x: area.minX + x * area.width / 1440, y: area.minY + y * area.height / 900))
+  }
+  let presets = GalleryScreen.all.flatMap { $0.states }
+  precondition(presets.count == Preset.allCases.count && Set(presets) == Set(Preset.allCases))
+  let pages = stride(from: 0, to: 10, by: GalleryLayout.rows).map {
+    GalleryLayout.visible($0, count: 10)
+  }
+  precondition(pages.flatMap(Array.init) == Array(0..<10) && pages.last == 9..<10)
+  for (i, screen) in GalleryScreen.all.enumerated() {
+    tap(GalleryLayout.thumbnail(i))
+    precondition(g.index == i)
+    for (preset, box) in g.layout.tabs {
+      precondition(box.maxX < 1440)
+      if screen.states.count > 1 { tap(box) }
+      precondition(g.layout.selected == preset)
+      view.draw(target, g)
+    }
+  }
+  g.load(.direct)
+  clickInPreview(1060, 479)
+  precondition(g.state.focused)
+  g.state.setText("TEST")
+  precondition(g.layout.selected == .invite)
+  clickInPreview(1157, 561)
+  precondition(g.state.departure != nil)
+  g.state.tick(1.3)
+  precondition(g.layout.selected == .play)
+  tap(GalleryLayout.thumbnail(0))
+  precondition(g.layout.selected == .invite && g.state.invite == "TEST")
+  g.nextState(1)
+  precondition(g.layout.selected == .selector)
+  clickInPreview(1110, 539)
+  precondition(g.layout.selected == .rejoin)
+  for (action, box) in GalleryLayout.tools {
+    tap(box)
+    switch action {
+    case .ripple: precondition(!g.state.wave[0].isEmpty && g.state.departure == nil)
+    case .pause:
+      precondition(g.state.paused)
+      tap(box)
+    case .expand:
+      precondition(g.expanded)
+      view.draw(target, g)
+      let enlarged = bytes(target)
+      r.draw(target, g.state)
+      precondition(enlarged == bytes(target))
+      clickInPreview(1157, 746)
+      precondition(g.state.departure != nil)
+      g.escape()
+      precondition(!g.expanded)
+    default: preconditionFailure()
+    }
+  }
+  print("Gallery navigation, state selection and expanded preview passed")
 }

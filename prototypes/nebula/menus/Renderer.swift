@@ -108,6 +108,11 @@ final class Renderer {
   }
   func draw(_ dest: MTLTexture, _ state: Study, drawable: MTLDrawable? = nil) {
     let cmd = queue.makeCommandBuffer()!
+    encode(dest, state, cmd)
+    submit(cmd, drawable)
+  }
+
+  func encode(_ dest: MTLTexture, _ state: Study, _ cmd: MTLCommandBuffer) {
     let sky = backdrop(state.page.menu ? 0 : (state.page == .play ? 1 : 2), cmd)
     let e = encoder(cmd, dest)
     if state.page.menu {
@@ -164,6 +169,9 @@ final class Renderer {
       e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
     }
     e.endEncoding()
+  }
+
+  func submit(_ cmd: MTLCommandBuffer, _ drawable: MTLDrawable?) {
     if let d = drawable { cmd.present(d) }
     cmd.commit()
     if drawable == nil {
