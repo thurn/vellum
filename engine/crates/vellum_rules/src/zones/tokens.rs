@@ -165,8 +165,6 @@ fn create_batch<L: Layout>(
     // The tokens of another kind that an effect adds to these ("those tokens plus a 1/1 green
     // Frog creature token").
     let mut added = crate::replacement::AddedTokens::<L>::new();
-    // Asked first, since the number may depend on what the tokens are.
-    let copied = crate::replacement::copies_instead(game, controller, count)?;
     // Every caller creates tokens from an effect, so `by_effect` is true.
     let (count, instead) = crate::replacement::tokens(
         game,
@@ -174,7 +172,6 @@ fn create_batch<L: Layout>(
             controller,
             count,
             what: &what,
-            copied,
             by_effect: true,
         },
         &mut added,
@@ -183,21 +180,25 @@ fn create_batch<L: Layout>(
     let mut what = what;
     let mut entry = entry;
     let mut may_stack = may_stack;
-    if let Some(host) = copied {
-        // The tokens are copies instead (see CR 707.2): with the X or the creator of a token
-        // copied, not that of the tokens replaced, and not attached to what those would have been.
-        what = as_copied(t, s.copiable_to_copy(host));
-        entry.link = EntryLink::None;
-        entry = entry.inheriting(inherited(t, what, s.inherited(t, host)));
-        entry.attach = None;
-        may_stack &= entry.x.is_zero();
-    }
-    if let Some(token) = instead {
-        // Its characteristics replace all of theirs, the X of an X/X token's too.
-        what = token.made(s, t)?;
-        entry.x = L::Count::ZERO;
-        entry.link = EntryLink::None;
-        entry.attach = None;
+    match instead {
+        Some(crate::replacement::TokenInstead::Copy(host)) => {
+            // The tokens are copies instead (see CR 707.2): with the X or the creator of a token
+            // copied, not that of the tokens replaced, and not attached to what those would have
+            // been.
+            what = as_copied(t, s.copiable_to_copy(host));
+            entry.link = EntryLink::None;
+            entry = entry.inheriting(inherited(t, what, s.inherited(t, host)));
+            entry.attach = None;
+            may_stack &= entry.x.is_zero();
+        }
+        Some(crate::replacement::TokenInstead::Token(token)) => {
+            // Its characteristics replace all of theirs, the X of an X/X token's too.
+            what = token.made(s, t)?;
+            entry.x = L::Count::ZERO;
+            entry.link = EntryLink::None;
+            entry.attach = None;
+        }
+        None => {}
     }
     let what = what.as_entering(t);
     let count_u64 = vellum_kernel::UnsignedNumber::to_u64(count);

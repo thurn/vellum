@@ -17892,3 +17892,17 @@ was not found and fixed in the same session. Newest first.
   `seeded_boards_agree_with_the_reference` in
   `engine/crates/vellum_rules_tests/tests/all/multiplayer/combat/crowded.rs`,
   which now includes `Test Shy` with `Governed::UnlessGreaterPower`.
+- **Offers to create token copies instead ignored the order of other token
+  replacements** (CR 616.1, CR 616.1f). `create_batch` and
+  `zones::tokens::together::replaced` called `replacement::copies_instead`
+  before `replacement::tokens`, so a player with Mirrormind Crown or Moonlit
+  Meditation beside an adder such as Worldwalker Helm could never apply the
+  adder first to copy the added token too, and an effect replacing tokens with
+  another token (`Rewrite::CreateInstead`) always overwrote an accepted copy
+  even when applied before it. Copy offers are now `Change::Copies` candidates
+  in `replacement::tokens` beside `Change::Instead`, with `TokenInstead`
+  recording whichever replacement applied last and draining prior added tokens
+  when copies are accepted. Guard:
+  `copies_offered_and_added_token_follow_chosen_order` and
+  `copies_offered_and_create_instead_follow_chosen_order` in
+  `engine/crates/vellum_rules_tests/tests/all/added_to_types.rs`.

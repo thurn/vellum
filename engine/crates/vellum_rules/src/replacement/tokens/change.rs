@@ -50,6 +50,9 @@ pub(in crate::replacement) enum Change {
     /// Offers that many of one of these tokens instead of all of them
     /// ([`Rewrite::MayCreateInstead`]).
     Instead(&'static [AddedToken]),
+    /// Offers that many copies of a permanent instead of all of them
+    /// ([`Rewrite::MayCreateCopiesOf`], [`Rewrite::FirstTokensAsChosenCopies`]).
+    Copies(super::chosen_copies::Source),
     /// Makes that many of this token instead of the tokens with one of these types
     /// ([`Rewrite::CreateInstead`]).
     CreateInstead(AddedToken, Types),
@@ -75,6 +78,7 @@ impl Change {
             | Change::PlusEach(_)
             | Change::Replace(..)
             | Change::Instead(_)
+            | Change::Copies(_)
             | Change::CreateInstead(..) => Ok(n),
         }
     }

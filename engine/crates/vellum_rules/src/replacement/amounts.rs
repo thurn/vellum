@@ -90,6 +90,7 @@ fn milled_in_order<L: Layout>(
             | Change::PlusEach(_)
             | Change::Replace(..)
             | Change::Instead(_)
+            | Change::Copies(_)
             | Change::CreateInstead(..)
             | Change::TransformAndSetLife(_)
             | Change::DrawInstead
@@ -266,6 +267,7 @@ fn gained<L: Layout>(
             | Change::PlusEach(_)
             | Change::Replace(..)
             | Change::Instead(_)
+            | Change::Copies(_)
             | Change::CreateInstead(..)
             | Change::TransformAndSetLife(_)
             | Change::DrawInstead
@@ -316,6 +318,7 @@ pub(crate) fn life_to_gain<L: Layout>(
             | Change::PlusEach(_)
             | Change::Replace(..)
             | Change::Instead(_)
+            | Change::Copies(_)
             | Change::CreateInstead(..)
             | Change::GainThatMuchLife
             | Change::TransformAndSetLife(_) => {}

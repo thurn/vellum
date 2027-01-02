@@ -74,7 +74,7 @@ pub(crate) use damage::{
 mod umbra_armor;
 pub(crate) use destruction::destruction;
 pub(crate) use tokens::{
-    AddedTokens, Tokens, copies_instead, creator, only_multiplied, tokens, tokens_of_kinds,
+    AddedTokens, TokenInstead, Tokens, creator, only_multiplied, tokens, tokens_of_kinds,
 };
 pub(crate) use umbra_armor::{
     destroyed_for_damage, named, saves_from_damage, saves_from_effect, unresolved_destruction,

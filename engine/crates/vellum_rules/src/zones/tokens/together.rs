@@ -550,31 +550,21 @@ fn replaced<L: Layout>(
 ) -> Result<Created<L>, Full> {
     let mut added = crate::replacement::AddedTokens::<L>::new();
     let mut counts: Vec<_> = (kinds.iter())
-        .map(|&(_, count, _)| (count, None::<super::ReadToken>))
+        .map(|&(_, count, _)| (count, None::<crate::replacement::TokenInstead<L>>))
         .collect();
-    let sum = |counts: &[(L::Count, Option<super::ReadToken>)]| {
-        (counts.iter()).try_fold(L::Count::ZERO, |total, &(count, _)| {
-            total.checked_add(count).ok_or(Full::here())
-        })
-    };
-    // Asked first, since the numbers may depend on what the tokens are.
-    let copied = crate::replacement::copies_instead(game, controller, sum(&counts)?)?;
-    let as_kinds = crate::replacement::tokens_of_kinds;
-    as_kinds(game, controller, kinds, copied, &mut counts, &mut added)?;
-    let instead = (counts.iter())
-        .map(|(_, token)| copied.is_some() || token.is_some())
-        .collect();
+    crate::replacement::tokens_of_kinds(game, controller, kinds, &mut counts, &mut added)?;
+    let instead = (counts.iter()).map(|(_, kind)| kind.is_some()).collect();
     let mut made = Vec::with_capacity(kinds.len());
-    for (&(what, _, kept), (count, token)) in kinds.iter().zip(counts) {
-        made.push(match (token, copied) {
+    for (&(what, _, kept), (count, kind)) in kinds.iter().zip(counts) {
+        made.push(match kind {
             // Each of them is this token instead.
-            (Some(token), _) => (
+            Some(crate::replacement::TokenInstead::Token(token)) => (
                 token.made(game.state, game.table)?,
                 count,
                 Inherited::NOTHING,
             ),
             // Every one of them is a copy of this instead (see CR 707.2).
-            (None, Some(host)) => {
+            Some(crate::replacement::TokenInstead::Copy(host)) => {
                 let what = as_copied(game.table, game.state.copiable_to_copy(host));
                 (
                     what,
@@ -582,7 +572,7 @@ fn replaced<L: Layout>(
                     inherited(game.table, what, game.state.inherited(game.table, host)),
                 )
             }
-            (None, None) => (what, count, kept),
+            None => (what, count, kept),
         });
     }
     Ok(Created {

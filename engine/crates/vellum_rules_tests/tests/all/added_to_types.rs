@@ -11,7 +11,7 @@ use vellum_card::{Arrival, CopyChange, CopyException, ExceptIx, Replacement, Rew
 use super::LAND;
 use super::cast::{Game, cast};
 use crate::facade::ids::Slot;
-use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
+use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
 
 /// A colorless 1/1 creature token, no artifact.
 static SOLDIER: CardDef = card(
@@ -88,6 +88,26 @@ static MOON: CardDef = card(
             )),
         ])],
 );
+
+static ANGEL: CardDef = card(
+    "Test Angel",
+    &[Face::EMPTY.types(Types::CREATURE).power_toughness(4, 4)],
+);
+
+/// "If one or more creature tokens would be created under your control, that many 4/4 Angel
+/// creature tokens are created instead."
+static VISITATION: CardDef = card(
+    "Test Visitation",
+    &[Face::EMPTY
+        .cost(mana("{0}"))
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::replacing(&Replacement::creates_instead(
+            Players::You,
+            Types::CREATURE,
+            &ANGEL,
+        ))])],
+)
+.creating(&[&ANGEL]);
 
 static BEAR: CardDef = card(
     "Test Bear",
@@ -180,6 +200,7 @@ static CARDS: CardTable = CardTable::new(&[
     &MINER,
     &JEWELER,
     &MOON,
+    &VISITATION,
     &BEAR,
     &BLADE,
     &HOARD,
@@ -196,6 +217,7 @@ const DECK: &Decklist = &[
     (2, MINER.name),
     (1, JEWELER.name),
     (1, MOON.name),
+    (1, VISITATION.name),
     (1, BEAR.name),
     (1, BLADE.name),
     (1, HOARD.name),
@@ -312,33 +334,120 @@ fn an_artifact_token_that_another_effect_adds_counts() {
 }
 
 /// Tokens created as copies of an artifact instead are artifact tokens, to which it then applies
-/// ([CR 616.1f]). It has applied already to artifact tokens that become copies.
+/// ([CR 616.1f]).
 ///
 /// [CR 616.1f]: https://yawgatog.com/resources/magic-rules/#R6161f
 #[test]
 fn it_applies_to_tokens_made_copies_of_an_artifact_instead() {
-    for (host, spell, charts) in [
-        (BLADE.name, SOLDIERS.name, 1),
-        (BEAR.name, SOLDIERS.name, 0),
-        (BLADE.name, GEMS.name, 1),
-    ] {
+    for (host, charts) in [(BLADE.name, 1), (BEAR.name, 0)] {
         let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
         g.give(g.me, HELM.name, Zone::Battlefield);
         let copied = g.give(g.me, host, Zone::Battlefield);
         let moon = g.give(g.me, MOON.name, Zone::Battlefield);
         let (aura, enchanted) = (g.s.permanent_at(moon), g.s.permanent_at(copied));
         g.s.attach(aura.unwrap(), enchanted.unwrap());
-        let slot = g.give(g.me, spell, Zone::Hand);
+        let slot = g.give(g.me, SOLDIERS.name, Zone::Hand);
         g.pick(cast(slot));
         g.pass_both();
         let d = g.current();
-        assert_eq!(d.kind, DecisionKind::YesNo, "{host} {spell}");
-        let yes = (0..d.len() as u16)
-            .map(Choice)
-            .find(|&c| d.candidates.option(c) == Some(Opt::Yes));
-        g.choose(yes.unwrap());
+        assert_eq!(d.kind, DecisionKind::YesNo, "{host}");
+        g.pick(Opt::Yes);
         let made = if host == BLADE.name { &BLADE } else { &BEAR };
-        assert_eq!(count(&g, made), 2, "{host} {spell}");
-        assert_eq!(count(&g, &CHART), charts, "{host} {spell}");
+        assert_eq!(count(&g, made), 2, "{host}");
+        assert_eq!(count(&g, &CHART), charts, "{host}");
+    }
+}
+
+/// With an effect that adds a token to artifact tokens and an offer of copies instead, the player
+/// chooses the order ([CR 616.1]). Applying the adder first makes the added token a copy too;
+/// applying the copy offer first keeps the added token as itself when the copied permanent is an
+/// artifact, or keeps the adder from applying when it is not.
+///
+/// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
+#[test]
+fn copies_offered_and_added_token_follow_chosen_order() {
+    for (host, helm_first, copies, charts) in [
+        (BLADE.name, true, 3, 0),
+        (BLADE.name, false, 2, 1),
+        (BEAR.name, true, 3, 0),
+        (BEAR.name, false, 2, 0),
+    ] {
+        let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+        let helm = g.give(g.me, HELM.name, Zone::Battlefield);
+        let copied = g.give(g.me, host, Zone::Battlefield);
+        let moon = g.give(g.me, MOON.name, Zone::Battlefield);
+        let (aura, enchanted) = (g.s.permanent_at(moon), g.s.permanent_at(copied));
+        g.s.attach(aura.unwrap(), enchanted.unwrap());
+        let slot = g.give(g.me, GEMS.name, Zone::Hand);
+        g.pick(cast(slot));
+        g.pass_both();
+        assert_eq!(
+            g.current().kind,
+            DecisionKind::ChooseObject,
+            "{host} helm_first={helm_first}"
+        );
+        g.pick(Opt::Object(if helm_first { helm } else { moon }));
+        assert_eq!(
+            g.current().kind,
+            DecisionKind::YesNo,
+            "{host} helm_first={helm_first}"
+        );
+        g.pick(Opt::Yes);
+        let made = if host == BLADE.name { &BLADE } else { &BEAR };
+        assert_eq!(count(&g, made), copies, "{host} helm_first={helm_first}");
+        assert_eq!(count(&g, &CHART), charts, "{host} helm_first={helm_first}");
+    }
+}
+
+/// With an effect that makes creature tokens another token instead and an offer of copies instead,
+/// the player chooses the order ([CR 616.1]). Applying the replacement first lets the accepted
+/// copy overwrite it; applying the copy offer first lets it replace creature copies afterwards, or
+/// stops it from applying to noncreature copies.
+///
+/// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
+#[test]
+fn copies_offered_and_create_instead_follow_chosen_order() {
+    for (host, visitation_first, copies, angels) in [
+        (BEAR.name, true, 2, 0),
+        (BEAR.name, false, 0, 2),
+        (BLADE.name, true, 2, 0),
+        (BLADE.name, false, 2, 0),
+    ] {
+        let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+        let visitation = g.give(g.me, VISITATION.name, Zone::Battlefield);
+        let copied = g.give(g.me, host, Zone::Battlefield);
+        let moon = g.give(g.me, MOON.name, Zone::Battlefield);
+        let (aura, enchanted) = (g.s.permanent_at(moon), g.s.permanent_at(copied));
+        g.s.attach(aura.unwrap(), enchanted.unwrap());
+        let slot = g.give(g.me, SOLDIERS.name, Zone::Hand);
+        g.pick(cast(slot));
+        g.pass_both();
+        assert_eq!(
+            g.current().kind,
+            DecisionKind::ChooseObject,
+            "{host} visitation_first={visitation_first}"
+        );
+        g.pick(Opt::Object(if visitation_first {
+            visitation
+        } else {
+            moon
+        }));
+        assert_eq!(
+            g.current().kind,
+            DecisionKind::YesNo,
+            "{host} visitation_first={visitation_first}"
+        );
+        g.pick(Opt::Yes);
+        let made = if host == BLADE.name { &BLADE } else { &BEAR };
+        assert_eq!(
+            count(&g, made),
+            copies,
+            "{host} visitation_first={visitation_first}"
+        );
+        assert_eq!(
+            count(&g, &ANGEL),
+            angels,
+            "{host} visitation_first={visitation_first}"
+        );
     }
 }
