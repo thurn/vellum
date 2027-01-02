@@ -649,10 +649,30 @@ fn legal_with_limit<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>) -> (
         restricted::narrow_shared(s, t, specs, c.spec.index(), candidates, &mut set);
     }
     // A player is offered only while their graveyard holds the cards a later spec requires.
-    if !set.players.is_empty() && specs.len() > 1 {
-        let x = vellum_kernel::UnsignedNumber::to_u64(entry.x);
-        let candidates = |spec: &TargetSpec| entry_candidates(s, t, entry, spec, itself);
-        restricted::narrow_graveyards(s, specs, c.spec.index(), x, &candidates, &mut set);
+    if !set.players.is_empty() {
+        let (group, start) = if of_mode {
+            distinct::group(s, t, entry, c.spec)
+                .or_else(|| {
+                    t.can(Capability::Splice)
+                        .then(|| super::splice::target_group(s, t, entry, c.spec))
+                        .flatten()
+                })
+                .unwrap_or((&[], 0))
+        } else {
+            (specs, 0)
+        };
+        if group.len() > 1 {
+            let x = vellum_kernel::UnsignedNumber::to_u64(entry.x);
+            let candidates = |spec: &TargetSpec| entry_candidates(s, t, entry, spec, itself);
+            restricted::narrow_graveyards(
+                s,
+                group,
+                c.spec.index() - start,
+                x,
+                &candidates,
+                &mut set,
+            );
+        }
     }
     if of_mode
         && let Some(modal) = entry

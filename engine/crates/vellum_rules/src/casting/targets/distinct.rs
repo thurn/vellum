@@ -82,7 +82,7 @@ fn later_in_mode<L: Layout>(
 /// `entry`, and the index of the first of them among those targets. A modal spell numbers its
 /// chosen modes' specs in turn (see [`vellum_card::Modal::target`]). None for the target of a
 /// card spliced onto the spell.
-fn group<L: Layout>(
+pub(super) fn group<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,

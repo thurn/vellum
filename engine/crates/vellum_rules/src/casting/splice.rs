@@ -452,6 +452,30 @@ pub(super) fn spliced_targets<L: Layout>(
         .filter_map(|card| text_of::<L>(t, card).map(|(text, _)| text.targets()))
 }
 
+/// The specs of the spliced card holding the spec at `spec` among the targets of `entry`, and
+/// the index of the first of them among those targets (see CR 702.47d).
+#[cold]
+#[inline(never)]
+pub(super) fn target_group<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    spec: SpecIx,
+) -> Option<(&'static [TargetSpec], usize)> {
+    let mut start = own_specs(s, t, entry);
+    let target = spec.index();
+    if target < start {
+        return None;
+    }
+    for targets in spliced_targets(s, t, entry) {
+        if target < start + targets.len() {
+            return Some((targets, start));
+        }
+        start += targets.len();
+    }
+    None
+}
+
 /// Whether `target`, a target of a card spliced onto the spell `entry`, is still legal as the
 /// spell resolves (see CR 608.2b).
 pub(crate) fn still_legal<L: Layout>(

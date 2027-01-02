@@ -9,10 +9,14 @@ use vellum_card::prelude::{
     Ability, CardDef, Face, Filter, Governed, Players, RuleChange, TargetKind, TargetSpec, Types,
     When, card, mana,
 };
-use vellum_card::{Amount, Comparison, Objects, Stat, StatValue, Trigger};
+use vellum_card::{
+    Amount, Comparison, Modal, Mode, ModeCount, Objects, Stat, StatValue, Subtype, SubtypeWord,
+    SubtypeWords, Subtypes, Trigger,
+};
 
 use super::LAND;
 use super::cast::{Game, cast, object_index};
+use crate::facade::card::Purpose;
 use crate::facade::state::{CounterKind, Zone};
 use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
 
@@ -118,8 +122,84 @@ static KILL: CardDef = card(
             .effect(&destroy(target()))])],
 );
 
+/// {X} instant: "Choose both —
+/// • Destroy target creature.
+/// • Exile X target cards from target player's graveyard."
+static MODAL_EXILE_X: CardDef = card(
+    "Test Modal Exile X",
+    &[Face::EMPTY
+        .cost(mana("{X}"))
+        .types(Types::INSTANT)
+        .abilities(&[Ability::modal(&Modal::choose(
+            ModeCount::exactly(2),
+            &[
+                Mode::new(&destroy(target()), &[TargetSpec::creature()]),
+                Mode::new(
+                    &exile(nth_target(1)),
+                    &[
+                        TargetSpec::player(),
+                        TargetSpec::exactly_x(TargetKind::GraveyardCard, Filter::Any)
+                            .owned_by_target(0),
+                    ],
+                ),
+            ],
+        ))])],
+);
+
+static ARCANE: Filter = Filter::SubtypeWord(SubtypeWord::new(Subtype::Arcane));
+const ARCANE_TYPE: SubtypeWords = SubtypeWords::new(Subtypes::of(&[Subtype::Arcane]));
+
+/// {X} Instant — Arcane: "Destroy target creature."
+static ARCANE_KILL_X: CardDef = card(
+    "Test Arcane Kill X",
+    &[Face {
+        cost: mana("{X}"),
+        types: Types::INSTANT,
+        subtypes: ARCANE_TYPE,
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::creature())
+            .effect(&destroy(target()))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// {X} Instant — Arcane: "Exile X target cards from target player's graveyard."
+/// Splice onto Arcane {0}.
+static SPLICE_EXILE_X: CardDef = card(
+    "Test Splice Exile X",
+    &[Face {
+        cost: mana("{X}"),
+        types: Types::INSTANT,
+        subtypes: ARCANE_TYPE,
+        abilities: &[
+            Ability::spell()
+                .targeting(&[
+                    TargetSpec::player(),
+                    TargetSpec::exactly_x(TargetKind::GraveyardCard, Filter::Any)
+                        .owned_by_target(0),
+                ])
+                .effect(&exile(nth_target(1))),
+            Ability::splice_onto(&ARCANE, mana("{0}")),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
-    &BAN, &ONE_SIDED, &RETURN, &EXILE_TWO, &EXILE_X, &BEAR, &ELDER, &KILL, &LAND,
+    &BAN,
+    &ONE_SIDED,
+    &RETURN,
+    &EXILE_TWO,
+    &EXILE_X,
+    &MODAL_EXILE_X,
+    &ARCANE_KILL_X,
+    &SPLICE_EXILE_X,
+    &BEAR,
+    &ELDER,
+    &KILL,
+    &LAND,
 ]);
 
 const DECK: &Decklist = &[
@@ -128,6 +208,9 @@ const DECK: &Decklist = &[
     (4, RETURN.name),
     (4, EXILE_TWO.name),
     (4, EXILE_X.name),
+    (2, MODAL_EXILE_X.name),
+    (2, ARCANE_KILL_X.name),
+    (2, SPLICE_EXILE_X.name),
     (4, BEAR.name),
     (2, ELDER.name),
     (2, KILL.name),
@@ -274,4 +357,93 @@ fn a_target_has_lesser_toughness_than_the_creature_that_died() {
     g.pass_both();
     assert_eq!(g.s.object(other).zone(), Zone::Hand);
     assert_eq!(g.s.object(elder).zone(), Zone::Graveyard);
+}
+
+/// In a modal spell whose second mode exiles X target cards from target player's graveyard,
+/// choosing that player only offers players whose graveyard holds at least X cards.
+#[test]
+fn modal_x_cards_come_from_a_graveyard_that_holds_x() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let spell = g.give(g.me, MODAL_EXILE_X.name, Zone::Hand);
+    for _ in 0..3 {
+        g.give(g.me, LAND.name, Zone::Battlefield);
+    }
+    let bear = g.give(g.them, BEAR.name, Zone::Battlefield);
+    let mine = g.give(g.me, BEAR.name, Zone::Graveyard);
+    let theirs = [
+        g.give(g.them, BEAR.name, Zone::Graveyard),
+        g.give(g.them, LAND.name, Zone::Graveyard),
+    ];
+    g.pick(cast(spell));
+    while g.current().kind == DecisionKind::Mode {
+        g.choose(crate::facade::Choice(0));
+    }
+    assert_eq!(g.current().kind, DecisionKind::X);
+    g.pick(Opt::Number(2));
+    // First target is the creature in mode 0; it may be chosen automatically as the only creature.
+    if object_index(&g.current(), bear).is_some() {
+        g.pick_object(bear);
+    }
+    // Only `g.them` holds 2 cards, so the engine selects them automatically and moves directly
+    // to the cards in their graveyard.
+    let cards = g.current();
+    assert_eq!(cards.kind, DecisionKind::Target);
+    assert!(object_index(&cards, mine).is_none());
+    for card in theirs {
+        assert!(object_index(&cards, card).is_some());
+    }
+    while g.current().kind == DecisionKind::Target {
+        g.choose(crate::facade::Choice(0));
+    }
+    g.pass_both();
+    assert_eq!(g.s.object(mine).zone(), Zone::Graveyard);
+    for card in theirs {
+        assert_eq!(g.s.object(card).zone(), Zone::Exile);
+    }
+}
+
+/// In a spliced card that exiles X target cards from target player's graveyard, choosing that
+/// player only offers players whose graveyard holds at least X cards.
+#[test]
+fn spliced_x_cards_come_from_a_graveyard_that_holds_x() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let host = g.give(g.me, ARCANE_KILL_X.name, Zone::Hand);
+    let splice = g.give(g.me, SPLICE_EXILE_X.name, Zone::Hand);
+    for _ in 0..3 {
+        g.give(g.me, LAND.name, Zone::Battlefield);
+    }
+    let bear = g.give(g.them, BEAR.name, Zone::Battlefield);
+    let mine = g.give(g.me, BEAR.name, Zone::Graveyard);
+    let theirs = [
+        g.give(g.them, BEAR.name, Zone::Graveyard),
+        g.give(g.them, LAND.name, Zone::Graveyard),
+    ];
+    g.pick(cast(host));
+    assert_eq!(g.current().prompt.purpose, Purpose::Splice);
+    g.pick(Opt::Object(splice));
+    if g.current().prompt.purpose == Purpose::Splice {
+        g.pick(Opt::Done);
+    }
+    assert_eq!(g.current().kind, DecisionKind::X);
+    g.pick(Opt::Number(2));
+    // First target is the creature of the host spell; it may be chosen automatically as the only creature.
+    if object_index(&g.current(), bear).is_some() {
+        g.pick_object(bear);
+    }
+    // Only `g.them` holds 2 cards, so the engine selects them automatically and moves directly
+    // to the cards in their graveyard.
+    let cards = g.current();
+    assert_eq!(cards.kind, DecisionKind::Target);
+    assert!(object_index(&cards, mine).is_none());
+    for card in theirs {
+        assert!(object_index(&cards, card).is_some());
+    }
+    while g.current().kind == DecisionKind::Target {
+        g.choose(crate::facade::Choice(0));
+    }
+    g.pass_both();
+    assert_eq!(g.s.object(mine).zone(), Zone::Graveyard);
+    for card in theirs {
+        assert_eq!(g.s.object(card).zone(), Zone::Exile);
+    }
 }
