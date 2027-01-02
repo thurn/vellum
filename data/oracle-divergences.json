@@ -28130,5 +28130,185 @@
       "removed. Removing an object's subtype doesn't affect its card types at ",
       "all.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spell Queller",
+    "scenario": [
+      "each owner is offered only their own card when two spells are exiled"
+    ],
+    "reason": [
+      "SpellQuellerLeavesEffect calls exiledCards.iterator().next() once, so ",
+      "when a doubled enters trigger exiles two spells it offers only one of ",
+      "them and never offers the second."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/s/SpellQueller.java#SpellQuellerLeavesEffect"
+    ],
+    "cr": [
+      "CR 607.3 (https://yawgatog.com/resources/magic-rules/#R6073): \"If, ",
+      "within a pair of linked abilities, one ability refers to a single ",
+      "object as 'the exiled card,' 'a card exiled with [this object],' or a ",
+      "similar phrase, and the other ability has exiled multiple cards ",
+      "(usually because it was copied), the ability refers to each of the ",
+      "exiled cards. If that ability asks for any information about the ",
+      "exiled card, such as a characteristic or mana value, it gets multiple ",
+      "answers. If these answers are used to determine the value of a ",
+      "variable, the sum of the answers is used. If that ability performs any ",
+      "actions on 'the' card, it performs that action on each exiled card. If ",
+      "that ability creates a token that is a copy of 'the' card, then for ",
+      "each exiled card, it creates a token that is a copy of that card. If ",
+      "that ability performs any actions on 'a' card, the controller of the ",
+      "ability chooses which card is affected.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Spell Queller",
+    "scenario": [
+      "each owner is offered only their own card when two spells are exiled"
+    ],
+    "reason": [
+      "Spell Queller guards TrigPlay with ConditionCheckSVar$ X | ",
+      "ConditionSVarCompare$ EQ1 (where X is Remembered$Amount), so when a ",
+      "doubled enters trigger exiles two spells it offers neither of them."
+    ],
+    "code": "forge-gui/res/cardsfolder/s/spell_queller.txt#TrigPlay",
+    "cr": [
+      "CR 607.3 (https://yawgatog.com/resources/magic-rules/#R6073): \"If, ",
+      "within a pair of linked abilities, one ability refers to a single ",
+      "object as 'the exiled card,' 'a card exiled with [this object],' or a ",
+      "similar phrase, and the other ability has exiled multiple cards ",
+      "(usually because it was copied), the ability refers to each of the ",
+      "exiled cards. If that ability asks for any information about the ",
+      "exiled card, such as a characteristic or mana value, it gets multiple ",
+      "answers. If these answers are used to determine the value of a ",
+      "variable, the sum of the answers is used. If that ability performs any ",
+      "actions on 'the' card, it performs that action on each exiled card. If ",
+      "that ability creates a token that is a copy of 'the' card, then for ",
+      "each exiled card, it creates a token that is a copy of that card. If ",
+      "that ability performs any actions on 'a' card, the controller of the ",
+      "ability chooses which card is affected.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spell Queller",
+    "scenario": [
+      "the second owner is still offered their card when the first declines"
+    ],
+    "reason": [
+      "SpellQuellerLeavesEffect calls exiledCards.iterator().next() once, so ",
+      "when a doubled enters trigger exiles two spells it offers only one of ",
+      "them and never offers the second."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/s/SpellQueller.java#SpellQuellerLeavesEffect"
+    ],
+    "cr": [
+      "CR 607.3 (https://yawgatog.com/resources/magic-rules/#R6073): \"If, ",
+      "within a pair of linked abilities, one ability refers to a single ",
+      "object as 'the exiled card,' 'a card exiled with [this object],' or a ",
+      "similar phrase, and the other ability has exiled multiple cards ",
+      "(usually because it was copied), the ability refers to each of the ",
+      "exiled cards. If that ability asks for any information about the ",
+      "exiled card, such as a characteristic or mana value, it gets multiple ",
+      "answers. If these answers are used to determine the value of a ",
+      "variable, the sum of the answers is used. If that ability performs any ",
+      "actions on 'the' card, it performs that action on each exiled card. If ",
+      "that ability creates a token that is a copy of 'the' card, then for ",
+      "each exiled card, it creates a token that is a copy of that card. If ",
+      "that ability performs any actions on 'a' card, the controller of the ",
+      "ability chooses which card is affected.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Spell Queller",
+    "scenario": [
+      "the second owner is still offered their card when the first declines"
+    ],
+    "reason": [
+      "Spell Queller guards TrigPlay with ConditionCheckSVar$ X | ",
+      "ConditionSVarCompare$ EQ1 (where X is Remembered$Amount), so when a ",
+      "doubled enters trigger exiles two spells it offers neither of them."
+    ],
+    "code": "forge-gui/res/cardsfolder/s/spell_queller.txt#TrigPlay",
+    "cr": [
+      "CR 607.3 (https://yawgatog.com/resources/magic-rules/#R6073): \"If, ",
+      "within a pair of linked abilities, one ability refers to a single ",
+      "object as 'the exiled card,' 'a card exiled with [this object],' or a ",
+      "similar phrase, and the other ability has exiled multiple cards ",
+      "(usually because it was copied), the ability refers to each of the ",
+      "exiled cards. If that ability asks for any information about the ",
+      "exiled card, such as a characteristic or mana value, it gets multiple ",
+      "answers. If these answers are used to determine the value of a ",
+      "variable, the sum of the answers is used. If that ability performs any ",
+      "actions on 'the' card, it performs that action on each exiled card. If ",
+      "that ability creates a token that is a copy of 'the' card, then for ",
+      "each exiled card, it creates a token that is a copy of that card. If ",
+      "that ability performs any actions on 'a' card, the controller of the ",
+      "ability chooses which card is affected.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spell Queller",
+    "scenario": [
+      "one owner is offered both of their exiled spells when it leaves"
+    ],
+    "reason": [
+      "SpellQuellerLeavesEffect calls exiledCards.iterator().next() once, so ",
+      "when a doubled enters trigger exiles two spells it offers only one of ",
+      "them and never offers the second."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/s/SpellQueller.java#SpellQuellerLeavesEffect"
+    ],
+    "cr": [
+      "CR 607.3 (https://yawgatog.com/resources/magic-rules/#R6073): \"If, ",
+      "within a pair of linked abilities, one ability refers to a single ",
+      "object as 'the exiled card,' 'a card exiled with [this object],' or a ",
+      "similar phrase, and the other ability has exiled multiple cards ",
+      "(usually because it was copied), the ability refers to each of the ",
+      "exiled cards. If that ability asks for any information about the ",
+      "exiled card, such as a characteristic or mana value, it gets multiple ",
+      "answers. If these answers are used to determine the value of a ",
+      "variable, the sum of the answers is used. If that ability performs any ",
+      "actions on 'the' card, it performs that action on each exiled card. If ",
+      "that ability creates a token that is a copy of 'the' card, then for ",
+      "each exiled card, it creates a token that is a copy of that card. If ",
+      "that ability performs any actions on 'a' card, the controller of the ",
+      "ability chooses which card is affected.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Spell Queller",
+    "scenario": [
+      "one owner is offered both of their exiled spells when it leaves"
+    ],
+    "reason": [
+      "Spell Queller guards TrigPlay with ConditionCheckSVar$ X | ",
+      "ConditionSVarCompare$ EQ1 (where X is Remembered$Amount), so when a ",
+      "doubled enters trigger exiles two spells it offers neither of them."
+    ],
+    "code": "forge-gui/res/cardsfolder/s/spell_queller.txt#TrigPlay",
+    "cr": [
+      "CR 607.3 (https://yawgatog.com/resources/magic-rules/#R6073): \"If, ",
+      "within a pair of linked abilities, one ability refers to a single ",
+      "object as 'the exiled card,' 'a card exiled with [this object],' or a ",
+      "similar phrase, and the other ability has exiled multiple cards ",
+      "(usually because it was copied), the ability refers to each of the ",
+      "exiled cards. If that ability asks for any information about the ",
+      "exiled card, such as a characteristic or mana value, it gets multiple ",
+      "answers. If these answers are used to determine the value of a ",
+      "variable, the sum of the answers is used. If that ability performs any ",
+      "actions on 'the' card, it performs that action on each exiled card. If ",
+      "that ability creates a token that is a copy of 'the' card, then for ",
+      "each exiled card, it creates a token that is a copy of that card. If ",
+      "that ability performs any actions on 'a' card, the controller of the ",
+      "ability chooses which card is affected.\""
+    ]
   }
 ]

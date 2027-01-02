@@ -7,8 +7,8 @@ use vellum_scenario_types::{ME, Player, Resolve, THEM, stack};
 
 use crate::names::{
     COAX_FROM_THE_BLIND_ETERNITIES, COUNTERSPELL, ELDRAZI_SKYSPAWNER, FOREST, GRIZZLY_BEARS,
-    ISLAND, LIGHTNING_BOLT, MINDS_DILATION, MOUNTAIN, MURDER, PLAINS, SHOCK, SPELL_QUELLER, SWAMP,
-    TWINCAST,
+    ISLAND, LIGHTNING_BOLT, MINDS_DILATION, MOUNTAIN, MURDER, PANHARMONICON, PLAINS, SHOCK,
+    SPELL_QUELLER, SWAMP, TWINCAST,
 };
 
 /// "You may reveal an Eldrazi card you own from outside the game or choose a face-up Eldrazi
@@ -153,6 +153,113 @@ pub const SPELL_HELD_FOR_ITS_OWNER: &[Scenario] = &[
             Resolve,
             stack(0),
             ME.has(Zone::Hand, ELDRAZI_SKYSPAWNER, 1),
+        ]),
+    // CR 607.3: when a doubled enters trigger exiles two spells owned by different players, each
+    // owner is offered only their own card when it leaves.
+    Scenario::new("each owner is offered only their own card when two spells are exiled")
+        .interaction(&[PANHARMONICON, SHOCK, MURDER])
+        .battlefield(P0, &[FOREST, FOREST, SWAMP, SWAMP, SWAMP])
+        .battlefield(P1, &[PANHARMONICON, PLAINS, ISLAND, ISLAND, MOUNTAIN])
+        .hand(P0, &[GRIZZLY_BEARS, MURDER])
+        .hand(P1, &[SPELL_QUELLER, SHOCK])
+        .actions(&[
+            ME.casts(GRIZZLY_BEARS),
+            THEM.casts(SHOCK),
+            THEM.targets_player(ME),
+            THEM.casts(SPELL_QUELLER),
+            Resolve,
+            THEM.targets(GRIZZLY_BEARS),
+            THEM.targets(SHOCK),
+            Resolve,
+            Resolve,
+            stack(0),
+            ME.has(Zone::Exile, GRIZZLY_BEARS, 1),
+            THEM.has(Zone::Exile, SHOCK, 1),
+            ME.casts(MURDER),
+            Resolve,
+            Resolve,
+            ME.deciding(DecisionKind::CastOffer, 2),
+            ME.chooses(DecisionKind::CastOffer, GRIZZLY_BEARS),
+            THEM.deciding(DecisionKind::CastOffer, 2),
+            THEM.chooses(DecisionKind::CastOffer, SHOCK),
+            THEM.targets_player(ME),
+            Resolve,
+            Resolve,
+            ME.controls(GRIZZLY_BEARS, 1),
+            ME.life(18),
+            ME.has(Zone::Exile, GRIZZLY_BEARS, 0),
+            THEM.has(Zone::Exile, SHOCK, 0),
+            THEM.has(Zone::Graveyard, SHOCK, 1),
+        ]),
+    // CR 607.3: when the first owner declines to cast their exiled card, the second owner is still
+    // offered theirs.
+    Scenario::new("the second owner is still offered their card when the first declines")
+        .interaction(&[PANHARMONICON, SHOCK, MURDER])
+        .battlefield(P0, &[FOREST, FOREST, SWAMP, SWAMP, SWAMP])
+        .battlefield(P1, &[PANHARMONICON, PLAINS, ISLAND, ISLAND, MOUNTAIN])
+        .hand(P0, &[GRIZZLY_BEARS, MURDER])
+        .hand(P1, &[SPELL_QUELLER, SHOCK])
+        .actions(&[
+            ME.casts(GRIZZLY_BEARS),
+            THEM.casts(SHOCK),
+            THEM.targets_player(ME),
+            THEM.casts(SPELL_QUELLER),
+            Resolve,
+            THEM.targets(GRIZZLY_BEARS),
+            THEM.targets(SHOCK),
+            Resolve,
+            Resolve,
+            stack(0),
+            ME.casts(MURDER),
+            Resolve,
+            Resolve,
+            ME.deciding(DecisionKind::CastOffer, 2),
+            ME.answers(DecisionKind::CastOffer, Pick::Pass),
+            THEM.deciding(DecisionKind::CastOffer, 2),
+            THEM.chooses(DecisionKind::CastOffer, SHOCK),
+            THEM.targets_player(ME),
+            Resolve,
+            ME.life(18),
+            ME.has(Zone::Exile, GRIZZLY_BEARS, 1),
+            THEM.has(Zone::Exile, SHOCK, 0),
+            THEM.has(Zone::Graveyard, SHOCK, 1),
+        ]),
+    // CR 607.3: when a doubled enters trigger exiles two spells owned by the same player, that
+    // owner is offered each of them.
+    Scenario::new("one owner is offered both of their exiled spells when it leaves")
+        .interaction(&[PANHARMONICON, SHOCK, MURDER])
+        .battlefield(P0, &[FOREST, FOREST, MOUNTAIN, SWAMP, SWAMP, SWAMP])
+        .battlefield(P1, &[PANHARMONICON, PLAINS, ISLAND, ISLAND])
+        .hand(P0, &[GRIZZLY_BEARS, SHOCK, MURDER])
+        .hand(P1, &[SPELL_QUELLER])
+        .actions(&[
+            ME.casts(GRIZZLY_BEARS),
+            ME.casts(SHOCK),
+            ME.targets_player(THEM),
+            THEM.casts(SPELL_QUELLER),
+            Resolve,
+            THEM.targets(GRIZZLY_BEARS),
+            THEM.targets(SHOCK),
+            Resolve,
+            Resolve,
+            stack(0),
+            ME.has(Zone::Exile, GRIZZLY_BEARS, 1),
+            ME.has(Zone::Exile, SHOCK, 1),
+            ME.casts(MURDER),
+            Resolve,
+            Resolve,
+            ME.deciding(DecisionKind::CastOffer, 3),
+            ME.chooses(DecisionKind::CastOffer, GRIZZLY_BEARS),
+            ME.deciding(DecisionKind::CastOffer, 2),
+            ME.chooses(DecisionKind::CastOffer, SHOCK),
+            ME.targets_player(THEM),
+            Resolve,
+            Resolve,
+            ME.controls(GRIZZLY_BEARS, 1),
+            THEM.life(18),
+            ME.has(Zone::Exile, GRIZZLY_BEARS, 0),
+            ME.has(Zone::Exile, SHOCK, 0),
+            ME.has(Zone::Graveyard, SHOCK, 1),
         ]),
 ];
 
