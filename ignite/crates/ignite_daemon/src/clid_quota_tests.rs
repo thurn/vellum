@@ -40,6 +40,16 @@ const CONFIG: &str = r#"
     program = "test-claude"
     dialect = "claude"
     env = { TEST_ACCOUNT = "second" }
+    [pool.cli.agy-claude]
+    program = "test-agy"
+    dialect = "agy"
+    [pool.models.agy-claude]
+    light = "claude-test"
+    [pool.cli.agy-gemini]
+    program = "test-agy"
+    dialect = "agy"
+    [pool.models.agy-gemini]
+    light = "gemini-test"
     [pool.cloud]
     launcher = "launch-host"
     environment = "test-env"
@@ -139,10 +149,10 @@ fn a_codex_hold_is_rechecked_and_clears_before_its_recorded_reset() {
             .is_err()
     );
     assert!(hub.metrics_imports().is_empty());
-    clock.advance(299.0);
+    clock.advance(59.0);
     quota
         .poll(&health, &ctx, false, |_, _| {
-            panic!("only recheck after five minutes")
+            panic!("only recheck after a minute")
         })
         .unwrap();
 
@@ -160,7 +170,7 @@ fn a_codex_hold_is_rechecked_and_clears_before_its_recorded_reset() {
         .unwrap();
     assert!(hub.metrics_imports().is_empty());
 
-    clock.advance(300.0);
+    clock.advance(60.0);
     quota
         .poll(&health, &ctx, false, |_, _| {
             Ok(json!({
@@ -188,7 +198,7 @@ fn a_codex_hold_is_rechecked_and_clears_before_its_recorded_reset() {
 }
 
 #[test]
-fn idle_codex_refreshes_every_five_minutes_while_enabled() {
+fn idle_codex_refreshes_every_minute_while_enabled() {
     let (ctx, clock, hub) = context();
     let pool = Arc::new(Pool::new(ignite_store::local::open_in_memory().unwrap()));
     let health = Health::new(pool, "test-home".into(), "LAUNCH-HOST".to_owned());
@@ -201,7 +211,7 @@ fn idle_codex_refreshes_every_five_minutes_while_enabled() {
     };
     quota.poll(&health, &ctx, false, read).unwrap();
     assert_eq!(hub.metrics_imports().len(), 1);
-    clock.advance(299.0);
+    clock.advance(59.0);
     quota.poll(&health, &ctx, false, read).unwrap();
     assert_eq!(hub.metrics_imports().len(), 1);
     clock.advance(1.0);
@@ -214,7 +224,7 @@ fn idle_codex_refreshes_every_five_minutes_while_enabled() {
         .or_default()
         .enabled = false;
     crate::fleet_notice::store(&health.pool, &notice).unwrap();
-    clock.advance(300.0);
+    clock.advance(60.0);
     quota
         .poll(&health, &ctx, true, |_, _| panic!("disabled"))
         .unwrap();
@@ -283,7 +293,7 @@ fn claude_turn(reset: &str, used: f64, refused: bool) -> ScriptedTurn {
 
 /// A cloud session reports no usage, so an account with one open is read although nothing holds it.
 #[test]
-fn an_account_with_open_cloud_sessions_is_read_every_fifteen_minutes() {
+fn an_account_with_open_cloud_sessions_is_read_every_five_minutes() {
     let (mut ctx, clock, hub) = context();
     let launcher = Arc::new(ProbeLauncher {
         scripted: ScriptedLauncher::default(),
@@ -302,7 +312,7 @@ fn an_account_with_open_cloud_sessions_is_read_every_fifteen_minutes() {
     assert!(launcher.scripted.runs().is_empty());
     launcher.scripted.push(claude_turn(&reset, 0.5, false));
     quota.tick(&health, &ctx, true).unwrap();
-    clock.set(now.plus_seconds(899.0));
+    clock.set(now.plus_seconds(299.0));
     quota.tick(&health, &ctx, true).unwrap();
     let runs = launcher.scripted.runs();
     assert_eq!(runs.len(), 1);
@@ -310,7 +320,7 @@ fn an_account_with_open_cloud_sessions_is_read_every_fifteen_minutes() {
     assert!(runs[0].env.contains(&account), "{:?}", runs[0].env);
     let imports = hub.metrics_imports();
     assert_eq!(imports[0].rows[0]["provider"], "claude-b");
-    clock.set(now.plus_seconds(900.0));
+    clock.set(now.plus_seconds(300.0));
     launcher.scripted.push(claude_turn(&reset, 0.6, false));
     quota.tick(&health, &ctx, true).unwrap();
     assert_eq!(launcher.scripted.runs().len(), 2);
@@ -367,7 +377,7 @@ fn claude_rechecks_a_held_plan_until_usage_falls_with_the_same_reset() {
     assert_eq!(weekly.status, "ok");
     notice(&db, &health, ctx.clock.now());
 
-    clock.set(now.plus_seconds(899.0));
+    clock.set(now.plus_seconds(299.0));
     quota.tick(&health, &ctx, false).unwrap();
     assert_eq!(launcher.scripted.runs().len(), 1);
     clock.advance(1.0);
@@ -382,14 +392,82 @@ fn claude_rechecks_a_held_plan_until_usage_falls_with_the_same_reset() {
         Some(reset.as_str())
     );
 
-    clock.set(now.plus_seconds(1800.0));
+    clock.set(now.plus_seconds(600.0));
     launcher.scripted.push(claude_turn(&reset, 0.01, false));
     quota.tick(&health, &ctx, false).unwrap();
     import_usage(&mut db, &ctx, &hub.metrics_imports()[2]);
     notice(&db, &health, ctx.clock.now());
     assert!(crate::dispatchd::usage_holds(&health.pool, ctx.clock.now()).is_empty());
-    clock.advance(900.0);
+    clock.advance(300.0);
     quota.tick(&health, &ctx, false).unwrap();
     assert_eq!(launcher.scripted.runs().len(), 3);
+    std::fs::remove_dir_all(home).unwrap();
+}
+
+/// A held provider runs no turn, so only the timer can see Google reset the plan early. The
+/// reset time stays the same and only the remaining share changes.
+#[test]
+fn an_early_agy_reset_ends_the_hold_within_a_minute() {
+    let (mut ctx, clock, hub) = context();
+    let launcher = Arc::new(ProbeLauncher {
+        scripted: ScriptedLauncher::default(),
+        clock: clock.clone(),
+    });
+    ctx.launcher = launcher.clone();
+    let pool = Arc::new(Pool::new(ignite_store::local::open_in_memory().unwrap()));
+    let home = ignite_core::test_files::temp_dir()
+        .join(format!("ignite-quota-agy-{}", std::process::id()));
+    let peer = Health::new(pool.clone(), home.clone(), "peer".to_owned());
+    assert!(Quota::for_launcher(&peer, &ctx, "agy-claude").is_none());
+    let health = Health::new(pool, home.clone(), "launch-host".to_owned());
+    assert!(Quota::for_launcher(&health, &ctx, "agy-gemini").is_none());
+    let mut quota = Quota::for_launcher(&health, &ctx, "agy-claude").unwrap();
+    let mut db = open_in_memory().unwrap();
+    let now = ctx.clock.now();
+    let reset = seed_hold(&db, "agy-gemini", now);
+    seed_hold(&db, "agy-claude", now);
+    notice(&db, &health, now);
+    let usage = |gemini: f64| {
+        let group = |name: &str, remaining: f64| {
+            json!({"name": name, "buckets": [
+                {"window": "weekly", "remaining_fraction": remaining, "reset_time": reset}
+            ]})
+        };
+        ScriptedTurn::clean(vec![
+            json!({"status": "SUCCESS", "command": {"name": "usage", "data": {"groups": [
+                group("Gemini Models", gemini),
+                group("Claude and GPT models", 0.0),
+            ]}}})
+            .to_string(),
+        ])
+    };
+
+    // A plan that is still used up keeps the sample that recorded its limit.
+    launcher.scripted.push(usage(0.0));
+    quota.tick(&health, &ctx, false).unwrap();
+    assert!(hub.metrics_imports().is_empty());
+    clock.set(now.plus_seconds(59.0));
+    quota.tick(&health, &ctx, false).unwrap();
+    assert_eq!(launcher.scripted.runs().len(), 1);
+
+    clock.set(now.plus_seconds(60.0));
+    launcher.scripted.push(usage(1.0));
+    quota.tick(&health, &ctx, false).unwrap();
+    for published in hub.metrics_imports() {
+        import_usage(&mut db, &ctx, &published);
+    }
+    notice(&db, &health, ctx.clock.now());
+    let holds = crate::dispatchd::usage_holds(&health.pool, ctx.clock.now());
+    assert_eq!(holds.keys().collect::<Vec<_>>(), ["agy-claude"]);
+
+    // With every provider of the executable switched off, nothing is read.
+    let mut off = FleetNotice::default();
+    for name in ["agy-claude", "agy-gemini"] {
+        off.providers.entry(name.to_owned()).or_default().enabled = false;
+    }
+    crate::fleet_notice::store(&health.pool, &off).unwrap();
+    clock.advance(60.0);
+    quota.tick(&health, &ctx, false).unwrap();
+    assert_eq!(launcher.scripted.runs().len(), 2);
     std::fs::remove_dir_all(home).unwrap();
 }

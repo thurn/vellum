@@ -10,20 +10,26 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
-use ignite_core::cli::UsageSample;
+use ignite_core::cli::agy::Agy;
 use ignite_core::cli::claude::Claude;
 use ignite_core::cli::codex::read_account_usage;
+use ignite_core::cli::{CliApp as _, UsageSample};
 use ignite_core::plan_usage::{is_monthly, parse_resets_at};
 use ignite_core::time::Timestamp;
 use ignite_os::{Native, proc::Processes as _};
 use serde_json::{Value, json};
 
+use super::agy_usage::{USAGE_HANG_S, agy_siblings};
 use super::{Health, PROBE_HANG_S, percent, probe_model, requirements_met};
 use crate::cloud_launch::CloudLauncher;
 use crate::server::Context;
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
 const REPLY_BYTES: u64 = 1 << 20;
+/// Seconds between usage reads that start no turn and so cost nothing (`codex` and `agy`).
+const READ_EVERY_S: f64 = 60.0;
+/// Seconds between probe turns of a Claude account, each of which uses a little of its plan.
+const TURN_EVERY_S: f64 = 300.0;
 
 /// Each plan is shared across the fleet. Only the cloud launcher checks it, even when
 /// cloud sessions are switched off. Each provider has its own timer and daemon loop.
@@ -41,9 +47,13 @@ impl Quota {
         // A further provider of the Claude dialect is a plan of its own when its `env` selects
         // another account. One without it bills the same program some other way.
         let (interval_s, stalls_after) = match program.dialect(name) {
-            "codex" if name == "codex" => (300.0, Duration::from_mins(2)),
+            "codex" if name == "codex" => (READ_EVERY_S, Duration::from_mins(2)),
             "claude" if name == "claude" || !program.env.is_empty() => {
-                (900.0, Duration::from_secs(PROBE_HANG_S + 60))
+                (TURN_EVERY_S, Duration::from_secs(PROBE_HANG_S + 60))
+            }
+            // One reading covers every provider of the executable, so only the first has a loop.
+            "agy" if agy_siblings(&ctx.config, name).next() == Some(name) => {
+                (READ_EVERY_S, Duration::from_secs(USAGE_HANG_S + 60))
             }
             _ => return None,
         };
@@ -56,19 +66,29 @@ impl Quota {
         })
     }
 
-    /// Codex reports usage without a turn, so refresh it even when idle. Claude needs
-    /// a probe turn, which we reserve for holds and open cloud sessions.
-    fn should_poll(&self, health: &Health, now: Timestamp, in_cloud: bool) -> bool {
-        if self.provider == "codex" {
-            return crate::fleet_notice::current(&health.pool)
-                .and_then(|notice| notice.providers.get(&self.provider).copied())
+    /// Codex and `agy` report usage without a turn, so refresh them even when idle. Claude
+    /// needs a probe turn, which we reserve for holds and open cloud sessions.
+    fn should_poll(&self, health: &Health, ctx: &Context, now: Timestamp, in_cloud: bool) -> bool {
+        let enabled = |name: &str| {
+            crate::fleet_notice::current(&health.pool)
+                .and_then(|notice| notice.providers.get(name).copied())
                 .unwrap_or_default()
-                .enabled;
+                .enabled
+        };
+        if self.provider == "codex" {
+            return enabled("codex");
+        }
+        if self.reads_agy(ctx) {
+            return agy_siblings(&ctx.config, &self.provider).any(enabled);
         }
         in_cloud
             || crate::dispatchd::usage_holds(&health.pool, now)
                 .get(&self.provider)
                 .is_some_and(|windows| windows.iter().any(|window| !is_monthly(&window.label)))
+    }
+
+    fn reads_agy(&self, ctx: &Context) -> bool {
+        ctx.config.cli_dialect(&self.provider) == Agy.name()
     }
 
     pub(crate) fn tick(
@@ -88,7 +108,7 @@ impl Quota {
         read: impl FnOnce(&str, &Path) -> io::Result<Value>,
     ) -> Result<(), String> {
         let started = ctx.clock.now();
-        if !self.should_poll(health, started, in_cloud) {
+        if !self.should_poll(health, ctx, started, in_cloud) {
             self.last_attempt = None;
             return Ok(());
         }
@@ -105,6 +125,9 @@ impl Quota {
             return Ok(());
         }
         self.last_attempt = Some(started);
+        if self.reads_agy(ctx) {
+            return health.refresh_agy_usage(ctx, &self.provider, started);
+        }
         let samples = if self.provider == "codex" {
             let result = read(&program.program, &health.home.join("probe"))
                 .map_err(|error| format!("Codex quota check failed: {error}"))?;
