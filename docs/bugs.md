@@ -5793,8 +5793,8 @@ was not found and fixed in the same session. Newest first.
   `exiled.rs` (`match_batched_exiles`) and `fires.rs`
   (`EntersTrigger::EntersFrom`) still called `graveyard::owner(..., true)`,
   which returned `Some(you)` for every card leaving a shared zone. The shared
-  player lookup now lives in `graveyard::leaving`, which all three callers
-  use, and `graveyard::owner` no longer takes a `leaving` flag. Guard:
+  player lookup now lives in `graveyard::leaving`, which all three callers use,
+  and `graveyard::owner` no longer takes a `leaving` flag. Guard:
   `an_exile_from_an_opponents_graveyard_triggers_in_a_shared_game` and
   `an_entry_from_an_opponents_graveyard_triggers_in_a_shared_game` in
   `engine/crates/vellum_cards/tests/shared_ownerless.rs`.
