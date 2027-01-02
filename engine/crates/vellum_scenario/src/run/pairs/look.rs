@@ -65,13 +65,18 @@ fn read(runner: &Runner<Large>, d: &Decision<Large>, choice: Choice) -> String {
         Opt::Trigger(i) => match runner.s.triggers().get(Into::<usize>::into(i)) {
             Some(trigger) => {
                 let name = runner.t.def(trigger.of.card).face_name(trigger.of.face);
+                let amount = if trigger.info.amount > 0 {
+                    format!(" ({})", trigger.info.amount)
+                } else {
+                    String::new()
+                };
                 match trigger.of.source {
                     Some(source) if runner.s.permanent(source).is_some() => format!(
-                        "trigger {:?} of {name} from {}",
+                        "trigger {:?} of {name} from {}{amount}",
                         trigger.of.ability,
                         look(runner, source.slot),
                     ),
-                    _ => format!("trigger {:?} of {name}", trigger.of.ability),
+                    _ => format!("trigger {:?} of {name}{amount}", trigger.of.ability),
                 }
             }
             None => format!("{option:?}"),

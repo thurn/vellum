@@ -107,8 +107,9 @@ impl<L: Layout> State<L> {
 
     /// Gives the `take` tokens `to`, which have just left the stack `from` of `tokens`, their own
     /// copies of each batch of abilities that all of those tokens triggered
-    /// ([`super::TriggerBatch::per_member`]), waiting or on the stack. Without this the copies would
-    /// all resolve for the tokens that stay, some of them twice.
+    /// ([`super::TriggerBatch::per_member`]), or that another permanent triggered once per token of
+    /// `from` with `info.object == Some(from)`, waiting or on the stack. Without this the copies
+    /// would all resolve for the tokens that stay, some of them twice.
     ///
     /// The copies nearest to the top of the stack are shared out first, so that the next one to
     /// resolve is that of a token that left. The split-off tokens have already had the copies in
@@ -125,10 +126,15 @@ impl<L: Layout> State<L> {
         let mut met: Vec<_> = had.into_iter().collect();
         for place in (0..self.stack.len()).rev() {
             let entry = &self.stack.as_slice()[place];
-            let StackItem::Triggered { of, .. } = entry.item else {
+            let StackItem::Triggered { of, info } = entry.item else {
                 continue;
             };
-            if of.source != Some(from) || !entry.batch.per_member() {
+            let is_source = of.source == Some(from) && entry.batch.per_member();
+            let is_object = !is_source
+                && info.object == Some(from)
+                && !entry.batch.per_member()
+                && entry.batch.count() >= tokens;
+            if !is_source && !is_object {
                 continue;
             }
             let theirs = share(
@@ -139,9 +145,14 @@ impl<L: Layout> State<L> {
             );
             if theirs > 0 {
                 let place = self.part_stack_entry(place, theirs)?;
-                if let StackItem::Triggered { of, .. } = &mut self.stack.as_mut_slice()[place].item
+                if let StackItem::Triggered { of, info } =
+                    &mut self.stack.as_mut_slice()[place].item
                 {
-                    of.source = Some(to);
+                    if is_source {
+                        of.source = Some(to);
+                    } else {
+                        info.object = Some(to);
+                    }
                 }
             }
         }
@@ -150,7 +161,10 @@ impl<L: Layout> State<L> {
         while at < self.triggers.len() {
             let waiting = self.triggers.as_slice()[at];
             let (count, per_member) = (waiting.batch.count(), waiting.batch.per_member());
-            if waiting.of.source == Some(from) && per_member {
+            let is_source = waiting.of.source == Some(from) && per_member;
+            let is_object =
+                !is_source && waiting.info.object == Some(from) && !per_member && count >= tokens;
+            if is_source || is_object {
                 let theirs = share(note(&mut met, waiting.of, count), count, take, tokens);
                 let batch = |count| L::Batch::of(count, per_member).expect("a part of a batch");
                 let parted = theirs > 0 && theirs < count;
@@ -167,7 +181,11 @@ impl<L: Layout> State<L> {
                 }
                 if theirs > 0 {
                     let part = &mut self.triggers.as_mut_slice()[at];
-                    part.of.source = Some(to);
+                    if is_source {
+                        part.of.source = Some(to);
+                    } else {
+                        part.info.object = Some(to);
+                    }
                     part.batch = batch(theirs);
                 }
                 at += if parted { hearing + 1 } else { 0 };

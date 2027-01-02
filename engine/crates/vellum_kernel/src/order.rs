@@ -10,7 +10,7 @@ use vellum_card::{Condition, Filter, Node, Objects, Zone};
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::ids::{Seat, Slot, SlotId};
-use crate::layout::{Layout, Queue};
+use crate::layout::{Layout, Number as _, Queue};
 use crate::state::{State, ZoneKey};
 use crate::table::GameTable;
 
@@ -227,11 +227,13 @@ impl<L: Layout> State<L> {
             sources.push(slot)?;
         }
         if sources.len() > 1 {
-            // A permanent's place in the battlefield list is unique, so no two keys tie.
+            // A permanent's place in the battlefield list is unique, so no two keys tie. Prefer
+            // sources without counters so a plain Treasure is sacrificed before one with counters.
             crate::sorting::by_key(sources.as_mut_slice(), |&slot| {
                 (
                     self.definition(slot).key(),
                     !self.object(slot).is_tapped(),
+                    !self.counters(slot).total().is_zero(),
                     self.object(slot).battlefield_index,
                 )
             });

@@ -226,3 +226,183 @@ fn prosperous_partnership_taps_three_stacked_tokens() {
     }
     assert_eq!(total_by_name(&t, &s, "Treasure Token"), 1);
 }
+
+/// With Propagator Drone granting evolve to creature tokens you control, creating three 2/2
+/// Knight tokens together (e.g. via Waylay) does not trigger evolve on the Knights themselves:
+/// reading `Amount::Power(Objects::TriggeredOn)` in evolve's intervening "if" checks one token's
+/// power (2), not the stacked slot's total power (6).
+#[test]
+fn propagator_drone_does_not_evolve_identical_stacked_tokens() {
+    let (t, _) = large_game(
+        &[(1, "Propagator Drone"), (1, "Waylay"), (10, names::PLAINS)],
+        &[(20, names::PLAINS)],
+    );
+    let mut s = first_main(&t);
+    put_card(&t, &mut s, Seat::P0, "Propagator Drone", Zone::Battlefield);
+    let waylay = put_card(&t, &mut s, Seat::P0, "Waylay", Zone::Hand);
+    for _ in 0..3 {
+        put_card(&t, &mut s, Seat::P0, names::PLAINS, Zone::Battlefield);
+    }
+    let d = decide(&t, &mut s);
+    choose(
+        &t,
+        &mut s,
+        &d,
+        |opt| matches!(opt, Opt::Cast { slot, .. } if slot == waylay),
+    );
+    // Resolve Waylay and any triggers.
+    loop {
+        let d = decide(&t, &mut s);
+        if d.kind == DecisionKind::Priority && s.stack().is_empty() {
+            break;
+        }
+        pass(&t, &mut s);
+    }
+    let knights: Vec<_> = s
+        .battlefield()
+        .iter()
+        .copied()
+        .filter(|&slot| s.definition_name(&t, slot) == "Knight Token")
+        .collect();
+    assert!(!knights.is_empty());
+    for slot in knights {
+        assert_eq!(
+            s.counters_of(slot, vellum_card::CounterKind::PlusOne),
+            0,
+            "a 2/2 Knight entering with identical 2/2 Knights must not evolve"
+        );
+    }
+}
+
+/// With Geralf, the Fleshwright on the battlefield, creating two Tombspawn Zombie tokens together
+/// (via Tombstone Stairwell) puts one +1/+1 counter on each Tombspawn, never two on one and zero
+/// on the other.
+#[test]
+fn geralf_puts_one_counter_on_each_tombspawn_in_a_stack() {
+    let (t, _) = large_game(
+        &[
+            (1, "Geralf, the Fleshwright"),
+            (1, "Tombstone Stairwell"),
+            (2, names::GRIZZLY_BEARS),
+            (10, names::SWAMP),
+        ],
+        &[(20, names::SWAMP)],
+    );
+    let mut s = first_main(&t);
+    put_card(
+        &t,
+        &mut s,
+        Seat::P0,
+        "Geralf, the Fleshwright",
+        Zone::Battlefield,
+    );
+    put_card(
+        &t,
+        &mut s,
+        Seat::P0,
+        "Tombstone Stairwell",
+        Zone::Battlefield,
+    );
+    put_card(&t, &mut s, Seat::P0, names::GRIZZLY_BEARS, Zone::Graveyard);
+    put_card(&t, &mut s, Seat::P0, names::GRIZZLY_BEARS, Zone::Graveyard);
+    let start_turn = s.turn().number();
+    while s.turn().number() < start_turn + 1 {
+        let _d = decide(&t, &mut s);
+        pass(&t, &mut s);
+    }
+    loop {
+        let d = decide(&t, &mut s);
+        if d.kind == DecisionKind::Priority && s.stack().is_empty() && s.triggers().is_empty() {
+            break;
+        }
+        pass(&t, &mut s);
+    }
+    let mut counts = Vec::new();
+    for &slot in s.battlefield() {
+        if s.definition_name(&t, slot) == "Tombspawn" && s.controller(slot) == Seat::P0 {
+            let c = s.counters_of(slot, vellum_card::CounterKind::PlusOne);
+            for _ in 0..s.multiplicity(slot) {
+                counts.push(c);
+            }
+        }
+    }
+    assert_eq!(counts, vec![1, 1], "each Tombspawn gets one +1/+1 counter");
+}
+
+/// If one Tombspawn token is split off its stack (for example, tapped to pay a crew cost) while
+/// Geralf, the Fleshwright's triggered ability is on the stack waiting to put a +1/+1 counter on
+/// each entering Zombie, both Tombspawn still receive one counter each rather than two on one
+/// and zero on the other.
+#[test]
+fn geralf_shares_counters_when_one_tombspawn_splits_before_resolution() {
+    let (t, _) = large_game(
+        &[
+            (1, "Geralf, the Fleshwright"),
+            (1, "Tombstone Stairwell"),
+            (1, "Opt"),
+            (2, names::GRIZZLY_BEARS),
+            (10, names::SWAMP),
+            (4, names::ISLAND),
+        ],
+        &[(20, names::SWAMP)],
+    );
+    let mut s = first_main(&t);
+    put_card(
+        &t,
+        &mut s,
+        Seat::P0,
+        "Geralf, the Fleshwright",
+        Zone::Battlefield,
+    );
+    put_card(
+        &t,
+        &mut s,
+        Seat::P0,
+        "Tombstone Stairwell",
+        Zone::Battlefield,
+    );
+    put_card(&t, &mut s, Seat::P0, "Opt", Zone::Hand);
+    put_card(&t, &mut s, Seat::P0, names::ISLAND, Zone::Battlefield);
+    put_card(&t, &mut s, Seat::P0, names::GRIZZLY_BEARS, Zone::Graveyard);
+    put_card(&t, &mut s, Seat::P0, names::GRIZZLY_BEARS, Zone::Graveyard);
+    let start_turn = s.turn().number();
+    let mut did_split = false;
+    while s.turn().number() <= start_turn + 2 {
+        let _d = decide(&t, &mut s);
+        let stacked = s.battlefield().iter().copied().find(|&slot| {
+            s.definition_name(&t, slot) == "Tombspawn"
+                && s.controller(slot) == Seat::P0
+                && s.multiplicity(slot) == 2
+        });
+        if !did_split
+            && let Some(slot) = stacked
+            && s.stack().iter().any(|e| {
+                e.source()
+                    .is_some_and(|src| s.definition_name(&t, src.slot) == "Geralf, the Fleshwright")
+            })
+        {
+            s.split_token_first(&mut vellum_engine::event::Sink::off(), slot, 1)
+                .unwrap();
+            did_split = true;
+        }
+        pass(&t, &mut s);
+        if did_split && s.stack().is_empty() && s.triggers().is_empty() {
+            break;
+        }
+    }
+    assert!(
+        did_split,
+        "should have split Tombspawn stack while Geralf trigger was on the stack"
+    );
+    let mut counts = Vec::new();
+    for &slot in s.battlefield() {
+        if s.definition_name(&t, slot) == "Tombspawn" && s.controller(slot) == Seat::P0 {
+            let c = s.counters_of(slot, vellum_card::CounterKind::PlusOne);
+            for _ in 0..s.multiplicity(slot) {
+                counts.push(c);
+            }
+        }
+    }
+    counts.sort_unstable();
+    assert_eq!(counts, vec![1, 1], "each Tombspawn gets one +1/+1 counter");
+}

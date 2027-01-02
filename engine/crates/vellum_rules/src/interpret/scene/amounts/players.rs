@@ -111,8 +111,13 @@ impl<L: Layout> Scene<'_, L> {
         // a stack. A per-token instruction reading each token in turn also reads just one.
         // See CR 115.1: "The targets are object(s) and/or player(s) the spell or ability will
         // affect." A proposed target represents one token even before it is split from its stack.
-        let one = matches!(objects, Objects::This | Objects::Target(_))
-            || (self.registers.each_is_one && objects == Objects::Each);
+        // A triggered ability reading the object it triggered on likewise reads that one token
+        // even before `part_one_token` splits it from its stack (for example, evolve's intervening
+        // "if" under CR 702.100a and CR 603.4).
+        let one = matches!(
+            objects,
+            Objects::This | Objects::Target(_) | Objects::TriggeredOn
+        ) || (self.registers.each_is_one && objects == Objects::Each);
         let here: i64 = if one {
             slots.one_per_stack().sum(|slot| of(self, slot))
         } else {
