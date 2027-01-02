@@ -17871,8 +17871,8 @@ was not found and fixed in the same session. Newest first.
   created the source with `bound: false`. When the player had enough life for
   every activation, `Sources::price_life` did not bind it, `Extra::is_free`
   allowed activating all of it up front, and `Payment::Greedy` stopped at the
-  first plan that tapped the fewest lands. `push_repeated` now sets `bound: true`
-  for an unlimited ability whose cost is life alone (as `paid_life.rs` already
-  does for life paid for mana). Guard:
+  first plan that tapped the fewest lands. `push_repeated` now sets
+  `bound: true` for an unlimited ability whose cost is life alone (as
+  `paid_life.rs` already does for life paid for mana). Guard:
   `lands_pay_before_unlimited_life_ability` in
   `engine/crates/vellum_rules_tests/tests/all/life_price_mana.rs`.
