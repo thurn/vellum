@@ -53,9 +53,9 @@ pub fn may_enchant<L: Layout>(s: &State<L>, t: &GameTable, aura: L::Slot, host: 
 }
 
 /// Whether the Aura in `aura`, on the battlefield, could have enchanted the permanent that was in
-/// `host` and has left, as `row` says it last existed there (see CR 608.2h). Of its protections, the
-/// row keeps only those from colors and from card types, so a rarer quality, such as "from multicolored",
-/// is not asked about.
+/// `host` and has left, as `row` says it last existed there (see CR 608.2h). Protection from
+/// colors, card types, and colorless is read from `row.derived.protection`; any rarer quality,
+/// such as "from multicolored", is read from the abilities of `row.copiable`'s face.
 #[cold]
 #[inline(never)]
 pub(crate) fn could_have_enchanted<L: Layout>(
@@ -69,6 +69,7 @@ pub(crate) fn could_have_enchanted<L: Layout>(
     if protection.colors().intersects(threat.colors)
         || protection.types().intersects(threat.types)
         || protection.from_colorless() && threat.colors.is_empty()
+        || crate::replacement::protection::departed_protected_from(s, t, row, aura)
     {
         return false;
     }

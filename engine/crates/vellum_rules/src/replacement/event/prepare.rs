@@ -166,6 +166,13 @@ pub(super) fn prepare_move<L: Layout>(
     {
         return Ok(None);
     }
+    if auras
+        && m.to == Zone::Battlefield
+        && m.from != Zone::Nowhere
+        && !check_copied_attach(s, t, sink, &mut m)?
+    {
+        return Ok(None);
+    }
     if auras && m.to == Zone::Battlefield && m.entry.attach.is_none() {
         match replacement::enchants(s, t, sink, slot, m.entry)? {
             replacement::Enchants::NotAnAura => {}
@@ -176,13 +183,7 @@ pub(super) fn prepare_move<L: Layout>(
             replacement::Enchants::Nothing => {
                 // The Aura does not enter, so what it chose as it would have entered is
                 // forgotten, as for a cost to enter that was not paid.
-                sink.chosen.retain(|&(p, _)| p != slot);
-                sink.copies.retain(|copy| copy.copier != slot);
-                sink.copied_counters.retain(|&(by, ..)| by != slot);
-                sink.exiled.retain(|&(by, _)| by != slot);
-                sink.chosen_secretly.retain(|&(by, ..)| by != slot);
-                sink.chosen_permanents.retain(|&(by, _)| by != slot);
-                sink.emblems.retain(|&(by, ..)| by != slot);
+                forget_entry_choices(sink, slot);
                 if from != Zone::Stack {
                     stay(s, slot);
                     return Ok(None);
@@ -243,6 +244,51 @@ fn stay<L: Layout>(s: &mut State<L>, slot: L::Slot) {
     if let Some(card) = s.card_in(s.object_ref(slot), Exile) {
         s.end_exiled_until(card);
     }
+}
+
+fn forget_entry_choices<L: Layout>(sink: &mut Sink<L>, slot: L::Slot) {
+    sink.chosen.retain(|&(p, _)| p != slot);
+    sink.copies.retain(|copy| copy.copier != slot);
+    sink.copied_counters.retain(|&(by, ..)| by != slot);
+    sink.exiled.retain(|&(by, _)| by != slot);
+    sink.chosen_secretly.retain(|&(by, ..)| by != slot);
+    sink.chosen_permanents.retain(|&(by, _)| by != slot);
+    sink.emblems.retain(|&(by, ..)| by != slot);
+}
+
+/// Checks a card that entered as a copy (or declined to copy when it was not printed as an Aura
+/// or Equipment) against the host the effect named once the copy is known. Returns `false` if an
+/// Aura can't enchant that host and stays where it is (see CR 303.4i); clears `attach` for a
+/// non-Aura so it enters unattached.
+fn check_copied_attach<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    m: &mut replacement::Move<L>,
+) -> Result<bool, Full> {
+    let Some(host) = m.entry.attach else {
+        return Ok(true);
+    };
+    if replacement::selected_copy(sink, m.slot).is_none()
+        && replacement::printed_attaches(s, t, m.slot, m.entry)
+    {
+        return Ok(true);
+    }
+    let (attaches, allowed) =
+        replacement::may_enter_attached_to(s, t, sink, m.slot, m.entry, Some(host))?;
+    if allowed {
+        return Ok(true);
+    }
+    if attaches == replacement::Attaches::Aura {
+        forget_entry_choices(sink, m.slot);
+        if m.from != Zone::Stack {
+            stay(s, m.slot);
+            return Ok(false);
+        }
+        m.to = Zone::Graveyard;
+    }
+    m.entry.attach = None;
+    Ok(true)
 }
 
 /// When each permanent enters under its owner's control, or each card is discarded by its owner or

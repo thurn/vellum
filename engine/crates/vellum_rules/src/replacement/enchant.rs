@@ -276,6 +276,55 @@ fn asked_as_entered<L: Layout>(
     layers::entered(s, t, slot, entry, None, could).unwrap_or(true)
 }
 
+/// Whether the object in `slot` has an ability on the face `entry` turns up that lets it enter as
+/// a copy of another object.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face the permanent enters with before a copy is chosen (see CR 614.12)"
+)]
+pub(crate) fn may_enter_as_copy<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    entry: Entry<L>,
+) -> bool {
+    t.can(Capability::ChoosesAsEnters)
+        && entering_values(s, t, slot, entry, None)
+            .face(t)
+            .abilities
+            .iter()
+            .any(|ability| {
+                ability
+                    .replacement()
+                    .is_some_and(|r| r.rewrite.enters_as_copy())
+            })
+}
+
+/// Whether the face of `slot` that `entry` turns up is printed as an Aura, Equipment, or
+/// Fortification (before any copy choice is applied).
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face the permanent enters with before a copy is chosen (see CR 614.12)"
+)]
+pub(crate) fn printed_attaches<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    entry: Entry<L>,
+) -> bool {
+    let subtypes = entering_values(s, t, slot, entry, None)
+        .face(t)
+        .subtypes
+        .read(&Words::NONE);
+    subtypes.contains(Subtype::Aura)
+        || subtypes.contains(Subtype::Equipment)
+        || subtypes.contains(Subtype::Fortification)
+}
+
 /// What an object put onto the battlefield attached to something is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Attaches {

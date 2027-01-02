@@ -528,5 +528,95 @@ pub mod scenarios {
                     },
                 }),
             ]),
+        // Ruling of July 1, 2013: Copy Enchantment returns attached to the returned creature when
+        // it enters as a copy of an Aura, rather than letting its controller pick another host.
+        Scenario::new("Flickerform returns Copy Enchantment attached to the returned creature")
+            .interaction(&[Card::CopyEnchantment, Card::Pacifism])
+            .at(1, P0, TurnStep::PostcombatMain)
+            .hand(
+                P0,
+                &[FORM, Card::Pacifism, Card::Pacifism, Card::CopyEnchantment],
+            )
+            .battlefield(
+                P0,
+                &[
+                    Prop::Vanilla,
+                    Card::GrizzlyBears,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .actions(&[
+                ME.casts(FORM),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                ME.casts(Card::Pacifism),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                ME.casts(Card::Pacifism),
+                ME.targets(Card::GrizzlyBears),
+                Resolve,
+                ME.casts(Card::CopyEnchantment),
+                Resolve,
+                ME.picks_up_to(Card::Pacifism),
+                ME.picks(Prop::Vanilla),
+                ME.activates(FORM, 1),
+                Resolve,
+                ME.has(Zone::Exile, Prop::Vanilla, 1),
+                ME.has(Zone::Exile, FORM, 1),
+                ME.has(Zone::Exile, Card::Pacifism, 1),
+                ME.has(Zone::Exile, Card::CopyEnchantment, 1),
+                advance_to(1, TurnStep::End),
+                Resolve,
+                ME.picks_up_to(Card::Pacifism),
+                ME.controls(Prop::Vanilla, 1),
+                ME.controls(FORM, 1),
+                Action::assert(Assertion::PermanentState {
+                    object: SnapshotRef {
+                        zone: Zone::Battlefield,
+                        player: P0,
+                        name: Some("Pacifism"),
+                        index: 2,
+                    },
+                    state: vellum_scenario_types::PermanentState {
+                        colors: vellum_card::Colors(1),
+                        types: vellum_card::Types(8),
+                        subtypes: vellum_card::Subtypes([
+                            8_796_093_022_208,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                        ]),
+                        all_creature_types: false,
+                        keywords: vellum_card::Keywords(0),
+                        damage: 0,
+                        attached_to: Some(SnapshotRef {
+                            zone: Zone::Battlefield,
+                            player: P0,
+                            name: Some("Wetland Sambar"),
+                            index: 0,
+                        }),
+                        enchanted_player: None,
+                        pt: None,
+                    },
+                }),
+            ]),
     ];
 }

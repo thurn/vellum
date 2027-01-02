@@ -577,3 +577,21 @@ pub enum Rewrite {
     /// put ([`Replacement::entering_costs_sacrifice`]).
     ThenSacrifice(&'static Filter),
 }
+
+impl Rewrite {
+    /// Whether this replacement lets the permanent carrying it enter as a copy of another object,
+    /// so its characteristics as it enters are unknown until that choice is made.
+    /// [`Self::EnterAsCopyOf`] is excluded because it replaces another entry, not the card's own.
+    pub fn enters_as_copy(&self) -> bool {
+        matches!(
+            self,
+            Self::EnterAsCopy { .. }
+                | Self::EnterAsCopyWithCounter { .. }
+                | Self::EnterAsCopyGaining { .. }
+                | Self::EnterAsCopyThenGain { .. }
+                | Self::EnterAsCopyWithCounters { .. }
+                | Self::CopyOneExilePair { .. }
+                | Self::EnterAsCopyWithCopiedCounters { .. }
+        )
+    }
+}

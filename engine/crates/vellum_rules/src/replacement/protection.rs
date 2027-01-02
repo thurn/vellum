@@ -51,8 +51,10 @@ use crate::state::{ObjectRef, State};
 use crate::table::{Capability, GameTable};
 use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::chosen::ChosenValue;
+use vellum_kernel::last_known::LastKnown;
 use vellum_kernel::protection::{Protections, is_on_the_face};
 use vellum_kernel::reference::Permanent;
+use vellum_kernel::state::AbilityMask as _;
 use vellum_kernel::trackers::Tracker;
 
 pub(crate) use lent::{colors_lent_by, lent_by};
@@ -375,27 +377,20 @@ struct Given<L: Layout> {
     reader: Reader<L>,
 }
 
-/// Whether `accepts` takes one of the protections of `permanent` that the layer results have no
-/// bit for ([`Protections::from_filter`]): those of the static abilities of its own face that
-/// always give it protection and that it has not lost ([`State::has_ability`]), and those of the
-/// rows of the table of grants that it has ([`State::protection_rows`]).
-#[allow(
-    clippy::disallowed_methods,
-    reason = "the quality of a protection is read from the face whose ability gives it"
-)]
-fn any_quality<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    permanent: Permanent<L>,
+/// Whether `accepts` takes one of the protections of `face` that the layer results have no bit for
+/// ([`Protections::from_filter`]), skipping any ability `has_ability` reports lost.
+fn any_face_quality<L: Layout>(
+    face: &vellum_card::Face,
+    has_ability: impl Fn(AbilityIx) -> bool,
+    reader: impl Fn() -> Reader<L>,
+    giver: Option<L::Slot>,
     accepts: impl Fn(&Given<L>) -> bool,
 ) -> bool {
-    let slot = permanent.slot();
-    let face = s.copiable(slot).face(t);
-    let printed = (face.abilities.iter().enumerate()).any(|(i, ability)| {
+    (face.abilities.iter().enumerate()).any(|(i, ability)| {
         let Some(spec) = ability.layer().filter(|spec| is_on_the_face(spec)) else {
             return false;
         };
-        let own = u8::try_from(i).is_ok_and(|i| s.has_ability(slot, AbilityIx::new(i)));
+        let own = u8::try_from(i).is_ok_and(|i| has_ability(AbilityIx::new(i)));
         own && spec.modifications.iter().any(|m| {
             let Modification::AddProtection(from) = m else {
                 return false;
@@ -412,18 +407,85 @@ fn any_quality<L: Layout>(
             accepts(&Given {
                 from,
                 spared,
-                giver: Some(slot),
-                reader: Reader {
-                    you: s.controller(slot),
-                    words: s.words_of(slot),
-                    settled: None,
-                    on: Some(slot),
-                    except: s.lost_protection(t, slot, None),
-                    giver: Some(slot),
-                },
+                giver,
+                reader: reader(),
             })
         })
-    });
+    })
+}
+
+/// Whether a permanent that has left the battlefield, as `row` says it last existed, had
+/// protection from the Aura in `aura` through a quality that `row.derived.protection` has no bit
+/// for ([`any_quality`]), read from the abilities of `row.copiable`'s face.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the quality of a protection is read from the face whose ability gives it"
+)]
+pub(crate) fn departed_protected_from<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    row: &LastKnown<L>,
+    aura: L::Slot,
+) -> bool {
+    if !t.can(Capability::ClassProtection) {
+        return false;
+    }
+    let face = row.copiable.face(t);
+    let lost = { row.derived.lost };
+    let qualities = OnceCell::new();
+    let source = Source::object(aura);
+    any_face_quality(
+        face,
+        |i| !lost.contains(i),
+        || Reader {
+            you: row.derived.controller,
+            words: Words::NONE,
+            settled: None,
+            on: None,
+            except: Colors::NONE,
+            giver: None,
+        },
+        None,
+        |given| {
+            qualities
+                .get_or_init(|| Qualities::of(s, t, source))
+                .are_in(s, t, given.from, &given.reader)
+        },
+    )
+}
+
+/// Whether `accepts` takes one of the protections of `permanent` that the layer results have no
+/// bit for ([`Protections::from_filter`]): those of the static abilities of its own face that
+/// always give it protection and that it has not lost ([`State::has_ability`]), and those of the
+/// rows of the table of grants that it has ([`State::protection_rows`]).
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the quality of a protection is read from the face whose ability gives it"
+)]
+fn any_quality<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    permanent: Permanent<L>,
+    accepts: impl Fn(&Given<L>) -> bool,
+) -> bool {
+    let slot = permanent.slot();
+    let face = s.copiable(slot).face(t);
+    let printed = any_face_quality(
+        face,
+        |i| s.has_ability(slot, i),
+        || Reader {
+            you: s.controller(slot),
+            words: s.words_of(slot),
+            settled: None,
+            on: Some(slot),
+            except: s.lost_protection(t, slot, None),
+            giver: Some(slot),
+        },
+        Some(slot),
+        &accepts,
+    );
     printed
         || s.protection_rows(t, slot).any(|row| {
             accepts(&Given {

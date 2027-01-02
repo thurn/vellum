@@ -35,22 +35,70 @@ pub mod scenarios {
     const MAGE: &str = Card::AuratouchedMage;
 
     // The Mage is asked as it last existed, a creature that Pacifism could enchant.
-    pub const SCENARIOS: &[Scenario] =
-        &[
-            Scenario::new("Auratouched Mage finds an Aura for your hand once it has left")
-                .interaction(&[Card::Pacifism, Card::SwordsToPlowshares])
-                .hand(P0, &[MAGE, Card::SwordsToPlowshares])
-                .battlefield(P0, &[Card::Plains; 7])
-                .library(P0, &[Card::Pacifism, Card::Island])
-                .actions(&[
-                    ME.casts(MAGE),
-                    Resolve,
-                    ME.casts(Card::SwordsToPlowshares),
-                    Resolve,
-                    Resolve,
-                    ME.picks_up_to(Card::Pacifism),
-                    ME.has(Zone::Hand, Card::Pacifism, 1),
-                    ME.has(Zone::Exile, MAGE, 1),
-                ]),
-        ];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Auratouched Mage finds an Aura for your hand once it has left")
+            .interaction(&[Card::Pacifism, Card::SwordsToPlowshares])
+            .hand(P0, &[MAGE, Card::SwordsToPlowshares])
+            .battlefield(P0, &[Card::Plains; 7])
+            .library(P0, &[Card::Pacifism, Card::Island])
+            .actions(&[
+                ME.casts(MAGE),
+                Resolve,
+                ME.casts(Card::SwordsToPlowshares),
+                Resolve,
+                Resolve,
+                ME.picks_up_to(Card::Pacifism),
+                ME.has(Zone::Hand, Card::Pacifism, 1),
+                ME.has(Zone::Exile, MAGE, 1),
+            ]),
+        // Protection from multicolored is not in `Derived::protection`, so `could_have_enchanted`
+        // reads it from the departed host's copiable face (`Soldier of the Pantheon`).
+        Scenario::new(
+            "Auratouched Mage that copied Soldier of the Pantheon skips a multicolored Aura",
+        )
+        .interaction(&[
+            Card::Cytoshape,
+            Card::SoldierOfThePantheon,
+            Card::MagefireWings,
+            Card::FatedRetribution,
+        ])
+        .hand(P0, &[MAGE, Card::Cytoshape, Card::FatedRetribution])
+        .battlefield(
+            P0,
+            &[
+                Card::SoldierOfThePantheon,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+                Card::Forest,
+                Card::Island,
+                Card::Island,
+            ],
+        )
+        .library(P0, &[Card::MagefireWings, Card::Island])
+        .actions(&[
+            ME.casts(MAGE),
+            Resolve,
+            ME.casts(Card::Cytoshape),
+            Resolve,
+            ME.picks(Card::SoldierOfThePantheon),
+            ME.controls(Card::SoldierOfThePantheon, 2),
+            ME.casts(Card::FatedRetribution),
+            Resolve,
+            Resolve,
+            ME.has(Zone::Library, Card::MagefireWings, 1),
+            ME.has(Zone::Hand, Card::MagefireWings, 0),
+            ME.has(Zone::Graveyard, MAGE, 1),
+        ]),
+    ];
 }

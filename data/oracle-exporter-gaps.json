@@ -625,6 +625,12 @@
     "gap": "XMage asks its controller which card to exile even when their hand has one card. Vellum asks nothing there, so the script has no answer (\"Missing TARGET def\"). XMage plays the other scenarios of the card."
   },
   {
+    "oracle": "forge",
+    "card": "Flickerform",
+    "scenario": "Flickerform returns Copy Enchantment attached to the returned creature",
+    "gap": "Vellum answered an enter-as-copy choice for p0 when Copy Enchantment returned to the battlefield attached to the returned creature that Forge never asked for; the Forge harness has no handler for enter-as-copy on return."
+  },
+  {
     "oracle": "xmage",
     "card": "Flux",
     "scenario": "Discarding nothing still draws your one card",

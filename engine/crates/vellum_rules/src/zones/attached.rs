@@ -15,7 +15,7 @@ use crate::card::Stop;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::{Entry, Reason};
-use crate::replacement::{Attaches, may_enter_attached};
+use crate::replacement::{Attaches, may_enter_as_copy, may_enter_attached};
 use crate::state::Zone;
 
 /// `entry` with what `card` enters attached to: a permanent `host` accepts
@@ -61,13 +61,22 @@ pub(super) fn entry<L: Layout>(
     let (game, resolution) = run.resolving();
     let (attaches, hosts) =
         may_enter_attached(game.state, game.table, game.sink, card, asked, named)?;
-    if hosts.is_empty() {
-        return Ok((attaches != Attaches::Aura).then_some(entry));
-    }
-    let purpose = if attaches == Attaches::Aura {
-        Purpose::Enchant
+    let (purpose, hosts) = if !hosts.is_empty() {
+        let purpose = if attaches == Attaches::Aura {
+            Purpose::Enchant
+        } else {
+            Purpose::AttachTo
+        };
+        (purpose, hosts)
+    } else if attaches == Attaches::Neither
+        && !named.is_empty()
+        && may_enter_as_copy(game.state, game.table, card, asked)
+    {
+        // A card that becomes an Aura only by copying as it enters keeps the host the effect
+        // named so `prepare_move` can attach or drop it once the copy is known (see CR 303.4i).
+        (Purpose::AttachTo, named)
     } else {
-        Purpose::AttachTo
+        return Ok((attaches != Attaches::Aura).then_some(entry));
     };
     let about = Bitboard::single(card);
     let player = resolution.entry.controller();
