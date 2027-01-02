@@ -8,7 +8,7 @@ use vellum_card::CastTerms;
 
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
-use crate::decision::{Decision, DecisionKind, Opt, OPTIONS};
+use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
