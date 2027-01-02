@@ -16996,3 +16996,25 @@ was not found and fixed in the same session. Newest first.
   `stacked_mounts_do_not_count_themselves_toward_saddle_with_crew_rules` in
   `saddle.rs`, paired games (`just card pairs`), and removing both cards from
   `data/token-stack-differences.txt`.
+- **Tokens whose self-only static ability granted an anthem stacked into one
+  slot** (CR 711.2a, CR 722.2a). Levelers and Spacecraft such as Coralhelm
+  Commander, Kabira Vindicator, Lumen-Class Frigate, and Class-4 Tactical Cube
+  use a static ability on `Objects::This` with `Modification::Grant` to grant a
+  static ability affecting other or all creatures you control. `can_stack`
+  checked only `matches!(spec.affected, Objects::This)` on the printed ability
+  and did not inspect the granted ability, so three alike tokens shared a slot
+  and each excluded its twins from its own bonus (4/4 instead of 6/6 for
+  Coralhelm Commander). `blocks_with_grants` in `zones/tokens/stack.rs` now
+  recursively checks abilities granted from `face.grants` via
+  `Modification::Grant`. Guard: `granted_non_self_static_prevents_stacking` in
+  `counter_each.rs`, and the paired games for the five affected cards.
+
+- **A static bonus reading each affected creature's counters multiplied by stack
+  size**. With Clamavus on the battlefield, three stacked Grizzly Bears tokens
+  with two +1/+1 counters each became 10/10 instead of 6/6. In
+  `continuous/layers/apply/amounts.rs`, `Amount::Counters(Objects::Those, kind)`
+  called `State::counters_on_each`, which multiplies the counter count by the
+  slot's multiplicity, instead of `State::counters_of` for the single affected
+  permanent. It now reads `State::counters_of`. Guard:
+  `each_creature_counts_its_own_counters_in_a_stack` in `counter_each.rs`, and
+  Clamavus's paired games.

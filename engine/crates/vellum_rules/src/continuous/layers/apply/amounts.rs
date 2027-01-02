@@ -151,7 +151,10 @@ pub(super) fn defined<L: Layout>(
         // "For each point of bushido it has", of each permanent the ability affects.
         Amount::BushidoPoints(Objects::Those) => bushido_points(s, t, by, member)?,
         // "The number of [kind] counters on it", of each permanent the ability affects.
-        Amount::Counters(Objects::Those, kind) => s.counters_on_each(read_member(member), kind),
+        Amount::Counters(Objects::Those, kind) => {
+            use vellum_kernel::Number as _;
+            usize::try_from(s.counters_of(read_member(member), kind).to_i64()).unwrap_or(0)
+        }
         Amount::AtMost(most, amount) => defined(s, t, amount, by, member)?.min(usize::from(most)),
         Amount::Plus(n, amount) => defined(s, t, amount, by, member)?
             .checked_add(usize::from(n))

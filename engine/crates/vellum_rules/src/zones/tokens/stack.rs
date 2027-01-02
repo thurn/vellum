@@ -77,8 +77,9 @@ fn holds_for_a_stack(ability: &vellum_card::Ability) -> bool {
 ///
 /// Always `false` in `Small`, and in a `Large` game whose table has token stacks switched off
 /// ([`GameTable::without_batches`]). Otherwise, in `Large`, plain, keyword, activated, triggered,
-/// and self-only static (`Objects::This`) tokens stack, and so do those that can't block. Tokens
-/// with non-self layer static abilities, champion, replacement effects, other rule changes, or
+/// and self-only static (`Objects::This`) tokens stack, and so do those that can't block, provided
+/// no self-only static ability grants an ability that would block stacking. Tokens with non-self
+/// layer static abilities, champion, replacement effects, other rule changes, or
 /// `Capability::ChoosesAsEnters` (such as Auras) allocate individual slots.
 #[allow(
     clippy::disallowed_methods,
@@ -119,31 +120,71 @@ pub fn can_stack<L: Layout>(t: &GameTable, what: &Copiable<L>) -> bool {
     }
     let notes = t.can(Capability::NotesForSource);
     let remembers_modes = t.can(Capability::RemembersModes);
-    let blocks_stack = |a: &vellum_card::Ability| {
-        !holds_for_a_stack(a)
-            // Each token exiles a card of its own, or is sacrificed alone.
-            || a.is_champion()
-            // Each token has the cards that it exiled, and they return as that one leaves.
-            || a.exiles_linked()
-            // Each token remembers the modes chosen for its own abilities.
-            || (remembers_modes && a.modes().is_some_and(|modal| modal.choose.unchosen))
-            // Each token has its own notes.
-            || (notes && (a.notes_creature_type()
-                    || a.notes_type_of_another()
-                    || a.stores_rolls()
-                    || a.notes_life() || a.links_player()))
+    let blocks_stack = |face: &vellum_card::Face, a: &vellum_card::Ability| {
+        blocks_with_grants(face, a, notes, remembers_modes, 0)
     };
-    if what.face(t).abilities.iter().any(blocks_stack) {
+    let face = what.face(t);
+    if face.abilities.iter().any(|a| blocks_stack(face, a)) {
         return false;
     }
-    for (card, face) in what.merged_faces(t) {
-        if t.def(card).face(face).abilities.iter().any(blocks_stack) {
+    for (card, face_ix) in what.merged_faces(t) {
+        let face = t.def(card).face(face_ix);
+        if face.abilities.iter().any(|a| blocks_stack(face, a)) {
             return false;
         }
     }
-    !what
-        .given_abilities(t)
-        .any(|(card, face, grant)| blocks_stack(&t.def(card).face(face).grants[grant.index()]))
+    !what.given_abilities(t).any(|(card, face_ix, grant)| {
+        let face = t.def(card).face(face_ix);
+        blocks_stack(face, &face.grants[grant.index()])
+    })
+}
+
+/// Whether `ability` on `face` keeps its token out of a stack, following any ability that a
+/// self-only static ability grants to itself from `face.grants`.
+fn blocks_with_grants(
+    face: &vellum_card::Face,
+    ability: &vellum_card::Ability,
+    notes: bool,
+    remembers_modes: bool,
+    seen: u64,
+) -> bool {
+    if !holds_for_a_stack(ability)
+        // Each token exiles a card of its own, or is sacrificed alone.
+        || ability.is_champion()
+        // Each token has the cards that it exiled, and they return as that one leaves.
+        || ability.exiles_linked()
+        // Each token remembers the modes chosen for its own abilities.
+        || (remembers_modes && ability.modes().is_some_and(|modal| modal.choose.unchosen))
+        // Each token has its own notes.
+        || (notes
+            && (ability.notes_creature_type()
+                || ability.notes_type_of_another()
+                || ability.stores_rolls()
+                || ability.notes_life()
+                || ability.links_player()))
+    {
+        return true;
+    }
+    if matches!(ability.kind(), AbilityKind::Static)
+        && let Some(spec) = ability.layer()
+    {
+        for m in spec.modifications {
+            if let vellum_card::Modification::Grant(ix) = *m {
+                let i = ix.index();
+                if i >= 64 {
+                    return true;
+                }
+                let bit = 1u64 << i;
+                if seen & bit == 0
+                    && let Some(granted) = face.grants.get(i)
+                    && blocks_with_grants(face, granted, notes, remembers_modes, seen | bit)
+                {
+                    return true;
+                }
+            }
+        }
+    }
+    false
 }
 
 /// How an existing battlefield token with copiable values `what` may coalesce with another
