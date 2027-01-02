@@ -708,6 +708,15 @@ pub(crate) fn put_rest<L: Layout>(
 ) -> Result<(), Stop> {
     match rest {
         LibraryRest::Bottom(LibraryOrder::Any) => {
+            // Every other player forgets the cards' order before the arranger reorders them
+            // unseen (CR 401.4).
+            if crate::engine::collapse(game.state, left)
+                .one_per_stack()
+                .count()
+                >= 2
+            {
+                game.state.hide_library_order(player, left);
+            }
             while !left.is_empty() {
                 let count = u16::try_from(game.state.unstacked(left).count()).unwrap_or(u16::MAX);
                 let bottom = bottom.count(count).part(Part::Second);

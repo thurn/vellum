@@ -603,3 +603,66 @@ fn bottom_any_order_skips_tokens_when_arranging() {
     assert_eq!(g.s.object(bear).zone(), Zone::Library);
     assert_eq!(g.s.object(token).zone(), Zone::Library);
 }
+
+/// Revealing cards and putting them on the bottom of a library "in any order" (`put_rest` with
+/// `LibraryRest::Bottom(LibraryOrder::Any)`) hides their order from opponents (CR 401.4): only
+/// the player who ordered them knows which card is in which slot afterwards.
+#[test]
+fn put_rest_bottom_any_order_hides_positions_from_opponents() {
+    use vellum_card::effect::build::reveal_until_then;
+    use vellum_card::{LibraryOrder, LibraryRest, PutTo, Revealed};
+
+    static REVEAL_BOTTOM: CardDef = CardDef {
+        name: "Test Reveal Bottom",
+        shape: Shape::Single,
+        faces: &[Face {
+            types: Types::ARTIFACT,
+            abilities: &[Ability::activated(Cost::NONE).effect(&reveal_until_then(
+                Players::You,
+                Filter::Types(Types::PLANESWALKER),
+                &Revealed {
+                    found: PutTo::Hand { reveal: false },
+                    rest: LibraryRest::Bottom(LibraryOrder::Any),
+                    matches: 1,
+                },
+            ))],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static CARDS_REVEAL: CardTable = CardTable::new(&[&BEAR, &WOLF, &REVEAL_BOTTOM]);
+    let deck: &Decklist = &[(10, BEAR.name), (10, WOLF.name), (1, REVEAL_BOTTOM.name)];
+    let mut g = Game::with(&CARDS_REVEAL, deck, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let device = g.give(me, REVEAL_BOTTOM.name, Zone::Battlefield);
+    let bear = g.give(me, BEAR.name, Zone::Exile);
+    let wolf = g.give(me, WOLF.name, Zone::Exile);
+    // Clear the rest of `me`'s library so only one Bear and one Wolf are revealed and ordered.
+    for slot in super::fixture_slots(g.s.zone(ZoneKey::Of(me, Zone::Library))) {
+        g.s.move_object(&mut Sink::off(), slot, Zone::Exile, Place::Top)
+            .unwrap();
+    }
+    g.s.move_object(&mut Sink::off(), bear, Zone::Library, Place::Top)
+        .unwrap();
+    g.s.move_object(&mut Sink::off(), wolf, Zone::Library, Place::Top)
+        .unwrap();
+
+    activate(&mut g, device, 0);
+    // Put Bear on the bottom first, then Wolf under it.
+    let lib = g.s.library(me).to_vec();
+    assert_eq!(lib.len(), 2);
+    g.pick_object(bear);
+    if g.current().kind != DecisionKind::Priority {
+        g.pick_object(wolf);
+    }
+
+    assert_eq!(g.current().kind, DecisionKind::Priority);
+    for &slot in g.s.library(me) {
+        assert!(g.s.knows(me, slot), "owner should still know {slot:?}");
+        assert!(
+            !g.s.knows(them, slot),
+            "opponent should forget the order of {slot:?}"
+        );
+    }
+}
