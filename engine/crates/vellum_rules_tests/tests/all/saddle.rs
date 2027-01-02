@@ -414,7 +414,7 @@ fn offers_saddle_large(t: &'static CardTable, deck: &Decklist, hauler: bool) -> 
         slot: mount,
         ability: ObjectAbility::own(0),
     };
-    options.iter().any(|&opt| opt == want)
+    options.contains(&want)
 }
 
 /// Three 1/1 Mount tokens in one stack can only tap the other two (total power 2) to saddle 3,
