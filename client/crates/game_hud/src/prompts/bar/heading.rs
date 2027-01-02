@@ -5,15 +5,15 @@
 //! cards revealed in a browser puts its heading above the fan and its buttons below it.
 
 use glam::{Vec2, Vec3};
-use vellum_protocol::PlayerView;
 use vellum_protocol::prompt::{ButtonId, PromptButton, PromptView, Purpose, ShapeBody};
 use vellum_protocol::protocol::{Side, ZoneName};
 use vellum_protocol::script::Subject;
+use vellum_protocol::PlayerView;
 
 use super::view::{subtitle, turn_action};
-use super::{Controls, Message, captioned_dock, dock_sized};
-use crate::hud::placement_scene::{Group, rect};
-use crate::hud::{HudIn, players::face_centre};
+use super::{captioned_dock, dock_sized, Controls, Message};
+use crate::hud::placement_scene::{rect, Group};
+use crate::hud::{players::face_centre, HudIn};
 use crate::prompts::{bar_buttons, modal_selection};
 use game_table::words::Words;
 use kit_base::data::profiles::{Heading, SlotName};
@@ -21,7 +21,7 @@ use kit_base::geometry::Rect;
 use kit_base::tokens::{color, gradient, shadow, size, space, type_style};
 use kit_text::text::TypeStyle;
 use kit_ui::element::{
-    Align, Anchor, Element, Justify, LayerDepth, TextAlign, column, holder, row, text,
+    column, holder, row, text, Align, Anchor, Element, Justify, LayerDepth, TextAlign,
 };
 use kit_ui::layout::{DOCK_BOTTOM, DOCK_RIGHT};
 use kit_ui::widgets::screen::centered_sections;
@@ -339,30 +339,17 @@ fn line(
             _ => None,
         }
     });
-    let inspector_left = input
-        .inspector_panel
-        .filter(|panel| panel.x < safe_left + width / 2.0 && meets_band(*panel))
-        .map(|r| r.right() + space::M);
-    let inspector_right = input
-        .inspector_panel
-        .filter(|panel| panel.x >= safe_left + width / 2.0 && meets_band(*panel))
-        .map(|panel| panel.x - space::M);
-    let left = log_right
-        .flatten()
-        .into_iter()
-        .chain(inspector_left)
-        .fold(safe_left, f32::max)
-        .min(safe_right - size::BUTTON_WIDTH.min(width));
     let stack_left = front_of_stack(input)
         .filter(|card| meets_band(*card))
         .map(|card| card.x - space::M);
-    // Beside a panel on the left the band has no room to centre, so it ends at the stack.
-    let right = right
-        .into_iter()
-        .chain(inspector_right)
-        .chain(stack_left.filter(|_| left > safe_left))
-        .fold(safe_right, f32::min)
-        .clamp((left + size::BUTTON_WIDTH).min(safe_right), safe_right);
+    let (left, right) = heading_span(
+        safe_left,
+        safe_right,
+        log_right.flatten(),
+        input.inspector_panel.filter(|p| meets_band(*p)),
+        stack_left,
+        right,
+    );
     let band_width = (heading.width * width).min((right - left).max(0.0));
     // When the band fills the gap between the inspector and the stack, rounding can put
     // the rightmost centre just left of the leftmost one.
@@ -519,4 +506,82 @@ pub(super) fn reveal_bar(prompt: &PromptView, asks: &str, input: &HudIn) -> Elem
             section.layer_depth = LayerDepth::AboveCards;
             section
         }))
+}
+
+/// Horizontal `(left, right)` bounds of the prompt heading band after keeping clear of the
+/// open log, the card inspector, and the front card on the stack.
+///
+/// An inspector panel whose left edge is left of centre can still reach close enough to the
+/// stack that less than a button's width remains on its right. When the right side is too
+/// narrow and the left side is wider, place the heading left of the inspector so clamping to
+/// `size::BUTTON_WIDTH` does not push the band onto the stack card.
+fn heading_span(
+    safe_left: f32,
+    safe_right: f32,
+    log_right: Option<f32>,
+    inspector: Option<Rect>,
+    stack_left: Option<f32>,
+    right: Option<f32>,
+) -> (f32, f32) {
+    let width = safe_right - safe_left;
+    let log_edge = log_right.unwrap_or(safe_left);
+    let (inspector_left, inspector_right) = match inspector {
+        Some(panel) => {
+            let right_limit = right
+                .into_iter()
+                .chain(stack_left)
+                .fold(safe_right, f32::min);
+            let left_room = panel.x - space::M - log_edge;
+            let right_room = right_limit - (panel.right() + space::M);
+            if panel.x < safe_left + width / 2.0
+                && (right_room >= size::BUTTON_WIDTH || right_room >= left_room)
+            {
+                (Some(panel.right() + space::M), None)
+            } else {
+                (None, Some(panel.x - space::M))
+            }
+        }
+        None => (None, None),
+    };
+    let left = log_right
+        .into_iter()
+        .chain(inspector_left)
+        .fold(safe_left, f32::max)
+        .min(safe_right - size::BUTTON_WIDTH.min(width));
+    // Beside a panel on the left the band has no room to centre, so it ends at the stack.
+    let right = right
+        .into_iter()
+        .chain(inspector_right)
+        .chain(stack_left.filter(|_| left > safe_left))
+        .fold(safe_right, f32::min)
+        .clamp((left + size::BUTTON_WIDTH).min(safe_right), safe_right);
+    (left, right)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::heading_span;
+    use crate::hud::placement_scene::rect;
+    use kit_base::tokens::space;
+
+    #[test]
+    fn heading_moves_left_of_inspector_when_stack_leaves_too_little_room_on_right() {
+        let stack_left = 1183.0 - space::M;
+        let inspector = rect(710.0, 200.0, 360.0, 420.0);
+        let (left, right) =
+            heading_span(0.0, 1440.0, None, Some(inspector), Some(stack_left), None);
+        assert_eq!(left, 0.0);
+        assert_eq!(right, inspector.x - space::M);
+        assert!(right <= stack_left);
+    }
+
+    #[test]
+    fn heading_stays_right_of_inspector_when_right_side_fits_a_button() {
+        let stack_left = 1183.0 - space::M;
+        let inspector = rect(100.0, 200.0, 300.0, 420.0);
+        let (left, right) =
+            heading_span(0.0, 1440.0, None, Some(inspector), Some(stack_left), None);
+        assert_eq!(left, inspector.right() + space::M);
+        assert_eq!(right, stack_left);
+    }
 }
