@@ -335,6 +335,8 @@ fn activations<L: Layout>(
                     continue;
                 }
                 if !taps_source {
+                    // Each token in a stack has its own counters and limit (see CR 111.1).
+                    let n = s.multiplicity(slot).saturating_mul(n);
                     if n > UNITS as u64 {
                         return None;
                     }

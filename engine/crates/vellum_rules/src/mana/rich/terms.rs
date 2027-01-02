@@ -269,11 +269,14 @@ fn collect_usable<L: Layout>(
                 }
                 unlimited = true;
                 Some(n)
+            } else if let Some(n) = counters.filter(|_| !a.cost().does(CostAction::Tap)) {
+                // Each token in a stack has its own counters and can activate separately (see CR 111.1).
+                Some(s.multiplicity(slot).saturating_mul(n))
             } else if limit != Limit::None && pays_beside_tap(a) {
                 let left = super::super::limits::uses_left(s, t, slot, obj_ability, limit);
                 Some(s.multiplicity(slot).saturating_mul(left))
             } else {
-                counters.filter(|_| !a.cost().does(CostAction::Tap))
+                None
             };
         if let Some(n) = repeats {
             let mut own = Vec::new();

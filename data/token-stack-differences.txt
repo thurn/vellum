@@ -20,8 +20,6 @@ cards_2020_h2/cmr/anointer_of_valor
 cards_2022_h2/dmu/djinn_of_the_fountain
 
 # Mana abilities that remove a charge counter from a stacked token differ in affordability or auto-payment.
-cards_2004/set_5dn/gemstone_array
-cards_2012/avr/druids_repository
 
 # Removing counters from among creatures you control takes a different split when alike tokens share a slot.
 cards_2020_h1/c20/tayam_luminous_enigma

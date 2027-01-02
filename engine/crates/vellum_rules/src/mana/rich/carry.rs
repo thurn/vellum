@@ -208,9 +208,9 @@ impl<L: Layout> Slots<L> {
     }
 
     /// The permanent that makes one more activation of the extra `ei`, planned for `slot`. A stack
-    /// of tokens whose ability may be activated three times each turn is planned for three
-    /// activations of each token, so a token taken off the stack makes all of its own before
-    /// another is taken off.
+    /// of tokens whose ability may be activated three times each turn, or removes counters from
+    /// itself, is planned for all activations of each token, so a token taken off the stack makes
+    /// all of its own before another is taken off.
     #[cold]
     #[inline(never)]
     fn with_uses(
@@ -226,13 +226,18 @@ impl<L: Layout> Slots<L> {
         let limited = act
             .ability
             .filter(|&id| (s.abilities(t, slot)).any(|(own, a)| own == id && a.limit() == limit));
-        let Some(ability) = limited else {
+        if limited.is_none() && act.removes.is_none() {
             return Ok(slot);
-        };
-        if let Some(one) = self.peeled[ei]
-            && s.uses_left_this_turn(t, one, limit, ability) != Some(0)
-        {
-            return Ok(one);
+        }
+        if let Some(one) = self.peeled[ei] {
+            let has_uses = limited
+                .is_none_or(|ability| s.uses_left_this_turn(t, one, limit, ability) != Some(0));
+            let has_counters = act
+                .removes
+                .is_none_or(|(kind, n)| s.counters_of(one, kind) >= n.into());
+            if has_uses && has_counters {
+                return Ok(one);
+            }
         }
         let one = crate::zones::tokens::stack::split_one(s, sink, slot)?;
         self.peeled[ei] = (one != slot).then_some(one);

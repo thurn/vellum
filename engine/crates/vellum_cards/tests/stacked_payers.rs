@@ -270,3 +270,100 @@ fn clues_tapped_for_x_are_kept_back_from_the_ironworks() {
     }
     panic!("the ability did not finish");
 }
+
+/// Stacked tokens with charge counters each contribute their own counters to a mana payment, and
+/// each peeled token is drained before the next is taken off the stack.
+#[test]
+fn a_stack_with_charge_counters_pays_from_every_token() {
+    use vellum_card::CounterKind;
+
+    let setup = |card: &'static str,
+                 count: u64,
+                 counters: u64,
+                 spell: &'static str,
+                 lands: u8,
+                 land: &'static str| {
+        let (t, _) = large_game(&[(2, card), (2, spell), (30, land)], &[(20, names::PLAINS)]);
+        let mut s = first_main(&t);
+        for _ in 0..lands {
+            put_card(&t, &mut s, Seat::P0, land, Zone::Battlefield);
+        }
+        let stack = put_token_stack(&t, &mut s, Seat::P0, card, count);
+        s.board()
+            .set_counters(stack, CounterKind::Charge, counters)
+            .unwrap();
+        let hand_spell = put_card(&t, &mut s, Seat::P0, spell, Zone::Hand);
+        s.set_profile(Profile {
+            taps_mana: PlayerSet::of([Seat::P0]),
+            ..Profile::EXACT
+        });
+        (t, s, hand_spell)
+    };
+
+    // 3 Gemstone Array tokens with 1 charge counter each can cast Wetland Sambar ({1}{U}).
+    let (t, mut s, sambar) = setup(
+        names::GEMSTONE_ARRAY,
+        3,
+        1,
+        names::WETLAND_SAMBAR,
+        0,
+        names::ISLAND,
+    );
+    let d = decide(&t, &mut s);
+    choose(
+        &t,
+        &mut s,
+        &d,
+        |opt| matches!(opt, Opt::Cast { slot, .. } if slot == sambar),
+    );
+
+    // 2 Gemstone Array tokens with 2 charge counters each can cast Gemstone Array ({4}), which
+    // requires draining the peeled token's counters before peeling the next token.
+    let (t, mut s, spell) = setup(
+        names::GEMSTONE_ARRAY,
+        2,
+        2,
+        names::GEMSTONE_ARRAY,
+        0,
+        names::ISLAND,
+    );
+    let d = decide(&t, &mut s);
+    choose(
+        &t,
+        &mut s,
+        &d,
+        |opt| matches!(opt, Opt::Cast { slot, .. } if slot == spell),
+    );
+    let charge_left: u64 = s
+        .battlefield()
+        .iter()
+        .copied()
+        .filter(|&slot| s.definition_name(&t, slot) == names::GEMSTONE_ARRAY)
+        .map(|slot| s.counters_of(slot, CounterKind::Charge) * s.multiplicity(slot))
+        .sum();
+    assert_eq!(charge_left, 0);
+
+    // 3 Druids' Repository tokens with 1 charge counter each cast Wetland Sambar beside a Plains
+    // without tapping the Plains.
+    let (t, mut s, sambar) = setup(
+        names::DRUIDS_REPOSITORY,
+        3,
+        1,
+        names::WETLAND_SAMBAR,
+        1,
+        names::PLAINS,
+    );
+    let d = decide(&t, &mut s);
+    choose(
+        &t,
+        &mut s,
+        &d,
+        |opt| matches!(opt, Opt::Cast { slot, .. } if slot == sambar),
+    );
+    let plains_tapped = s
+        .battlefield()
+        .iter()
+        .copied()
+        .any(|slot| s.definition_name(&t, slot) == names::PLAINS && s.object(slot).is_tapped());
+    assert!(!plains_tapped, "Plains should remain untapped");
+}
