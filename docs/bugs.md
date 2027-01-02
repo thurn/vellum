@@ -17363,12 +17363,13 @@ was not found and fixed in the same session. Newest first.
   `Condition::EnteredOrCastFromYour` compares that caster to `you`. Guard: a
   Perplexing Chimera scenario in `engine/cards/cards_2016/soi/prized_amalgam.rs`
   alongside the Tinybones scenario.
+
 - **Gathered noncombat lifelink damage from a token stack gained life as one
-  event** (CR 702.15e). When `Capability::GatherDamage` was enabled in a
-  `Large` game, a stack of identical lifelink tokens dealing noncombat damage
-  through `Gathered::deal_of_several` triggered "whenever you gain life" once
-  instead of once per token, and `Gathered::life_to_gain` passed `1` event
-  instead of the dealing token count for noncombat rows. Both methods in
+  event** (CR 702.15e). When `Capability::GatherDamage` was enabled in a `Large`
+  game, a stack of identical lifelink tokens dealing noncombat damage through
+  `Gathered::deal_of_several` triggered "whenever you gain life" once instead of
+  once per token, and `Gathered::life_to_gain` passed `1` event instead of the
+  dealing token count for noncombat rows. Both methods in
   `vellum_rules/src/combat/damage/gathered.rs` now track the maximum
   `row.dealers.tokens()` per source; `deal_of_several` calls `life::gain_apart`
   when more than one token dealt life-gaining damage, and `life_to_gain` uses
