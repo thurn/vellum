@@ -391,3 +391,18 @@ fn its_controller_may_say_that_it_removes_none() {
     assert_eq!(colorless(&g, me), 1);
     assert_eq!(charges(&g, toy), 2);
 }
+
+/// Two permanents whose shared counter-based mana abilities together exceed `u8::MAX` uses
+/// do not overflow when the rich mana walk sums available free activations.
+#[test]
+fn free_avail_does_not_overflow_past_255_counters() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    charged(&mut g, me, CACHE.name, 200);
+    charged(&mut g, me, CACHE.name, 200);
+    g.main(them);
+    let two = g.give(them, TWO.name, Zone::Hand);
+    assert!(g.offers_cast(two));
+    g.pick(cast(two));
+    assert_eq!(g.s.object(two).zone(), Zone::Stack);
+}

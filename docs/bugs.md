@@ -18,6 +18,17 @@ was not found and fixed in the same session. Newest first.
   `Master of the Wild Hunt` (removed from `data/token-stack-differences.txt`,
   along with the other 18 cards resolved by earlier token-stack fixes).
 
+- **Free mana source availability overflowed `u8` when members summed past
+  255.** In paired token-stack games, `Mana Cache` panicked with `attempt to add
+  with overflow` inside `Walk::free_avail`
+  (`engine/crates/vellum_rules/src/mana/rich/walk.rs`), which summed per-member
+  `u8` counts in a `u8` accumulator. Both `Walk::free_avail` and
+  `choose_outcomes` now use `u64`, leaving `u8` only for per-extra `count` and
+  `extra_used` entries. Guard: `free_avail_does_not_overflow_past_255_counters`
+  in `engine/crates/vellum_rules_tests/tests/all/counters_for_mana/shared.rs`
+  and the paired-game check for `Mana Cache` (removed from
+  `data/token-stack-differences.txt`).
+
 - **Visiting a stack of alike Attraction tokens counted it as one Attraction
   visited** (CR 701.52a). When a roll visited a stack holding several copies of
   an Attraction token, `zones::attractions::visit` called `State::count` instead
@@ -17050,7 +17061,6 @@ was not found and fixed in the same session. Newest first.
   for battlefield sources, so `State::share_triggers` and `part_one_token` give
   each token its own resolution. Guard: paired games (`just card pairs`) and the
   removal of those cards from `data/token-stack-differences.txt`.
-
 - **A modal triggered ability that remembers chosen modes recorded them on the
   shared stack** (CR 700.2b, CR 603.3c). With three alike tokens of Demonic
   Pact, Gala Greeters, Monument to Endurance, Parapet Thrasher, Kimoyo Beads or
@@ -17064,7 +17074,6 @@ was not found and fixed in the same session. Newest first.
   `modal.choose.unchosen` trigger on the stack. Guard: paired games
   (`just card pairs`) and the removal of those cards from
   `data/token-stack-differences.txt`.
-
 - **A total-power "other" cost counted a stacked token toward its own saddle
   cost** (CR 702.171a). With three 1/1 Brightfield Glider tokens (Saddle 3) or
   two 2/2 Seraphic Steed tokens (Saddle 4) in one stack, the engine offered to
@@ -17077,7 +17086,6 @@ was not found and fixed in the same session. Newest first.
   `stacked_mounts_do_not_count_themselves_toward_saddle_with_crew_rules` in
   `saddle.rs`, paired games (`just card pairs`), and removing both cards from
   `data/token-stack-differences.txt`.
-
 - **Tokens whose self-only static ability granted an anthem stacked into one
   slot** (CR 711.2a, CR 722.2a). Levelers and Spacecraft such as Coralhelm
   Commander, Kabira Vindicator, Lumen-Class Frigate, and Class-4 Tactical Cube
@@ -17100,7 +17108,6 @@ was not found and fixed in the same session. Newest first.
   permanent. It now reads `State::counters_of`. Guard:
   `each_creature_counts_its_own_counters_in_a_stack` in `counter_each.rs`, and
   Clamavus's paired games.
-
 - **Token stacks that left the battlefield together were counted as one object**
   (CR 111.1, CR 608.2h). Hellfire, Reign of Terror, Mogg Infestation, Join the
   Collective and Seeds of Innocence counted fewer deaths or destructions when
@@ -17119,7 +17126,6 @@ was not found and fixed in the same session. Newest first.
   `for_each_object_repeats_for_each_token_of_a_destroyed_stack` in
   `stack_departures.rs`, plus paired games (`just card pairs`) and the removal
   of the eight agreeing cards from `data/token-stack-differences.txt`.
-
 - **A batched triggered ability skipped its intervening "if" check on later
   copies** (CR 603.4). With three Spirit Mirror, Demonic Rising or Ophiomancer
   tokens in one stack, all three resolved as one batch and created three tokens

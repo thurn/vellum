@@ -13,9 +13,6 @@ cards_2016/kld/fumigate
 
 # A triggered or activated ability of stacked tokens happens a different number of times at a step or on an event.
 
-# A number overflows and the engine panics when tokens that make mana for any player share a slot.
-cards_2000/nem/mana_cache
-
 # Alike abilities of stacked tokens that each ask for an answer or act on their own source act on one token more than once, and on another not at all.
 cards_2002/ons/risky_move
 cards_2005/sok/measure_of_wickedness

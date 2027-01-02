@@ -213,7 +213,7 @@ impl<'a, L: Layout> Walk<'a, L> {
             most += u64::from(avail_class(self.sources, &ch.taps, i)) * u64::from(c.amount);
         }
         for fr in self.free {
-            most += u64::from(self.free_avail(fr, &ch)) * fr.most;
+            most += self.free_avail(fr, &ch) * fr.most;
         }
         if most < self.least_made {
             return;
@@ -221,15 +221,17 @@ impl<'a, L: Layout> Walk<'a, L> {
         self.walk(0, 0, pool_sum, most - pool_sum, true, &mut ch, f);
     }
 
-    fn free_avail(&self, fr: &Free<L::Mana>, ch: &Chosen<L>) -> u8 {
+    fn free_avail(&self, fr: &Free<L::Mana>, ch: &Chosen<L>) -> u64 {
         fr.members
             .iter()
             .map(|&(e, _)| {
                 let e = usize::from(e);
                 // Unused members; saturating at 0 means none left.
-                self.sources.extras[e]
-                    .count
-                    .saturating_sub(ch.extra_used[e])
+                u64::from(
+                    self.sources.extras[e]
+                        .count
+                        .saturating_sub(ch.extra_used[e]),
+                )
             })
             .sum()
     }
@@ -288,17 +290,16 @@ impl<'a, L: Layout> Walk<'a, L> {
         }
         let fr = &self.free[pos - rem_len - classes.len()];
         let avail = self.free_avail(fr, ch);
-        let remaining = remaining - u64::from(avail) * fr.most;
+        let remaining = remaining - avail * fr.most;
         // Every free group makes some mana. Skip the tap counts the next walk would
         // reject before checking payment, even if every later source made its maximum.
         let min_taps = self
             .least_made
             .saturating_sub(have_max + remaining)
             .div_ceil(fr.most);
-        let max_taps = u64::from(avail).min(self.cost.exact_total - must);
+        let max_taps = avail.min(self.cost.exact_total - must);
         for n in min_taps..=max_taps {
-            let n_u8 = u8::try_from(n).expect("fits u8");
-            let more = choose_outcomes(self.sources, fr, 0, n_u8, ch, &mut |ch| {
+            let more = choose_outcomes(self.sources, fr, 0, n, ch, &mut |ch| {
                 self.walk(
                     pos + 1,
                     must + n,
@@ -608,7 +609,7 @@ fn choose_outcomes<L: Layout>(
     sources: &Sources<L>,
     fr: &Free<L::Mana>,
     from: usize,
-    left: u8,
+    left: u64,
     ch: &mut Chosen<L>,
     f: &mut dyn FnMut(&mut Chosen<L>) -> bool,
 ) -> bool {
@@ -631,11 +632,12 @@ fn choose_outcomes<L: Layout>(
     for &(extra, ref acts) in &fr.members {
         let ei = usize::from(extra);
         let used = &mut ch.extra_used[ei];
-        let count = unassigned.min(sources.extras[ei].count - *used);
+        let count = unassigned.min(u64::from(sources.extras[ei].count - *used));
         if count == 0 {
             continue;
         }
-        *used += count;
+        let count_u8 = u8::try_from(count).expect("fits u8");
+        *used += count_u8;
         ch.steps.extend(std::iter::repeat_n(
             Step {
                 extra,
@@ -644,7 +646,7 @@ fn choose_outcomes<L: Layout>(
                 made,
                 restricted_made,
             },
-            usize::from(count),
+            usize::from(count_u8),
         ));
         unassigned -= count;
         if unassigned == 0 {
