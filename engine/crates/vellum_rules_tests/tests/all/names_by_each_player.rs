@@ -255,7 +255,7 @@ fn shared_deck_gives_the_revealed_card_to_the_opponent_who_named_it() {
                 let Some(Opt::Number(n)) = d.candidates.option(Choice(i)) else {
                     return false;
                 };
-                ChosenValue::<Small>::of_number(ChosenKind::CardName, u16::try_from(n).unwrap())
+                ChosenValue::<Small>::of_number(ChosenKind::CardName, u16::from(n))
                     .and_then(|value| value.card_name(&t))
                     == Some(target_name)
             })
