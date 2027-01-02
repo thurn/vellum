@@ -367,3 +367,94 @@ fn a_stack_with_charge_counters_pays_from_every_token() {
         .any(|slot| s.definition_name(&t, slot) == names::PLAINS && s.object(slot).is_tapped());
     assert!(!plains_tapped, "Plains should remain untapped");
 }
+
+fn choose_object(
+    t: &GameTable,
+    s: &mut State<Large>,
+    d: &Decision<Large>,
+    pred: impl FnMut(LargeSlot) -> bool,
+) {
+    let idx = d.object_candidates().position(pred).unwrap_or_else(|| {
+        let slots: Vec<_> = d.object_candidates().collect();
+        panic!(
+            "matching object in {:?} for {:?}: {slots:?}",
+            d.kind, d.player
+        );
+    });
+    apply(s, t, &mut Scratch::new(), &mut Replay, Choice(idx as u16));
+}
+
+/// Removing counters "from among creatures you control" with a single stack of identical tokens
+/// still asks which token gives each counter when the stack holds more counters than remain to
+/// pay, so the player can take one from two different tokens instead of both from one.
+#[test]
+fn tayam_asks_which_token_gives_each_counter_from_a_stack() {
+    use vellum_engine::state::CounterKind;
+
+    let (t, _) = large_game(
+        &[
+            (1, names::TAYAM_LUMINOUS_ENIGMA),
+            (1, names::GRIZZLY_BEARS),
+            (30, names::FOREST),
+        ],
+        &[(20, names::FOREST)],
+    );
+    let mut s = first_main(&t);
+    let tayam = put_card(
+        &t,
+        &mut s,
+        Seat::P0,
+        names::TAYAM_LUMINOUS_ENIGMA,
+        Zone::Battlefield,
+    );
+    s.board()
+        .set_counters(tayam, CounterKind::Vigilance, 1)
+        .expect("vigilance counter on Tayam");
+    for _ in 0..3 {
+        put_card(&t, &mut s, Seat::P0, names::FOREST, Zone::Battlefield);
+    }
+    let bears = put_token_stack(&t, &mut s, Seat::P0, names::GRIZZLY_BEARS, 3);
+    s.board()
+        .set_counters(bears, CounterKind::PlusOne, 2)
+        .expect("+1/+1 counters on bears stack");
+
+    let d = decide(&t, &mut s);
+    choose(
+        &t,
+        &mut s,
+        &d,
+        |opt| matches!(opt, Opt::Activate { slot, ability } if slot == tayam && ability == ObjectAbility::own(1)),
+    );
+    let first = decide(&t, &mut s);
+    assert_eq!(first.kind, DecisionKind::ChooseObject);
+    choose_object(&t, &mut s, &first, |slot| slot == tayam);
+
+    // After Tayam's counter is gone, all three Grizzly Bears tokens are identical, so the second
+    // counter is automatically taken from one of them. That token now has one counter while the
+    // remaining two-token stack has two each, so the third counter must ask which one gives it.
+    let third = decide(&t, &mut s);
+    assert_eq!(
+        third.kind,
+        DecisionKind::ChooseObject,
+        "must ask whether the third counter comes from the 1-counter token or the 2-counter stack"
+    );
+    let stack_left = third
+        .object_candidates()
+        .find(|&slot| slot != tayam && s.multiplicity(slot) == 2)
+        .expect("the remaining two-token stack of Grizzly Bears is offered");
+    choose_object(&t, &mut s, &third, |slot| slot == stack_left);
+
+    let mut counts: Vec<u64> = s
+        .battlefield()
+        .iter()
+        .filter(|&&slot| s.card_behind(slot).is_none())
+        .flat_map(|&slot| {
+            std::iter::repeat_n(
+                s.counters_of(slot, CounterKind::PlusOne),
+                usize::try_from(s.multiplicity(slot)).expect("small multiplicity"),
+            )
+        })
+        .collect();
+    counts.sort_unstable();
+    assert_eq!(counts, vec![1, 1, 2]);
+}

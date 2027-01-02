@@ -22,7 +22,6 @@ cards_2022_h2/dmu/djinn_of_the_fountain
 # Mana abilities that remove a charge counter from a stacked token differ in affordability or auto-payment.
 
 # Removing counters from among creatures you control takes a different split when alike tokens share a slot.
-cards_2020_h1/c20/tayam_luminous_enigma
 
 # One game asks a player for a decision, or gives priority, that the other does not.
 
