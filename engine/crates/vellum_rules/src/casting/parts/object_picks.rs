@@ -17,6 +17,19 @@ use crate::layout::Queue as _;
 use crate::state::{LinkKind, Memo};
 use vellum_kernel::Number as _;
 
+/// Peels one token off a shared stack when adding `slot` to `paying.chosen` so the remaining
+/// tokens in the stack stay available to pay the cost.
+fn pick_object<L: Layout>(
+    s: &mut State<L>,
+    sink: &mut Sink<L>,
+    paying: &mut crate::state::PayingObjects<L>,
+    slot: L::Slot,
+) -> Result<(), Full> {
+    let one = crate::zones::tokens::stack::split_one(s, sink, slot)?;
+    paying.chosen.insert(one);
+    Ok(())
+}
+
 /// Applies an answer to [`CastStep::Objects`] for a part paid with objects.
 pub(super) fn pay_with_object<L: Layout>(
     s: &mut State<L>,
@@ -144,8 +157,7 @@ pub(super) fn pay_with_object<L: Layout>(
                 remember_cost_pick(s.graveyard(c.player), &mut paying, slot);
             } else {
                 // Peel one token off a shared stack so the rest remain available to pay the cost.
-                let one = crate::zones::tokens::stack::split_one(s, sink, slot)?;
-                paying.chosen.insert(one);
+                pick_object(s, sink, &mut paying, slot)?;
             }
             paying.left -= 1;
             if paying.left == 0 && materials {
@@ -249,9 +261,7 @@ fn pay_at_least<L: Layout>(
         if what.1.zone == Zone::Graveyard && !materials::is_materials(part) {
             remember_cost_pick(s.graveyard(c.player), &mut paying, slot);
         } else {
-            // Peel one token off a shared stack so the rest remain available to pay the cost.
-            let one = crate::zones::tokens::stack::split_one(s, sink, slot)?;
-            paying.chosen.insert(one);
+            pick_object(s, sink, &mut paying, slot)?;
         }
         paying.left = paying.left.saturating_sub(1);
         c.step = CastStep::Objects(paying);
@@ -288,9 +298,7 @@ fn pay_up_to<L: Layout>(
     let (action, chosen) = part_being_paid(s, t, top(s), &c);
     let mut paying = step(&c);
     if let Some(slot) = picked {
-        // Peel one token off a shared stack so the rest remain available to pay the cost.
-        let one = crate::zones::tokens::stack::split_one(s, sink, slot)?;
-        paying.chosen.insert(one);
+        pick_object(s, sink, &mut paying, slot)?;
         paying.left = paying.left.saturating_sub(1);
         c.step = CastStep::Objects(paying);
         if paying.left > 0 && !choices(s, t, top(s), &c)?.is_empty() {

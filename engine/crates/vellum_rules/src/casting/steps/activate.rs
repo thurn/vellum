@@ -28,6 +28,27 @@ use super::super::targets::random;
 use super::super::timing::activated;
 use super::{advance, top};
 
+/// Records that `player` activated a loyalty ability of the permanent in `slot` and refreshes
+/// derived characteristics if the tally update dirtied them.
+fn note_loyalty_activation<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    player: Seat,
+) -> Result<(), Full> {
+    if let Some(permanent) = s.permanent_at(slot) {
+        // Only an effect or the permanent's own ability lets another be activated.
+        if s.tracked(Tracker::LoyaltyActivated, slot) {
+            rule_change::loyalty_begun_again(s, t, slot, player)?;
+        }
+        s.track(t, Tracker::LoyaltyActivated, permanent);
+        rule_change::count_loyalty(s, t, slot, player)?;
+        crate::continuous::layers::refresh(s, t, sink)?;
+    }
+    Ok(())
+}
+
 /// Begins activating an ability: puts it on the stack and starts the machine.
 ///
 /// [CR 602.2a](https://yawgatog.com/resources/magic-rules/#R6022a): "If an activated ability
@@ -68,16 +89,8 @@ pub(crate) fn begin_activate<L: Layout>(
     {
         s.note_activation(slot, card, index.number(), most)?;
     }
-    if a.is_loyalty()
-        && let Some(permanent) = s.permanent_at(slot)
-    {
-        // Only an effect or the permanent's own ability lets another be activated.
-        if s.tracked(Tracker::LoyaltyActivated, slot) {
-            rule_change::loyalty_begun_again(s, t, slot, player)?;
-        }
-        s.track(t, Tracker::LoyaltyActivated, permanent);
-        rule_change::count_loyalty(s, t, slot, player)?;
-        crate::continuous::layers::refresh(s, t, sink)?;
+    if a.is_loyalty() {
+        note_loyalty_activation(s, t, sink, slot, player)?;
     }
     if t.can(Capability::ReadsActivated) && !a.is_special_action() && s.permanent_at(slot).is_some()
     {
