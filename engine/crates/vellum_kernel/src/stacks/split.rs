@@ -287,32 +287,64 @@ impl<L: Layout> State<L> {
             }
         }
 
-        if to_insert.is_empty() {
-            return Ok(());
-        }
-
-        let from_ts = self.object(from.slot).timestamp();
-        let insert_bit = |mask: L::AbilityMask, at: usize| -> L::AbilityMask {
-            let bits = mask.bits();
-            let low_mask = (1u128 << at) - 1;
-            let low = bits & low_mask;
-            let high = (bits & !low_mask) << 1;
-            L::AbilityMask::from_bits(low | high)
-        };
-
         // Insert from highest source index to lowest so earlier indices remain valid.
         for (src_k, new_row, self_only) in to_insert.into_iter().rev() {
-            if self.grants.rows.len() >= L::AbilityMask::WIDTH {
-                return Err(Full::here());
+            let insert_at =
+                self.grant_row_insert_position(src_k, new_row.source, from.slot, old_bf_idx);
+            self.insert_grant_row(src_k, insert_at, new_row, self_only, new_bf_idx)?;
+        }
+        Ok(())
+    }
+
+    /// Computes where a duplicated grant row goes so same-timestamp entries stay in
+    /// `Apply::key` battlefield-position tie-break order.
+    fn grant_row_insert_position(
+        &self,
+        src_k: usize,
+        new_source: crate::object::GrantSource<L>,
+        from_slot: L::Slot,
+        old_bf_idx: usize,
+    ) -> usize {
+        use crate::object::GrantSource;
+
+        let mut insert_at = src_k + 1;
+        match new_source {
+            GrantSource::Permanent(_) => {
+                let from_ts = self.object(from_slot).timestamp();
+                while let Some(&row) = self.grants.rows.as_slice().get(insert_at) {
+                    if let GrantSource::Permanent(p) = row.source
+                        && self.object(p).timestamp() == from_ts
+                        && self
+                            .battlefield_position(p)
+                            .is_some_and(|pos| pos > old_bf_idx)
+                    {
+                        insert_at += 1;
+                    } else {
+                        break;
+                    }
+                }
             }
-            let mut insert_at = src_k + 1;
-            match new_row.source {
-                GrantSource::Permanent(_) => {
+            GrantSource::Effect(_) => {
+                // `Apply::key` breaks ties between same-layer, same-timestamp effects by
+                // battlefield position, so `to` (at the end of `battlefield`) sits after
+                // any other split copy with the same timestamp and a higher position.
+                let from_ts_eff = match self.grants.rows.as_slice()[src_k].source {
+                    GrantSource::Effect(ix) => self
+                        .layer_effects()
+                        .nth(ix.into())
+                        .map(|(e, _, _)| e.timestamp),
+                    GrantSource::Permanent(_) | GrantSource::Counter | GrantSource::Sticker(_) => {
+                        None
+                    }
+                };
+                if let Some(ts) = from_ts_eff {
                     while let Some(&row) = self.grants.rows.as_slice().get(insert_at) {
-                        if let GrantSource::Permanent(p) = row.source
-                            && self.object(p).timestamp() == from_ts
+                        if let GrantSource::Effect(other_ix) = row.source
+                            && let Some((e, crate::effects::Permanents::One(obj), _)) =
+                                self.layer_effects().nth(other_ix.into())
+                            && e.timestamp == ts
                             && self
-                                .battlefield_position(p)
+                                .battlefield_position(obj.slot)
                                 .is_some_and(|pos| pos > old_bf_idx)
                         {
                             insert_at += 1;
@@ -321,70 +353,65 @@ impl<L: Layout> State<L> {
                         }
                     }
                 }
-                GrantSource::Effect(_) => {
-                    // `Apply::key` breaks ties between same-layer, same-timestamp effects by
-                    // battlefield position, so `to` (at the end of `battlefield`) sits after
-                    // any other split copy with the same timestamp and a higher position.
-                    let from_ts_eff = match self.grants.rows.as_slice()[src_k].source {
-                        GrantSource::Effect(ix) => self
-                            .layer_effects()
-                            .nth(ix.into())
-                            .map(|(e, _, _)| e.timestamp),
-                        GrantSource::Permanent(_)
-                        | GrantSource::Counter
-                        | GrantSource::Sticker(_) => None,
-                    };
-                    if let Some(ts) = from_ts_eff {
-                        while let Some(&row) = self.grants.rows.as_slice().get(insert_at) {
-                            if let GrantSource::Effect(other_ix) = row.source
-                                && let Some((e, crate::effects::Permanents::One(obj), _)) =
-                                    self.layer_effects().nth(other_ix.into())
-                                && e.timestamp == ts
-                                && self
-                                    .battlefield_position(obj.slot)
-                                    .is_some_and(|pos| pos > old_bf_idx)
-                            {
-                                insert_at += 1;
-                            } else {
-                                break;
-                            }
-                        }
+            }
+            GrantSource::Counter | GrantSource::Sticker(_) => {}
+        }
+        insert_at
+    }
+
+    /// Inserts a duplicated grant row at `insert_at`, copies its span, and shifts `mana`
+    /// and every permanent's `Derived::granted` mask.
+    fn insert_grant_row(
+        &mut self,
+        src_k: usize,
+        insert_at: usize,
+        new_row: crate::object::GrantRow<L>,
+        self_only: bool,
+        new_bf_idx: usize,
+    ) -> Result<(), Full> {
+        use crate::object::AbilityMask;
+
+        if self.grants.rows.len() >= L::AbilityMask::WIDTH {
+            return Err(Full::here());
+        }
+        let insert_bit = |mask: L::AbilityMask, at: usize| -> L::AbilityMask {
+            let bits = mask.bits();
+            let low_mask = (1u128 << at) - 1;
+            let low = bits & low_mask;
+            let high = (bits & !low_mask) << 1;
+            L::AbilityMask::from_bits(low | high)
+        };
+        self.grants.rows.insert(insert_at, new_row)?;
+        if !self.grants.spans.is_empty() && src_k < self.grants.spans.len() {
+            let span = self.grants.spans.as_slice()[src_k];
+            self.grants.spans.insert(insert_at, span)?;
+        }
+        let had_mana = self.grants.mana.has_row(src_k);
+        self.grants.mana = insert_bit(self.grants.mana, insert_at);
+        if had_mana {
+            self.grants.mana = self
+                .grants
+                .mana
+                .with_row(insert_at)
+                .ok_or_else(Full::here)?;
+        }
+        for i in 0..self.battlefield.len() {
+            let d = &mut self.derived[i];
+            let had = d.granted.has_row(src_k);
+            let mut shifted = insert_bit(d.granted, insert_at);
+            if had {
+                if self_only {
+                    if i == new_bf_idx {
+                        shifted = shifted
+                            .without_row(src_k)
+                            .with_row(insert_at)
+                            .ok_or_else(Full::here)?;
                     }
+                } else {
+                    shifted = shifted.with_row(insert_at).ok_or_else(Full::here)?;
                 }
-                GrantSource::Counter | GrantSource::Sticker(_) => {}
             }
-            self.grants.rows.insert(insert_at, new_row)?;
-            if !self.grants.spans.is_empty() && src_k < self.grants.spans.len() {
-                let span = self.grants.spans.as_slice()[src_k];
-                self.grants.spans.insert(insert_at, span)?;
-            }
-            let had_mana = self.grants.mana.has_row(src_k);
-            self.grants.mana = insert_bit(self.grants.mana, insert_at);
-            if had_mana {
-                self.grants.mana = self
-                    .grants
-                    .mana
-                    .with_row(insert_at)
-                    .ok_or_else(Full::here)?;
-            }
-            for i in 0..self.battlefield.len() {
-                let d = &mut self.derived[i];
-                let had = d.granted.has_row(src_k);
-                let mut shifted = insert_bit(d.granted, insert_at);
-                if had {
-                    if self_only {
-                        if i == new_bf_idx {
-                            shifted = shifted
-                                .without_row(src_k)
-                                .with_row(insert_at)
-                                .ok_or_else(Full::here)?;
-                        }
-                    } else {
-                        shifted = shifted.with_row(insert_at).ok_or_else(Full::here)?;
-                    }
-                }
-                d.granted = shifted;
-            }
+            d.granted = shifted;
         }
         Ok(())
     }
