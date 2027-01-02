@@ -53,7 +53,7 @@ pub fn grant<L: Layout>(
 /// with that much ([`Permission::free`] and [`Permission::increase`]). One with colored mana is a
 /// cost of the game's card table, which the permission names by its number, so the cost ends
 /// when the permission does.
-fn terms(t: &GameTable, player: Seat, cost: FlashbackCost) -> Permission {
+fn terms<L: Layout>(t: &GameTable, player: Seat, cost: FlashbackCost) -> Permission<L> {
     let (free, increase, status) = match cost {
         FlashbackCost::ItsManaCost => (false, 0, PermitStatus::None),
         FlashbackCost::Generic(n) => (true, n, PermitStatus::None),
@@ -126,7 +126,7 @@ pub(crate) fn has_cost<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
     face: FaceIx,
-    terms: Permission,
+    terms: Permission<L>,
 ) -> bool {
     terms.is_free()
         || !terms.is_flashback()
@@ -211,7 +211,7 @@ fn granted_by<L: Layout>(
     player: Seat,
     slot: L::Slot,
     accepts: &dyn Fn(FlashbackCost) -> bool,
-) -> Option<(Permission, L::Card, FlashbackCost)> {
+) -> Option<(Permission<L>, L::Card, FlashbackCost)> {
     if !s.reaches_elsewhere() || !rule_change::plays_as_held(s, t, player, slot) {
         return None;
     }

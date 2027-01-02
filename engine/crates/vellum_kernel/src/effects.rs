@@ -82,7 +82,7 @@ mod turn_history;
 mod until_cast;
 mod while_controlled;
 
-pub use cast_limit::CastLimit;
+pub use cast_limit::{CastLimit, CastLimitBits};
 pub use change::{Characteristics, LayerChange, LentOne, Resolved, read_layer};
 pub use control::{Controlling, WAITING_CONTROL_WORDS};
 pub use cost::CostChange;
@@ -147,7 +147,7 @@ pub enum Continuous<L: Layout = Small> {
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     RuleBy(Subject<L>, RuleId, u32),
     /// Lets a player cast the card from the zone it is in.
-    Cast(ObjectRef<L>, Permission),
+    Cast(ObjectRef<L>, Permission<L>),
     /// Changes what the spell costs.
     Cost(Spell<L>, CostChange),
     /// A regeneration shield on the permanent, and what follows when that shield is used
@@ -284,7 +284,7 @@ pub enum Continuous<L: Layout = Small> {
     KnownSticker(ObjectRef<L>, Seat, vellum_card::StickerId),
     /// A player may cast the cards that are exiled with this permanent while the effect lasts
     /// ([`State::permissions_for_exiled_with`]).
-    CastExiledWith(ObjectRef<L>, Permission),
+    CastExiledWith(ObjectRef<L>, Permission<L>),
 }
 
 pub use continuous::Subject;
@@ -369,7 +369,7 @@ pub enum Payload<L: Layout = Small> {
     /// kept, and the affected side is who it applies to.
     Rule(RuleId),
     /// Lets a player cast the affected card from the zone it is in.
-    Cast(Permission),
+    Cast(Permission<L>),
     /// Changes what the affected spell costs.
     Cost(CostChange),
     /// Replaces the next destruction of the affected permanent ([`regeneration`]).
@@ -475,7 +475,7 @@ pub enum Payload<L: Layout = Small> {
     },
     /// Lets a player cast each card that becomes exiled with the affected permanent
     /// ([`Continuous::CastExiledWith`]).
-    CastExiledWith(Permission),
+    CastExiledWith(Permission<L>),
     /// The X of an X/X token ([`crate::State::x_of`]) and the creator of a token whose ability
     /// names it ([`crate::State::created_by`]) that a temporary [`Payload::Copy`] effect on the
     /// affected object brought with its copiable values (see CR 611.2a, see CR 707.2, see

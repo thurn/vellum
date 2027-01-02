@@ -171,3 +171,114 @@ fn a_limit_of_two_allows_two_spells() {
     }
     assert!(!offered(&mut g, cards[2]));
 }
+
+/// Seventeen unused "play one of those cards" groups in one turn continue in `Large`, and casting
+/// from one group ends only that group's other permissions.
+#[test]
+fn seventeen_unused_groups_continue_in_large() {
+    use crate::facade::ids::LargeSlot;
+    use crate::facade::{Decision, Large, Replay, Scratch, State, Step, apply, next};
+
+    static PAIR: CardDef = card(
+        "Test Pair Beacon",
+        &[Face::EMPTY
+            .types(Types::ENCHANTMENT)
+            .abilities(&[Ability::activated(Cost::NONE).effect(&sequence(&[
+                exile(top_of_library(&you(), 2)),
+                permit_cast(
+                    you(),
+                    those(),
+                    Duration::EndOfYourNextTurn,
+                    CastTerms::PLAIN.spells(&instant_or_sorcery()).once(),
+                ),
+            ]))])],
+    );
+    static MANY_CARDS: CardTable = CardTable::new(&[&PAIR, &RED, &BLUE]);
+    const BIG_DECK: &Decklist = &[(1, PAIR.name), (30, RED.name), (30, BLUE.name)];
+
+    let mut g = Game::with(&MANY_CARDS, BIG_DECK, Profile::EXACT);
+    let me = g.me;
+    let beacon: LargeSlot = g.give(me, PAIR.name, Zone::Battlefield).into();
+    // Alternate two differently named instants on top so every pair has two distinct offers.
+    for _ in 0..17 {
+        g.on_top(me, RED.name);
+        g.on_top(me, BLUE.name);
+    }
+    let t = g.t;
+    let mut s: State<Large> = g.s.widen();
+    let mut x = Scratch::<Large>::new();
+
+    let decide = |s: &mut State<Large>, x: &mut Scratch<Large>| -> Decision<Large> {
+        let Step::Decide(d) = next(s, &t, x, &mut Replay) else {
+            panic!("expected a decision");
+        };
+        d
+    };
+    let find_opt = |d: &Decision<Large>, opt: Opt<Large>| {
+        (0..d.len())
+            .map(crate::facade::Choice::at)
+            .find(|&c| d.candidates.option(c) == Some(opt))
+    };
+    let pick = |s: &mut State<Large>, x: &mut Scratch<Large>, opt: Opt<Large>| {
+        let d = decide(s, x);
+        let c = find_opt(&d, opt).unwrap_or_else(|| panic!("{opt:?} not offered in {d:?}"));
+        apply(s, &t, x, &mut Replay, c);
+    };
+    let resolve = |s: &mut State<Large>, x: &mut Scratch<Large>| {
+        loop {
+            let d = decide(s, x);
+            if s.stack().is_empty() {
+                break;
+            }
+            let c = find_opt(&d, Opt::Pass).unwrap();
+            apply(s, &t, x, &mut Replay, c);
+        }
+    };
+    let cast_opt = |slot: LargeSlot| Opt::<Large>::cast(slot, FaceIx::FRONT, Castings::NONE);
+    let is_offered = |s: &mut State<Large>, x: &mut Scratch<Large>, slot: LargeSlot| {
+        find_opt(&decide(s, x), cast_opt(slot)).is_some()
+    };
+
+    // Give 17 unused groups of two permissions each in one turn.
+    let mut groups: Vec<[LargeSlot; 2]> = Vec::with_capacity(17);
+    let exile_key = crate::facade::state::ZoneKey::Of(me, Zone::Exile);
+    for _ in 0..17 {
+        let before = s.zone(exile_key);
+        let activate = Opt::Activate {
+            slot: beacon,
+            ability: ObjectAbility::own(0),
+        };
+        pick(&mut s, &mut x, activate);
+        resolve(&mut s, &mut x);
+        let exiled: Vec<LargeSlot> = s
+            .cast_permissions()
+            .map(|p| p.card.slot)
+            .filter(|&slot| !before.contains(slot))
+            .collect();
+        assert_eq!(exiled.len(), 2);
+        groups.push([exiled[0], exiled[1]]);
+    }
+
+    assert_eq!(s.cast_permissions().count(), 34);
+    for &[a, b] in &groups {
+        assert!(is_offered(&mut s, &mut x, a) && is_offered(&mut s, &mut x, b));
+    }
+
+    // Using the 17th group (index 16) ends only its partner and leaves the other 16 groups alone.
+    let [used, partner] = groups[16];
+    pick(&mut s, &mut x, cast_opt(used));
+    resolve(&mut s, &mut x);
+    assert!(!is_offered(&mut s, &mut x, partner));
+    for &[a, b] in &groups[..16] {
+        assert!(is_offered(&mut s, &mut x, a) && is_offered(&mut s, &mut x, b));
+    }
+
+    // Using the 1st group (index 0) leaves groups 1..16 alone.
+    let [first_used, first_partner] = groups[0];
+    pick(&mut s, &mut x, cast_opt(first_used));
+    resolve(&mut s, &mut x);
+    assert!(!is_offered(&mut s, &mut x, first_partner));
+    for &[a, b] in &groups[1..16] {
+        assert!(is_offered(&mut s, &mut x, a) && is_offered(&mut s, &mut x, b));
+    }
+}

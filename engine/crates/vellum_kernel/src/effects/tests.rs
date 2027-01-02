@@ -431,7 +431,7 @@ fn a_permission_and_a_spells_terms_survive_small_to_large_and_back() {
         large.cast_permissions().collect::<Vec<_>>(),
         [Permitted {
             card: nth(&large, 4),
-            terms,
+            terms: terms.relayout(),
             duration: Duration::Indefinite,
             source: LargeCardIx::from_index(3),
         }]
@@ -644,4 +644,92 @@ fn repeated_modify_pt_from_one_source_merges_and_others_do_not() {
         .unwrap();
     assert_eq!(s.effects().len(), n + 3);
     assert_eq!(s.check_stores(&t), Ok(()));
+}
+
+#[test]
+fn cast_limit_grows_in_large_and_checks_fit() {
+    use std::hash::{DefaultHasher, Hash as _, Hasher as _};
+
+    let (t, mut small) = dealt();
+    let card = small.library(Seat::P0)[0];
+    let source = small.copiable(card).record(&t).0;
+    let obj = small.object_ref(card);
+
+    // Small holds 16 distinct groups and returns Full on the 17th.
+    let mut small_limits = Vec::new();
+    for _ in 0..16 {
+        let limit = small.new_cast_limit(1).unwrap();
+        let terms = Permission {
+            plays: Plays::Spells(Some(limit)),
+            ..Permission::new(Seat::P0)
+        };
+        small
+            .start_effect(source, Continuous::Cast(obj, terms), Duration::EndOfTurn)
+            .unwrap();
+        small_limits.push(limit);
+    }
+    assert!(small.new_cast_limit(1).is_err());
+
+    // Widening keeps the same hash and narrows back to Small while all groups are < 16.
+    let mut h_small = DefaultHasher::new();
+    small_limits[0].hash(&mut h_small);
+    let mut large: State<Large> = small.widen();
+    let large_first = large
+        .cast_permissions()
+        .find_map(|p| p.terms.limit())
+        .unwrap();
+    let mut h_large = DefaultHasher::new();
+    large_first.hash(&mut h_large);
+    assert_eq!(h_small.finish(), h_large.finish());
+    assert_eq!(large.try_relayout::<Small>(&t), Ok(small));
+
+    // Large supports more than 16 and more than 64 simultaneous groups (exercising the Vec path).
+    let large_card = large.library(Seat::P0)[0];
+    let large_source = large.copiable(large_card).record(&t).0;
+    let large_obj = large.object_ref(large_card);
+    let mut extra = Vec::new();
+    for i in 16..70 {
+        let limit = large.new_cast_limit(1).unwrap();
+        let terms = Permission {
+            plays: Plays::Spells(Some(limit)),
+            ..Permission::new(Seat::P0)
+        };
+        large
+            .start_effect(
+                large_source,
+                Continuous::Cast(large_obj, terms),
+                Duration::EndOfTurn,
+            )
+            .unwrap();
+        extra.push(limit);
+        if i == 16 {
+            assert_eq!(
+                large.try_relayout::<Small>(&t),
+                Err(crate::fit::Misfit::ValueOutOfRange {
+                    quantity: "cast limit group",
+                    value: 16,
+                    min: 0,
+                    max: 15,
+                })
+            );
+        }
+    }
+    assert_eq!(large.cast_permissions().count(), 70);
+
+    // Using up one group past 64 leaves the others alone, and freeing all groups >= 16 lets the
+    // state narrow back to Small.
+    let target = extra[50];
+    large.use_up_cast_limit(target, None);
+    assert_eq!(large.cast_permissions().count(), 69);
+    let reused = large.new_cast_limit(2).unwrap();
+    assert_eq!(reused.left(), 2);
+    assert_eq!(reused.group(), target.group());
+    for &limit in &extra {
+        if limit != target {
+            large.use_up_cast_limit(limit, None);
+        }
+    }
+    assert_eq!(large.cast_permissions().count(), 16);
+    let narrowed: State<Small> = large.try_relayout(&t).unwrap();
+    assert_eq!(narrowed.cast_permissions().count(), 16);
 }

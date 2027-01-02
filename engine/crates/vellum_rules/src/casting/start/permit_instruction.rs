@@ -164,7 +164,7 @@ fn permit_cards_with_expiry<L: Layout>(
     expiry: Expiry,
     terms: CastTerms,
     free_matching: bool,
-) -> Result<Beyond, Full> {
+) -> Result<Beyond<L>, Full> {
     // "You may cast an instant or sorcery spell from among those exiled cards": the permissions
     // of all the cards share one limit.
     let limit = (terms.max_casts)

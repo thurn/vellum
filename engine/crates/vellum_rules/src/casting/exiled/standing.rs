@@ -57,7 +57,7 @@ pub(in crate::casting) fn prefers_printed<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
     face: FaceIx,
-    other: Permission,
+    other: Permission<L>,
 ) -> bool {
     t.can(Capability::CastsSelfFromExile)
         && !other.waives_mana_cost()

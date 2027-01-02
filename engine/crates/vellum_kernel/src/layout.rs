@@ -261,6 +261,9 @@ pub trait Layout: Copy + Debug + Default + Eq + Hash + Send + Sync + 'static {
     type Command: crate::command_zone::CommandStore<Self>;
     /// The ante zone of a game played for ante, only in Large ([`crate::ante`]).
     type Ante: crate::ante::AnteStore<Self>;
+    /// Storage for a [`CastLimit`](crate::effects::CastLimit): one byte in [`Small`] (16 groups)
+    /// and four bytes in [`Large`] (`2^28` groups).
+    type CastLimitBits: crate::effects::CastLimitBits;
 
     /// Converts a floating mana count to this layout's supply count, saturating at
     /// `ManaSupply::MAX` in [`Large`].
@@ -340,6 +343,7 @@ impl Layout for Small {
     type ChangedNames = ();
     type Command = ();
     type Ante = ();
+    type CastLimitBits = std::num::NonZeroU8;
 
     const TOKEN_POOL: Bitboard = {
         let mut words = [0; 4];
@@ -435,6 +439,7 @@ impl Layout for Large {
     type ChangedNames = crate::filter::Names;
     type Command = crate::command_zone::Lazy<Large>;
     type Ante = crate::ante::Lazy<Large>;
+    type CastLimitBits = std::num::NonZeroU32;
 
     const TOKEN_POOL: Bitboard<LargeSlot> = {
         const WORDS: usize = LargeSlot::COUNT / 64;

@@ -207,9 +207,9 @@ impl Free {
 /// What a [`Permission`] lets its player play, and how many cards: any number, or no more than the
 /// limit it shares with the permissions that the same instruction gave ([`CastTerms::max_casts`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Plays {
+pub enum Plays<L: Layout = Small> {
     /// Spells alone.
-    Spells(Option<CastLimit>),
+    Spells(Option<CastLimit<L>>),
     /// A land card may be played under it as well as a spell cast
     /// (see [CR 116.2a](https://yawgatog.com/resources/magic-rules/#R1162a)): "To play a land, a
     /// player puts that land onto the battlefield from the zone it was in (usually that
@@ -217,17 +217,17 @@ pub enum Plays {
     Lands {
         /// "Each land played this way enters tapped."
         tapped: bool,
-        limit: Option<CastLimit>,
+        limit: Option<CastLimit<L>>,
     },
     /// "If you do, it enters tapped." The player can play lands and cast spells. Both lands
     /// and the permanents those spells become enter tapped.
-    PermanentsTapped(Option<CastLimit>),
+    PermanentsTapped(Option<CastLimit<L>>),
 }
 
-impl Plays {
+impl<L: Layout> Plays<L> {
     /// Spells alone, or with `lands` lands too, which enter untapped.
     #[must_use]
-    pub const fn lands_too(lands: bool) -> Plays {
+    pub const fn lands_too(lands: bool) -> Plays<L> {
         if lands {
             Plays::Lands {
                 tapped: false,
@@ -240,11 +240,25 @@ impl Plays {
 
     /// The same cards, no more than `limit` of them.
     #[must_use]
-    pub const fn limited(self, limit: Option<CastLimit>) -> Plays {
+    pub fn limited(self, limit: Option<CastLimit<L>>) -> Plays<L> {
         match self {
             Plays::Spells(_) => Plays::Spells(limit),
             Plays::Lands { tapped, .. } => Plays::Lands { tapped, limit },
             Plays::PermanentsTapped(_) => Plays::PermanentsTapped(limit),
+        }
+    }
+
+    /// Converts the cast limit to layout `M` after [`Permission::fits`] has checked it.
+    pub(crate) fn relayout<M: Layout>(self) -> Plays<M> {
+        match self {
+            Plays::Spells(limit) => Plays::Spells(limit.map(CastLimit::relayout)),
+            Plays::Lands { tapped, limit } => Plays::Lands {
+                tapped,
+                limit: limit.map(CastLimit::relayout),
+            },
+            Plays::PermanentsTapped(limit) => {
+                Plays::PermanentsTapped(limit.map(CastLimit::relayout))
+            }
         }
     }
 }
@@ -260,7 +274,7 @@ impl Plays {
 /// them on it, a [`Continuous::Cost`] for the increase and a [`Continuous::Move`] for the
 /// replacement.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Permission {
+pub struct Permission<L: Layout = Small> {
     /// Who may cast the card, which need not be its owner.
     pub player: Seat,
     /// Generic mana the spell costs more, as in "A spell cast this way costs {2} more to
@@ -287,7 +301,7 @@ pub struct Permission {
     /// The player may cast the card only during their own turn.
     pub during_your_turn: bool,
     /// Whether a land may be played under it too, or how many spells may be cast.
-    pub plays: Plays,
+    pub plays: Plays<L>,
     /// Which mana can be spent to cast the spell. The spell keeps it as a
     /// [`CostChange`](super::CostChange).
     pub spends: SpendAs,
@@ -299,7 +313,7 @@ pub struct Permission {
 // A permission that opens immediately, costs its mana cost, plays no land and makes the card
 // neither plotted nor foretold hashes as it did before permissions kept those, as does one
 // with no cost instead of the mana cost.
-impl std::hash::Hash for Permission {
+impl<L: Layout> std::hash::Hash for Permission<L> {
     fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
         self.player.hash(h);
         self.increase.hash(h);
@@ -376,10 +390,10 @@ impl std::hash::Hash for Permission {
     }
 }
 
-impl Permission {
+impl<L: Layout> Permission<L> {
     /// A permission for `player` to cast the card on no terms but the card's own.
     #[must_use]
-    pub const fn new(player: Seat) -> Permission {
+    pub const fn new(player: Seat) -> Permission<L> {
         Permission {
             player,
             increase: 0,
@@ -416,11 +430,36 @@ impl Permission {
     /// The limit on the cards played under it and the permissions given with it, if they say one
     /// ([`CastTerms::max_casts`]).
     #[inline]
-    pub fn limit(self) -> Option<CastLimit> {
+    pub fn limit(self) -> Option<CastLimit<L>> {
         match self.plays {
             Plays::Spells(limit) | Plays::Lands { limit, .. } | Plays::PermanentsTapped(limit) => {
                 limit
             }
+        }
+    }
+
+    /// Whether layout `M` can represent this permission's cast limit group.
+    pub(crate) fn fits<M: Layout>(self) -> Result<(), crate::fit::Misfit> {
+        if let Some(limit) = self.limit() {
+            limit.fits::<M>()?;
+        }
+        Ok(())
+    }
+
+    /// Converts this permission to layout `M` after [`Permission::fits`] has checked it.
+    pub(crate) fn relayout<M: Layout>(self) -> Permission<M> {
+        Permission {
+            player: self.player,
+            increase: self.increase,
+            faces: self.faces,
+            replacement: self.replacement,
+            unavailable_on_turn: self.unavailable_on_turn,
+            free: self.free,
+            instead: self.instead,
+            during_your_turn: self.during_your_turn,
+            plays: self.plays.relayout(),
+            spends: self.spends,
+            status: self.status,
         }
     }
 
@@ -549,7 +588,7 @@ impl Permission {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Permitted<L: Layout = Small> {
     pub card: ObjectRef<L>,
-    pub terms: Permission,
+    pub terms: Permission<L>,
     pub duration: Duration,
     pub source: L::Card,
 }

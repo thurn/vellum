@@ -181,13 +181,12 @@ impl<L: Layout> Store<L> for Effects<L> {
                     limit: super::ShieldLimit::Next(left),
                     ..
                 }) => fits_number::<M::Count>("what is left of a shield", left.to_i64())?,
+                Payload::Cast(terms) | Payload::CastExiledWith(terms) => terms.fits::<M>()?,
                 Payload::Move(_)
                 | Payload::Rule(_)
                 | Payload::RuleBy(..)
                 | Payload::RuleWith(..)
                 | Payload::RuleAmong(..)
-                | Payload::Cast(_)
-                | Payload::CastExiledWith(_)
                 | Payload::Cost(_)
                 | Payload::Regeneration(_)
                 | Payload::Prevent(_)

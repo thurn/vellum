@@ -23,12 +23,12 @@ use crate::table::{Capability, GameTable};
 
 /// What a permission has beyond its [`CastTerms`].
 #[derive(Clone, Copy, Default)]
-pub(super) struct Beyond {
+pub(super) struct Beyond<L: Layout> {
     /// The player may cast some spells under it without paying their mana costs
     /// ([`Permission::free`]).
     pub(super) free_matching: bool,
     /// The limit it shares with the permissions given with it ([`Permission::limit`]).
-    pub(super) limit: Option<CastLimit>,
+    pub(super) limit: Option<CastLimit<L>>,
 }
 
 /// Lets the player cast this incarnation of the card under the effect's terms
@@ -46,7 +46,7 @@ pub(super) fn grant<L: Layout>(
     player: Seat,
     duration: Duration,
     terms: CastTerms,
-    beyond: Beyond,
+    beyond: Beyond<L>,
 ) -> Result<(), Full> {
     let plotted = terms.status == PermitStatus::Plotted;
     let terms = resolved_terms(game, resolution, object, player, terms, beyond);
@@ -68,8 +68,8 @@ fn resolved_terms<L: Layout>(
     object: ObjectRef<L>,
     player: Seat,
     terms: CastTerms,
-    beyond: Beyond,
-) -> Permission {
+    beyond: Beyond<L>,
+) -> Permission<L> {
     let color = terms.of_one_color();
     let mut terms = permission_on(game, object, player, terms);
     if let Some(color) = color {
@@ -101,7 +101,7 @@ pub(super) fn grant_to_exiled_later<L: Layout>(
     player: Option<Seat>,
     duration: Duration,
     terms: CastTerms,
-    beyond: Beyond,
+    beyond: Beyond<L>,
 ) -> Result<(), Full> {
     let Some(source) = resolution
         .source()
@@ -175,7 +175,7 @@ fn permission_on<L: Layout>(
     object: ObjectRef<L>,
     player: Seat,
     terms: CastTerms,
-) -> Permission {
+) -> Permission<L> {
     Permission {
         player,
         increase: terms.costs_more,
@@ -287,7 +287,7 @@ pub(crate) fn permit<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &Resolution<'_, L>,
     object: ObjectRef<L>,
-    terms: Permission,
+    terms: Permission<L>,
     duration: Duration,
 ) -> Result<(), Full> {
     if !game.state.is_current(object) {
@@ -325,7 +325,7 @@ fn waterbent_mana_value<L: Layout>(game: &Game<'_, L>, object: ObjectRef<L>) -> 
 pub fn allows_face<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    terms: &Permission,
+    terms: &Permission<L>,
     slot: L::Slot,
     face: FaceIx,
 ) -> bool {
@@ -353,7 +353,7 @@ pub fn allows_face<L: Layout>(
 fn allows_that_face<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    terms: &Permission,
+    terms: &Permission<L>,
     slot: L::Slot,
     face: FaceIx,
 ) -> bool {

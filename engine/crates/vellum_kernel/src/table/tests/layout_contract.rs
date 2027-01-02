@@ -724,7 +724,7 @@ fn casting_values() {
     assert_eq!(emerge.granted_keyed(), None);
     assert_eq!(emerge.bits(), retrace.bits() | harmonize.bits());
 
-    let plain = Permission::new(Seat::P1);
+    let plain = Permission::<Small>::new(Seat::P1);
     assert_eq!(plain.status, PermitStatus::None);
     let before = (
         plain.player,

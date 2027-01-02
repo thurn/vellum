@@ -17846,7 +17846,6 @@ was not found and fixed in the same session. Newest first.
   the payer to arrange them from top to bottom whenever two or more
   non-interchangeable cards arrive in their library. Guard: the bottom-order
   scenario in `engine/cards/cards_2002/jud/battlefield_scrounger.rs`.
-
 - **Copying a source card to cast during resolution offered nothing after the
   card left its zone** (CR 608.2h, CR 707.12). When an ability such as the one
   Q, Stacking the Deck grants to an exiled card resolved with
@@ -17991,3 +17990,16 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_cards/tests/powers_of_two.rs` and the Teferi's Ageless
   Insight scenario in
   `engine/crates/vellum_cards/src/library/x_computations.rs`.
+- **More than 16 unused "play one of those cards" permissions in one turn failed
+  even in `Large`**. `CastLimit` in
+  `engine/crates/vellum_kernel/src/effects/cast_limit.rs` always packed its
+  group number into the high four bits of a `NonZeroU8` (`GROUPS = 16`), so
+  `State::new_cast_limit` returned `Full` in `Large` as well as `Small` once 16
+  groups were active. `CastLimit<L>` now stores `L::CastLimitBits` (`NonZeroU8`
+  in `Small` so `Permission<Small>` and `ContinuousEffect<Small>` stay the same
+  size, and `NonZeroU32` with `2^28` groups in `Large`), hashes `(group, left)`
+  identically across layouts, and checks group range in `Effects::fits`. Guard:
+  `cast_limit_grows_in_large_and_checks_fit` in
+  `engine/crates/vellum_kernel/src/effects/tests.rs` and
+  `seventeen_unused_groups_continue_in_large` in
+  `engine/crates/vellum_rules_tests/tests/all/cast_limits.rs`.

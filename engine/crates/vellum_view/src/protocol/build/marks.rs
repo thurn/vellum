@@ -221,7 +221,7 @@ fn has_permitted_face<L: Layout>(
     t: &GameTable,
     def: &vellum_card::CardDef,
     slot: L::Slot,
-    terms: Permission,
+    terms: Permission<L>,
 ) -> bool {
     def.face_ixs().any(|ix| {
         let face = def.face(ix);
