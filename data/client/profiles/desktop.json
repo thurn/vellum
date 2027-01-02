@@ -170,7 +170,7 @@
       "least_row_scale": 0.6,
       "speed": { "middle": 0.049, "near_foot": 0.614, "far": 0.26, "far_grid": 0.36 },
       "grid": {
-        "gap": 40,
+        "gap": 30,
         "margin": 0,
         "stack": 175,
         "viewer": 2.0,
