@@ -621,6 +621,12 @@ fn orb_pill(layer: &Layer, table: &Table, id: FloatId, player: Side, slide: Vec2
         return life.at(Vec2::ZERO, Vec2::new(0.5, 0.0), Vec2::Y * top);
     }
     let mut bottom = slide.y - clear;
+    // When a narrow region raises the viewer's step stops above their orb, keep the pill
+    // above the stops too so it never draws across them.
+    let raise = table.profile().stops_raise(player);
+    if raise > 0.0 {
+        bottom = bottom.min(-raise - kit_base::tokens::size::STEP / 2.0 - space::S);
+    }
     if let Some(change) = life_change_rect(layer, table, player) {
         let centre = table.life_centre(player);
         let half = layer.float_size(id).unwrap_or_default().x / 2.0;
