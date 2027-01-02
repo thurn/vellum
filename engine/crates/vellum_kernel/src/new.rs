@@ -461,6 +461,7 @@ impl<L: Layout> State<L> {
             ante: Default::default(),
             base_pt: Default::default(),
             before_cast: Default::default(),
+            cast_raised: crate::before_cast::CastRaised::default(),
         }
     }
 }

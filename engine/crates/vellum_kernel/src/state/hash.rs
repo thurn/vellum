@@ -30,6 +30,10 @@ impl<L: Layout> std::hash::Hash for State<L> {
             3u8.hash(h);
             before.hash(h);
         }
+        if !self.cast_raised.is_empty() {
+            4u8.hash(h);
+            self.cast_raised.hash(h);
+        }
     }
 }
 
@@ -111,6 +115,7 @@ impl<L: Layout> State<L> {
             base_pt: _,
             // Hashed apart, as the suspended game is.
             before_cast: _,
+            cast_raised: _,
         } = self;
         crate::seating::hash_slots::<L, _>(self.seated(), objects.as_slice(), h);
         battlefield.hash(h);

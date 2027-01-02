@@ -50,6 +50,10 @@ impl<L: Layout> AbilityController<L> {
     /// The same code as a defending player's, which no spare code is left beside: only an activated
     /// ability on the stack has that one, and only a triggered ability about to be queued has this.
     const OWN_ENTRY_CODE: usize = Self::DEFENDING_CODE;
+    /// A waiting trigger raised by an unfinished spell or ability, dropped if it is taken back.
+    /// Shares a code with a defending player, which only an activated ability on the stack holds,
+    /// and is cleared before the trigger can go on the stack.
+    const DURING_CAST_CODE: usize = Self::DEFENDING_CODE + 1;
 
     #[inline]
     fn bits(self) -> usize {
@@ -156,6 +160,28 @@ impl<L: Layout> AbilityController<L> {
         };
         *self = self.with_code(0);
         Some(entrant)
+    }
+
+    /// Marks a queued waiting trigger as raised by the unfinished spell or ability on top of the
+    /// stack, so taking that cast or ability back drops it.
+    pub(crate) fn mark_during_cast(&mut self) {
+        debug_assert_eq!(self.code(), 0, "a trigger with another record");
+        *self = self.with_code(Self::DURING_CAST_CODE);
+    }
+
+    /// Whether this waiting trigger was raised by the unfinished spell or ability on top of the
+    /// stack ([`AbilityController::mark_during_cast`]).
+    #[inline]
+    pub(crate) fn is_during_cast(self) -> bool {
+        self.code() == Self::DURING_CAST_CODE
+    }
+
+    /// Clears the unfinished-cast mark once the spell or ability finishes.
+    #[inline]
+    pub(crate) fn clear_during_cast(&mut self) {
+        if self.is_during_cast() {
+            *self = self.with_code(0);
+        }
     }
 
     fn mark_transformed(&mut self) {

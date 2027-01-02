@@ -338,6 +338,9 @@ pub struct State<L: Layout = Small> {
     /// The game as it was before the spell being cast was proposed, while the cast may still be
     /// undone ([`crate::before_cast`]; ZST in `Small`).
     pub(crate) before_cast: L::Outer,
+    /// Turn counts and a waiting-trigger mark raised by the unfinished spell or ability on top of
+    /// the stack, dropped if it is taken back ([`crate::before_cast::CastRaised`]).
+    pub(crate) cast_raised: crate::before_cast::CastRaised<L>,
 }
 
 // Every rollout copies a `State<Small>`, and two of them fit a 64 KiB first-level cache. The size

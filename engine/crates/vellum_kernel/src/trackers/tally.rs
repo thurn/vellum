@@ -460,4 +460,18 @@ impl<L: Layout> State<L> {
         (self.with_departed_actors(players, named).in_seat_order())
             .any(|player| self.tally_happened(t, tally, span, player))
     }
+
+    /// Subtracts `by` from `player`'s `count` for the turn, undoing a [`State::count_by`] of an
+    /// unfinished cast or ability that was taken back.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn uncount_by(&mut self, t: &GameTable, count: Count, player: Seat, by: L::Count) {
+        if let Some(place) = t.tally_place(count, Span::ThisTurn) {
+            let row = self.trackers.counts[player.index()].as_mut();
+            if let Some(n) = row.get_mut(usize::from(place)) {
+                *n = n.checked_sub(by).unwrap_or(L::Count::ZERO);
+                self.tally_changed(t);
+            }
+        }
+    }
 }

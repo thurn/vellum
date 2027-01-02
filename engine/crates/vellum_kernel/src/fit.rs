@@ -390,7 +390,8 @@ impl<L: Layout> State<L> {
             ante: _,
             base_pt,
             // Asked as a game of its own, below.
-            before_cast,
+            before_cast: _,
+            cast_raised: _,
         } = self;
         t.fits::<M>()?;
         self.command_fits::<M>()?;
@@ -409,12 +410,7 @@ impl<L: Layout> State<L> {
         if let Some(outer) = self.suspended_game() {
             outer.fits::<M>(t)?;
         }
-        if let Some(before) = before_cast.get() {
-            if !M::Outer::SUPPORTED {
-                return Err(Misfit::BeforeCast);
-            }
-            before.fits::<M>(t)?;
-        }
+        self.before_cast_fits::<M>(t)?;
         self.fits_slots::<M>()?;
         for slot in L::Slot::all() {
             let object = self.object(slot);

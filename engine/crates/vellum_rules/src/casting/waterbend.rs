@@ -445,7 +445,23 @@ pub(super) fn may_pay<L: Layout>(
 /// of how they paid that cost." A spell cast by a permission says so once its waterbending is
 /// done, since its card prints no such cost.
 pub(super) fn bent<L: Layout>(s: &mut State<L>, t: &GameTable, player: Seat) -> Result<(), Full> {
-    crate::stack::trigger::player_acted(s, t, player, Act::Waterbends)
+    use vellum_kernel::Number as _;
+    let waiting = s.triggers().len();
+    let before = s.counted(
+        t,
+        crate::state::Count::Bends,
+        vellum_card::Span::ThisTurn,
+        player,
+    );
+    crate::stack::trigger::player_acted(s, t, player, Act::Waterbends)?;
+    let after = s.counted(
+        t,
+        crate::state::Count::Bends,
+        vellum_card::Span::ThisTurn,
+        player,
+    );
+    let added = after.checked_sub(before).unwrap_or(L::Count::ZERO);
+    s.note_cast_raised(waiting, crate::state::Count::Bends, player, added)
 }
 
 /// `player` pays `cost`, which they can, by waterbending it.

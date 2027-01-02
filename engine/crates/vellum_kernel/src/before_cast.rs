@@ -7,15 +7,179 @@
 //! Only [`Large`](crate::Large) keeps one, in a box, so a [`Small`](crate::Small) state has no room
 //! for it and pays nothing for it: a cast that needs one is [`Full`] there, which widens the game.
 
+use std::hash::{Hash, Hasher};
+
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
-use crate::ids::SlotId as _;
-use crate::layout::Layout;
+use crate::ids::{Seat, SlotId as _};
+use crate::layout::{Layout, Number as _, Queue as _, Small};
 use crate::object::Object;
-use crate::state::{Flag, State};
+use crate::relayout::{Relayout, number, queue};
+use crate::state::{Count, Flag, State};
 use crate::subgame::OuterGame as _;
+use crate::table::GameTable;
+
+/// One turn count added while casting a spell or putting an ability on the stack, kept until the
+/// cast finishes so taking it back subtracts it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct CastCount<L: Layout = Small> {
+    pub count: Count,
+    pub player: Seat,
+    pub by: L::Count,
+}
+
+impl<L: Layout> Default for CastCount<L> {
+    fn default() -> Self {
+        Self {
+            count: Count::SpellsCast,
+            player: Seat::P0,
+            by: L::Count::ZERO,
+        }
+    }
+}
+
+impl<L: Layout> Relayout for CastCount<L> {
+    type In<M: Layout> = CastCount<M>;
+
+    fn relayout<M: Layout>(&self) -> CastCount<M> {
+        CastCount {
+            count: self.count,
+            player: self.player,
+            by: number(self.by),
+        }
+    }
+}
+
+/// Turn counts and a waiting-trigger mark raised by the unfinished spell or ability on top of the
+/// stack, dropped if it is taken back.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CastRaised<L: Layout = Small> {
+    pub(crate) counts: L::Queue<CastCount<L>, 4>,
+    pub(crate) triggers: bool,
+}
+
+impl Copy for CastRaised<Small> {}
+
+impl<L: Layout> Hash for CastRaised<L> {
+    fn hash<H: Hasher>(&self, h: &mut H) {
+        self.counts.hash(h);
+        self.triggers.hash(h);
+    }
+}
+
+impl<L: Layout> CastRaised<L> {
+    #[inline]
+    pub(crate) fn is_empty(&self) -> bool {
+        !self.triggers && self.counts.is_empty()
+    }
+}
+
+impl<L: Layout> Relayout for CastRaised<L> {
+    type In<M: Layout> = CastRaised<M>;
+
+    fn relayout<M: Layout>(&self) -> CastRaised<M> {
+        CastRaised {
+            counts: queue(self.counts.as_slice(), CastCount::relayout),
+            triggers: self.triggers,
+        }
+    }
+}
 
 impl<L: Layout> State<L> {
+    /// Marks waiting triggers queued at or after `from` as raised by the unfinished spell or
+    /// ability on top of the stack, so [`State::undo_cast_raised`] drops them if it is taken back.
+    #[cold]
+    #[inline(never)]
+    pub fn mark_cast_triggers(&mut self, from: usize) {
+        let added = &mut self.triggers.as_mut_slice()[from..];
+        if added.is_empty() {
+            return;
+        }
+        for trigger in added {
+            trigger.of.controller.mark_during_cast();
+        }
+        self.cast_raised.triggers = true;
+    }
+
+    /// Records the waiting triggers queued since `waiting` and the turn count `by` added to
+    /// `player`'s `count` as raised by the unfinished spell or ability on top of the stack, so
+    /// [`State::undo_cast_raised`] drops them if it is taken back.
+    #[cold]
+    #[inline(never)]
+    pub fn note_cast_raised(
+        &mut self,
+        waiting: usize,
+        count: Count,
+        player: Seat,
+        by: L::Count,
+    ) -> Result<(), Full> {
+        self.mark_cast_triggers(waiting);
+        if !by.is_zero() {
+            self.cast_raised
+                .counts
+                .push(CastCount { count, player, by })?;
+        }
+        Ok(())
+    }
+
+    /// Commits everything the unfinished spell or ability raised once it finishes announcing or
+    /// casting, clearing the unfinished-cast marks.
+    #[inline]
+    pub fn commit_cast_raised(&mut self) {
+        if !self.cast_raised.is_empty() {
+            self.clear_cast_raised();
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn clear_cast_raised(&mut self) {
+        if self.cast_raised.triggers {
+            for trigger in self.triggers.as_mut_slice() {
+                trigger.of.controller.clear_during_cast();
+            }
+            self.cast_raised.triggers = false;
+        }
+        self.cast_raised.counts.clear();
+    }
+
+    /// Drops the waiting triggers and subtracts the turn counts that the unfinished spell or
+    /// ability raised since it was begun, leaving earlier triggers and triggers raised by a
+    /// player leaving intact.
+    #[cold]
+    #[inline(never)]
+    pub fn undo_cast_raised(&mut self, t: &GameTable) {
+        if self.cast_raised.triggers {
+            self.retain_triggers(|trigger| !trigger.of.controller.is_during_cast());
+            self.cast_raised.triggers = false;
+        }
+        while let Some(raised) = self.cast_raised.counts.pop() {
+            self.uncount_by(t, raised.count, raised.player, raised.by);
+        }
+    }
+
+    /// Checks whether the saved before-cast game and unfinished-cast counts fit layout `M`.
+    pub(crate) fn before_cast_fits<M: Layout>(
+        &self,
+        t: &GameTable,
+    ) -> Result<(), crate::fit::Misfit> {
+        if let Some(before) = self.before_cast.get() {
+            if !M::Outer::SUPPORTED {
+                return Err(crate::fit::Misfit::BeforeCast);
+            }
+            before.fits::<M>(t)?;
+        }
+        crate::fit::room(
+            "cast counts",
+            self.cast_raised.counts.len(),
+            <M::Queue<CastCount<M>, 4> as crate::layout::Queue<_>>::CAPACITY,
+        )?;
+        for raised in self.cast_raised.counts.iter() {
+            crate::fit::fits_number::<M::Count>("cast count", raised.by.to_i64())?;
+        }
+        Ok(())
+    }
+
     /// Keeps a copy of the game as it is, for [`State::undo_cast`].
     ///
     /// # Errors

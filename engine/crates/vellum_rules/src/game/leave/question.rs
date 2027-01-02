@@ -312,6 +312,7 @@ pub(super) fn settle<L: Layout>(
         }
         Pending::Casting(c) => {
             if before.top_leaves {
+                s.commit_cast_raised();
                 s.settle_question();
                 return Ok(());
             }

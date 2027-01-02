@@ -252,6 +252,7 @@ pub(super) fn take_back<L: Layout>(
             if s.may_undo_cast() {
                 return restore(s, t, sink, spell);
             }
+            s.undo_cast_raised(t);
             // What was chosen to reduce its cost stays on the battlefield, no longer chosen.
             if t.can(Capability::UsesPermanentToCast) {
                 s.forget_reduced(spell.into());
@@ -263,10 +264,12 @@ pub(super) fn take_back<L: Layout>(
         CastKind::Activation => {
             s.take_ability_off_stack(sink, place)?;
             if !s.undo_cast() {
+                s.undo_cast_raised(t);
                 s.settle_question();
             }
         }
         CastKind::Trigger => {
+            s.undo_cast_raised(t);
             let entry = s.take_ability_off_stack(sink, place)?;
             let entry = entry.expect("the triggered ability being put on the stack");
             s.settle_question();

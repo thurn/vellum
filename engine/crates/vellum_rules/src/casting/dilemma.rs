@@ -5,6 +5,7 @@
 //! [CR 700.17]: https://yawgatog.com/resources/magic-rules/#R70017
 
 use vellum_card::{Act, ModePicks, Span};
+use vellum_kernel::Number as _;
 
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -39,7 +40,12 @@ pub(super) fn face<L: Layout>(
     if picks.is_empty() || !asks_dilemma(t) {
         return Ok(());
     }
-    player_acted(s, t, player, Act::FacesDilemma)
+    let waiting = s.triggers().len();
+    let before = s.counted(t, Count::DilemmasFaced, Span::ThisTurn, player);
+    player_acted(s, t, player, Act::FacesDilemma)?;
+    let after = s.counted(t, Count::DilemmasFaced, Span::ThisTurn, player);
+    let added = after.checked_sub(before).unwrap_or(L::Count::ZERO);
+    s.note_cast_raised(waiting, Count::DilemmasFaced, player, added)
 }
 
 /// Whether a card of the game may trigger on a dilemma, as one that listens for acts may, or reads

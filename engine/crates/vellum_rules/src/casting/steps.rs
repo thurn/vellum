@@ -395,6 +395,7 @@ pub(super) fn finish_announcing<L: Layout>(
     // "Then the player who would have received priority does so" (see CR 117.5).
     debug_assert_eq!(s.turn().passes(), 0);
     let event = ability_event(top(s));
+    s.commit_cast_raised();
     s.settle_question();
     sink.push(event);
     sink.read_through(|| s.entry_words(top(s)));
@@ -619,6 +620,7 @@ pub(super) fn finish<L: Layout>(
     c: Casting<L>,
 ) -> Result<(), Full> {
     debug_assert!(!c.triggered(), "triggers finish in finish_announcing");
+    s.commit_cast_raised();
     s.settle_question();
     s.end_event();
     let paid = s.take_payment_marks(t, c.player);

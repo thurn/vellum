@@ -132,7 +132,11 @@ pub(crate) fn pay_with_all<L: Layout>(
             );
             crate::zones::exile_cards_for_cost(&mut game, player, cards)?;
             if collects && t.listens_anywhere().hears(EventKind::Acted) {
+                let waiting = s.triggers().len();
                 crate::stack::trigger::player_acted(s, t, player, Act::CollectsEvidence)?;
+                if matches!(s.pending(), crate::state::Pending::Casting(_)) {
+                    s.mark_cast_triggers(waiting);
+                }
             }
             Ok(())
         }

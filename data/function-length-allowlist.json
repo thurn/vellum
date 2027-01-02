@@ -60,7 +60,7 @@
   "engine/crates/vellum_cards/src/derive/play.rs::walk": 173,
   "engine/crates/vellum_cards/src/derive/recipe/opening.rs::open_recipe": 448,
   "engine/crates/vellum_cli/src/blunders/board.rs::arrange": 106,
-  "engine/crates/vellum_kernel/src/fit.rs::State::fits": 112,
+  "engine/crates/vellum_kernel/src/fit.rs::State::fits": 107,
   "engine/crates/vellum_kernel/src/static_ability/inputs.rs::Inputs::of_effect": 107,
   "engine/crates/vellum_kernel/src/table.rs::GameTable::from_lists": 200,
   "engine/crates/vellum_kernel/src/table/capability/body/walked.rs::walked_capabilities": 247,

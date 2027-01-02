@@ -685,6 +685,7 @@ impl<L: Layout> Relayout for State<L> {
             ante,
             base_pt,
             before_cast,
+            cast_raised,
         } = self;
         let emblems = self.emblem_slots().iter().map(slot).collect();
         let mut new_outer = M::Outer::default();
@@ -744,6 +745,7 @@ impl<L: Layout> Relayout for State<L> {
             turn_plan: turn_plan.relayout(),
             outer: new_outer,
             before_cast: new_before_cast,
+            cast_raised: cast_raised.relayout(),
             subgame_turns: M::SubgameTurns::from_turns(subgame_turns.get()),
             restarted_turns: *restarted_turns,
             stacked: M::StackedMask::from_bitboard(bits(stacked.as_bitboard()))

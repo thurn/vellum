@@ -258,6 +258,7 @@ impl<L: Layout> State<L> {
             // Whole states, of another game or of this one before a cast.
             outer: _,
             before_cast: _,
+            cast_raised: _,
         } = self;
         for known in knowledge.as_mut_slice() {
             if known.contains(from.slot) {
