@@ -568,11 +568,7 @@ impl Checks {
 
     /// Build products of regression families that a landing gate for `changed` may run, judged
     /// from the manifests alone so a caller can choose a warm tree before leasing one.
-    pub(crate) fn gate_products_for_paths(
-        &self,
-        ctx: &Context,
-        changed: &[String],
-    ) -> Vec<String> {
+    pub(crate) fn gate_products_for_paths(&self, ctx: &Context, changed: &[String]) -> Vec<String> {
         if changed.is_empty() {
             return Vec::new();
         }
@@ -609,7 +605,10 @@ impl Checks {
     ) -> bool {
         let manifest = &self.settings.manifest;
         let any_matches = |glob: &str| changed.iter().any(|path| inputs::path_matches(glob, path));
-        if self.manifest_file(ctx, name).is_some_and(|f| any_matches(&f)) {
+        if self
+            .manifest_file(ctx, name)
+            .is_some_and(|f| any_matches(&f))
+        {
             return true;
         }
         if family
