@@ -3,6 +3,7 @@
 //! Implements: none. Matches state triggers under the rules declared by its parent module.
 
 use vellum_card::{ChosenKind, Condition, Filter, Node};
+use vellum_kernel::stacks::TriggerBatch as _;
 
 use crate::card::TriggerEvent;
 use crate::filter::Evaluate as _;
@@ -423,11 +424,20 @@ fn due_through<L: Layout>(
         return Due::Pending;
     }
     let info = TriggerInfo::new(None, of.controller.seat(), L::Count::default());
+    // Each token in a stack is its own permanent with its own state-triggered ability (CR 603.8).
+    // Queue one copy per member with `per_member` set so splitting the stack gives each token its
+    // own copy (`State::share_triggers`) and each resolves for one token (`part_one_token`).
+    let batch = if L::Batch::SUPPORTED && t.batches() && on_battlefield {
+        let members = of.source.map_or(1, |source| s.multiplicity(source.slot));
+        L::Batch::of(members, members > 1).unwrap_or_default()
+    } else {
+        Default::default()
+    };
     let pending = PendingTrigger {
         of,
         info,
         words: None,
-        batch: Default::default(),
+        batch,
     };
     let holds = *answer
         .get_or_insert_with(|| crate::interpret::holds_through(s, t, &pending, condition, words));

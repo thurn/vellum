@@ -16914,3 +16914,13 @@ was not found and fixed in the same session. Newest first.
   and `an_old_save_with_a_waiting_mindslaver_still_loads`. Nothing makes a new
   `Payload` that outlasts a turn name its loss: `Effects::lingering` lets an
   effect on a player be unsaid.
+- **A state trigger of stacked tokens triggered once instead of once for each
+  token** (CR 603.8). With three Barbarian Outcast, Covetous Dragon, Last Laugh
+  or Tethered Griffin tokens in one stack, meeting the state condition
+  sacrificed only one token instead of all three. `due_through` in
+  `stack/trigger/state.rs` queued a single `PendingTrigger` with the default
+  batch instead of one per member of the stack. In batch-capable layouts with
+  batches enabled, it now sets `batch` to `L::Batch::of(members, members > 1)`
+  for battlefield sources, so `State::share_triggers` and `part_one_token` give
+  each token its own resolution. Guard: paired games (`just card pairs`) and
+  the removal of those cards from `data/token-stack-differences.txt`.
