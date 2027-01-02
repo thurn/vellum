@@ -112,7 +112,8 @@ struct Latest {
 /// Whether the latest train completed without shipping (retired so a later cut can verify a
 /// replacement that landed on `staging`).
 pub(super) fn latest_retired(conn: &Connection) -> Result<bool> {
-    Ok(latest(conn)?.is_some_and(|last| last.record.phase == Phase::Complete && last.record.retired))
+    Ok(latest(conn)?
+        .is_some_and(|last| last.record.phase == Phase::Complete && last.record.retired))
 }
 
 fn latest(conn: &Connection) -> Result<Option<Latest>> {

@@ -339,7 +339,7 @@ pub(super) fn settle(
                 receipt,
                 now,
             )
-                .map_err(|e| store_failure(&e))?;
+            .map_err(|e| store_failure(&e))?;
         }
         super::close_after_landing(tx, landed, now, fix)?;
         findings::close_ticket(tx, id, now).map_err(|e| store_failure(&e))?;

@@ -797,7 +797,13 @@ fn a_replacement_landed_outside_a_held_cut_retires_the_train_for_the_next_cut() 
     fix.tickets = vec![("T3".parse().unwrap(), None)];
     fix.accepted_at = later;
     write(&mut conn, |tx| {
-        restoration::landed(tx, &"T3".parse().unwrap(), &sha("cccc"), &sha("9999"), later)
+        restoration::landed(
+            tx,
+            &"T3".parse().unwrap(),
+            &sha("cccc"),
+            &sha("9999"),
+            later,
+        )
     })
     .unwrap();
 
