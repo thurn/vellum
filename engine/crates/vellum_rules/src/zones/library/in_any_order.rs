@@ -87,6 +87,10 @@ pub(super) fn arrange_in_place<L: Layout>(
     cards: Bitboard<L::Slot>,
     place: Place,
 ) -> Result<(), Stop> {
+    // Tokens in a library cease to exist the next time state-based actions are checked
+    // (see CR 704.5d), and a stacked token leaving the battlefield loses its multiplicity before
+    // this runs, so only non-token cards are arranged.
+    let cards = cards.filter(|slot| !game.state.object(slot).is_token());
     let alike = |s: &State<L>, cards| crate::engine::collapse(s, cards).one_per_stack().count() < 2;
     if !alike(game.state, cards) {
         game.state.hide_library_order(owner, cards);

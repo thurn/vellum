@@ -576,3 +576,30 @@ fn each_player_chooses_a_type_and_any_number_of_their_cards_return_together() {
         [Zone::Hand, Zone::Hand, Zone::Graveyard, Zone::Graveyard]
     );
 }
+
+/// Tokens put into a library cease to exist on the next state-based check (CR 704.5d), so
+/// `BottomAnyOrder` only asks the owner to arrange non-token cards. This keeps stacked and
+/// unstacked tokens from diverging when their multiplicity is reset off the battlefield.
+#[test]
+fn bottom_any_order_skips_tokens_when_arranging() {
+    use vellum_kernel::SlotId;
+    let (mut g, device) = game();
+    let me = g.me;
+    let bear = g.give(me, BEAR.name, Zone::Battlefield);
+    let wolf = g.give(me, WOLF.name, Zone::Graveyard);
+    let what = g.s.copiable(wolf);
+    let token = Slot::pool()
+        .find(|&s| g.s.object(s).zone() == Zone::Nowhere)
+        .expect("a free slot");
+    g.s.make_token(&g.t, token, me, what).unwrap();
+    g.s.move_object(&mut Sink::off(), token, Zone::Battlefield, Place::Top)
+        .unwrap();
+    activate(&mut g, device, 1);
+    assert_eq!(
+        g.current().kind,
+        DecisionKind::Priority,
+        "one non-token creature and one token should not ask to arrange"
+    );
+    assert_eq!(g.s.object(bear).zone(), Zone::Library);
+    assert_eq!(g.s.object(token).zone(), Zone::Library);
+}

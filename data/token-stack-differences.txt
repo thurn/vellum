@@ -30,23 +30,15 @@ cards_2020_h1/c20/tayam_luminous_enigma
 cards_2003/scg/forgotten_ancient
 cards_2025_h2/tla/beetle_headed_merchants
 cards_2005/bok/kitsune_palliator
-cards_2006/dis/palliation_accord
 cards_2006/tsp/pulmonic_sliver
 cards_2012/avr/divine_deflection
 cards_1994/atq/tawnoss_coffin
 cards_1995/hml/giant_oyster
 cards_1995/ice/minion_of_leshrac
 cards_1996/mir/soulshriek
-cards_1998/usg/fecundity
-cards_2002/ons/words_of_war
 cards_2006/gpt/belfry_spirit
-cards_2008/eve/ballynock_trapper
-cards_2008/eve/hallowed_burial
-cards_2009/zen/ior_ruin_expedition
 cards_2011/mbs/cryptoplasm
-cards_2012/avr/terminus
 cards_2015/bfz/kiora_master_of_the_depths
-cards_2015/c15/caller_of_the_pack
 cards_2015/dtk/ojutai_exemplars
 cards_2018/m19/mistcaller
 cards_2018/rix/vraska_scheming_gorgon
@@ -54,14 +46,8 @@ cards_2020_h2/m21/dire_fleet_warmonger
 cards_2022_h2/bro/teferi_temporal_pilgrim
 cards_2022_h2/set_40k/hierophant_bio_titan
 cards_2022_h2/unf/costume_shop
-cards_2023_h1/mom/chandra_hopes_beacon
 cards_2023_h2/lcc/hakbal_of_the_surging_soul
-cards_2023_h2/woe/redcap_gutter_dweller
 cards_2024_h1/mkm/case_file_auditor
-cards_2024_h1/mkm/expedited_inheritance
-cards_2024_h1/otj/archmages_newt
-cards_2024_h2/blb/gossips_talent
-cards_2025_h1/fic/garland_royal_kidnapper
 cards_2025_h2/spm/mysterio_master_of_illusion
 
 # The engine or its automatic payment picks among alike permanents by slot, so a different one ends up tapped, damaged or removed.
