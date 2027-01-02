@@ -29167,5 +29167,25 @@
       "before the casting of that spell was proposed (see rule 734, 'Handling ",
       "Illegal Actions').\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Elixir of Immortality",
+    "scenario": "your own Elixir shuffles only your library once",
+    "reason": [
+      "Forge shuffles the opponent's library too and shuffles your library ",
+      "twice, so P1's Cosi's Trickster gets 2 counters and P0's gets 1 ",
+      "instead of 1 and 0."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/effects/ChangeZoneAllEffect",
+      ".java#ChangeZoneAllEffect.resolve"
+    ],
+    "cr": [
+      "CR 701.24d (https://yawgatog.com/resources/magic-rules/#R70124d): \"If ",
+      "an effect would cause a player to shuffle a set of objects into a ",
+      "library, that library is shuffled even if there are no objects in that ",
+      "set.\""
+    ]
   }
 ]

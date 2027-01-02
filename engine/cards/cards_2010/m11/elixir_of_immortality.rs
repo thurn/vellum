@@ -9,12 +9,20 @@
 use crate::prelude::*;
 
 const BOTH: Objects = Objects::And(&this(), &graveyard_of(&Players::You));
+const OWNED_BY_OPPONENT: Condition = Condition::Is(this(), Filter::Owned(&Players::EachOpponent));
 
 pub static CARD: CardDef = Printed::ElixirOfImmortality
     .abilities(&[
         Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP])).effect(&sequence(&[
             gain_life(you(), 5),
-            shuffle_into(Players::OwnerOf(BOTH), BOTH),
+            if_else(
+                OWNED_BY_OPPONENT,
+                &sequence(&[
+                    shuffle_into(Players::OwnerOf(this()), this()),
+                    shuffle_into(you(), graveyard_of(&Players::You)),
+                ]),
+                &shuffle_into(you(), BOTH),
+            ),
         ])),
     ])
     .card();
@@ -49,6 +57,64 @@ pub mod scenarios {
                 ME.has(Zone::Graveyard, Card::Forest, 0),
                 THEM.has(Zone::Library, ELIXIR, 1),
                 THEM.has(Zone::Graveyard, Prop::Vanilla, 1),
+            ]),
+        // Both players' libraries are shuffled when a stolen Elixir is activated, even when
+        // its controller's graveyard is empty (CR 701.24d).
+        Scenario::new("a stolen Elixir with an empty graveyard shuffles both players' libraries")
+            .interaction(&[STEAL, Card::CosisTrickster])
+            .hand(P0, &[STEAL])
+            .battlefield(
+                P0,
+                &[
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::CosisTrickster,
+                ],
+            )
+            .battlefield(P1, &[ELIXIR, Card::CosisTrickster])
+            .library(P0, &[Card::Island])
+            .library(P1, &[Card::Island])
+            .actions(&[
+                ME.casts(STEAL),
+                Resolve,
+                ME.controls(ELIXIR, 1),
+                ME.activates(ELIXIR, 0),
+                Resolve,
+                Resolve,
+                THEM.yes(),
+                Resolve,
+                ME.yes(),
+                ME.life(25),
+                THEM.has(Zone::Library, ELIXIR, 1),
+                ME.counters(Card::CosisTrickster, CounterKind::PlusOne, 1),
+                THEM.counters(Card::CosisTrickster, CounterKind::PlusOne, 1),
+            ]),
+        // When you own the Elixir, only your library is shuffled, and only once.
+        Scenario::new("your own Elixir shuffles only your library once")
+            .interaction(&[Card::CosisTrickster])
+            .battlefield(
+                P0,
+                &[ELIXIR, Card::Island, Card::Island, Card::CosisTrickster],
+            )
+            .battlefield(P1, &[Card::CosisTrickster])
+            .graveyard(P0, &[Card::Forest])
+            .library(P0, &[Card::Island])
+            .library(P1, &[Card::Island])
+            .actions(&[
+                ME.activates(ELIXIR, 0),
+                Resolve,
+                Resolve,
+                THEM.yes(),
+                ME.life(25),
+                ME.has(Zone::Library, ELIXIR, 1),
+                ME.has(Zone::Library, Card::Forest, 1),
+                ME.has(Zone::Graveyard, Card::Forest, 0),
+                THEM.counters(Card::CosisTrickster, CounterKind::PlusOne, 1),
+                ME.counters(Card::CosisTrickster, CounterKind::PlusOne, 0),
             ]),
     ];
 }

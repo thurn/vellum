@@ -18706,5 +18706,17 @@
     "card": "Quandrix Command",
     "scenario": "generated 136: respond to Leonin Scimitar spell from hand",
     "gap": "Vellum does not ask for the single legal target of either chosen mode (Leonin Scimitar on the stack and Counterspell in p0's graveyard), and XMage reports \"Missing TARGET def\" for PlayerB. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Elixir of Immortality",
+    "scenario": "a stolen Elixir with an empty graveyard shuffles both players' libraries",
+    "gap": "ElixerOfImmortalityEffect.apply only calls shuffleLibrary on the ability's controller and never on the Elixir's owner, so P0's Cosi's Trickster does not trigger when P0 controls an Elixir owned by P1 (leaving PlayerA with 1 unconsumed action). data/oracle-divergences.json can't record it, since it needs the other oracle to pass and both fail here."
+  },
+  {
+    "oracle": "forge",
+    "card": "Elixir of Immortality",
+    "scenario": "a stolen Elixir with an empty graveyard shuffles both players' libraries",
+    "gap": "Forge advances to turn 3 MAIN1 where the Elixir is no longer in P1's library (0) and P0's Cosi's Trickster has 2 counters instead of 1. data/oracle-divergences.json can't record it, since it needs the other oracle to pass and both fail here."
   }
 ]

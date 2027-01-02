@@ -1747,6 +1747,18 @@
       "+1/+0"
     ]
   },
+  "Elixir of Immortality": {
+    "reason": "wording",
+    "note": "The two branches express \"shuffle this artifact and your graveyard into their owner's library\": when an opponent owns it, each library is shuffled separately so you still shuffle with an empty graveyard; when you own it, your library is shuffled once.",
+    "missing": [],
+    "extra": [
+      "opponent",
+      "otherwise",
+      "own",
+      "permanent"
+    ],
+    "order": "shuffle -> shuffle, shuffle, shuffle"
+  },
   "Elrond, Master of Healing": {
     "reason": "wording",
     "note": "The renderer says \"up to that many target creatures\" for a carried scry count where Oracle writes \"up to X target creatures, where X is the number of cards looked at while scrying this way\"; both choose up to the number of cards looked at.",
