@@ -82,7 +82,6 @@ pub mod scenarios {
                 ME.answers(DecisionKind::Mode, Pick::Number { n: 3 }),
                 ME.targets_player(ME),
                 ME.answers(DecisionKind::TargetCount, Pick::Number { n: 1 }),
-                ME.targets(Card::Plains),
                 Resolve,
                 THEM.has(Zone::Hand, BEARS, 1),
                 ME.has(Zone::Graveyard, Card::Plains, 0),

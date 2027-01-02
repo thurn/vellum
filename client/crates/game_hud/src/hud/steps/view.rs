@@ -139,7 +139,12 @@ fn steps(input: &Inputs, tips: &StopTips) -> Option<Element> {
     Some(
         holder().name("steps").children(
             [
-                (Side::YOU, input.stops.yours, input.centres[0], input.above[0]),
+                (
+                    Side::YOU,
+                    input.stops.yours,
+                    input.centres[0],
+                    input.above[0],
+                ),
                 (
                     Side::OPPONENT,
                     input.stops.theirs,
