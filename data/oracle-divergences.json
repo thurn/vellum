@@ -29103,5 +29103,69 @@
       "destroy a permanent, move it from the battlefield to its owner's ",
       "graveyard.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Prized Amalgam",
+    "scenario": [
+      "Prized Amalgam returns when an opponent takes control of your ",
+      "graveyard-cast creature spell"
+    ],
+    "reason": [
+      "Forge's secondary trigger requires ",
+      "Creature.YouOwn+YouCtrl+Other+wasCastFromGraveyard, checking who ",
+      "controls the entering permanent instead of who cast the spell, so ",
+      "Prized Amalgam does not trigger when an opponent took control of your ",
+      "graveyard-cast creature spell."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/p/prized_amalgam.txt#T:Mode$ ChangesZone"
+    ],
+    "cr": [
+      "CR 601.2 (https://yawgatog.com/resources/magic-rules/#R6012): \"To ",
+      "cast a spell is to take it from where it is (usually the hand), put it ",
+      "on the stack, and pay its costs, so that it will eventually resolve ",
+      "and have its effect. Casting a spell includes proposal of the spell ",
+      "(rules 601.2a-d) and determination and payment of costs (rules ",
+      "601.2f-h). To cast a spell, a player follows the steps listed below, ",
+      "in order. A player must be legally allowed to cast the spell to begin ",
+      "this process (see rule 601.3). If a player is unable to comply with ",
+      "the requirements of a step listed below while performing that step, ",
+      "the casting of the spell is illegal; the game returns to the moment ",
+      "before the casting of that spell was proposed (see rule 734, 'Handling ",
+      "Illegal Actions').\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Prized Amalgam",
+    "scenario": [
+      "Prized Amalgam returns when an opponent takes control of your ",
+      "graveyard-cast creature spell"
+    ],
+    "reason": [
+      "XMage's checkTrigger requires ",
+      "entersEvent.getTarget().isControlledBy(getControllerId()) instead of ",
+      "checking who cast the spell, so Prized Amalgam does not trigger when ",
+      "an opponent took control of your graveyard-cast creature spell."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/p/PrizedAmalgam.java",
+      "#PrizedAmalgamTriggerdAbility.checkTrigger"
+    ],
+    "cr": [
+      "CR 601.2 (https://yawgatog.com/resources/magic-rules/#R6012): \"To ",
+      "cast a spell is to take it from where it is (usually the hand), put it ",
+      "on the stack, and pay its costs, so that it will eventually resolve ",
+      "and have its effect. Casting a spell includes proposal of the spell ",
+      "(rules 601.2a-d) and determination and payment of costs (rules ",
+      "601.2f-h). To cast a spell, a player follows the steps listed below, ",
+      "in order. A player must be legally allowed to cast the spell to begin ",
+      "this process (see rule 601.3). If a player is unable to comply with ",
+      "the requirements of a step listed below while performing that step, ",
+      "the casting of the spell is illegal; the game returns to the moment ",
+      "before the casting of that spell was proposed (see rule 734, 'Handling ",
+      "Illegal Actions').\""
+    ]
   }
 ]

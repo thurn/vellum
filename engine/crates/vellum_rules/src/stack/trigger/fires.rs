@@ -175,7 +175,7 @@ pub(super) fn fires<L: Layout>(
                     if !super::entered::came_from(s, object.slot, from, zone)
                         || from != zone
                             && trigger.whose != vellum_card::Players::EachPlayer
-                            && !s.caster_of_entrant(object.slot).is_some_and(whose) =>
+                            && !s.caster_of_permanent(object.slot).is_some_and(whose) =>
                 {
                     None
                 }

@@ -50,13 +50,12 @@ impl<L: Layout> State<L> {
         self.remember(slot, memo)
     }
 
-    /// The player who cast the spell that became the permanent in `slot`, asked as it enters, before
-    /// anyone else can gain control of it. None for one that was not cast, and a game asks only with
-    /// [`crate::Capability::RemembersCast`].
+    /// The player who cast the spell that became the permanent in `slot`. None for one that was
+    /// not cast, and a game asks only with [`crate::Capability::RemembersCast`].
     #[cold]
-    pub fn caster_of_entrant(&self, slot: L::Slot) -> Option<Seat> {
+    pub fn caster_of_permanent(&self, slot: L::Slot) -> Option<Seat> {
         if self.was_cast(slot) {
-            return Some(self.controller(slot));
+            return Some(self.object(slot).base_controller);
         }
         self.memos.find(Kinds::CONTROLLED_BY, slot, taken_from)
     }

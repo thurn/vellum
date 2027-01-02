@@ -113,6 +113,35 @@ pub mod scenarios {
             stack(0),
             THEM.controls(AMALGAM, 0),
         ]),
+        // You cast the creature from your graveyard even if an opponent took control of the spell.
+        Scenario::new(
+            "Prized Amalgam returns when an opponent takes control of your graveyard-cast creature spell",
+        )
+        .interaction(&[
+            Card::GnawingZombie,
+            Card::Gravecrawler,
+            Card::PerplexingChimera,
+        ])
+        .at(1, P0, TurnStep::PostcombatMain)
+        .battlefield(P0, &[Card::GnawingZombie, Card::Swamp])
+        .battlefield(P1, &[Card::PerplexingChimera])
+        .graveyard(P0, &[AMALGAM, Card::Gravecrawler])
+        .library(P0, &[Card::Island])
+        .library(P1, &[Card::Island])
+        .actions(&[
+            ME.casts(Card::Gravecrawler),
+            Resolve,
+            THEM.yes(),
+            Resolve,
+            Resolve,
+            THEM.controls(Card::Gravecrawler, 1),
+            ME.controls(Card::PerplexingChimera, 1),
+            ME.controls(AMALGAM, 0),
+            advance_to(1, TurnStep::End),
+            Resolve,
+            ME.controls(AMALGAM, 1),
+            ME.tapped(AMALGAM, 1),
+        ]),
         // The delayed trigger is about the card as it was in the graveyard.
         Scenario::new("an exiled Prized Amalgam does not return at the end step")
             .interaction(&[Card::TormodsCrypt, Card::Zombify])
