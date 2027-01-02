@@ -4,7 +4,7 @@
 //! Implements: none. Part of `super` (see CR 608.2d).
 
 use vellum_card::{ChosenKind, CounterKind};
-use vellum_kernel::chosen::{ANOTHER, ChosenValue};
+use vellum_kernel::chosen::{ChosenValue, ANOTHER};
 
 use super::{option, option_list};
 use crate::bitboard::Bitboard;
@@ -160,11 +160,11 @@ pub(crate) fn number_about<L: Layout>(
     Ok(number)
 }
 
-/// Asks `player` for the share, from none to all of `left`, that the first of `recipients` by slot
-/// gets of what is being divided among them: one question of a [`Shape::Divide`]
-/// (see [CR 608.2d]): "If an effect divides or distributes something, such as damage or counters,
-/// as a player chooses among any number of untargeted players and/or objects, the player chooses
-/// the amount and division".
+/// Asks `player` for the share, from none to all of `left`, that the first of `recipients` by
+/// battlefield position (then slot) gets of what is being divided among them: one question of a
+/// [`Shape::Divide`] (see [CR 608.2d]): "If an effect divides or distributes something, such as
+/// damage or counters, as a player chooses among any number of untargeted players and/or objects,
+/// the player chooses the amount and division".
 ///
 /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
 pub(crate) fn share<L: Layout>(
@@ -244,7 +244,7 @@ fn catalog_among_dyn<L: Layout>(
     about: Bitboard<L::Slot>,
     keep: &dyn Fn(u16) -> bool,
 ) -> Result<ChosenValue<L>, Stop> {
-    use crate::interpret::catalog::{PAGE, page, value};
+    use crate::interpret::catalog::{page, value, PAGE};
     debug_assert!(prompt.shape() == Shape::Catalog, "{prompt:?} is no catalog");
     let mut start = 0;
     loop {

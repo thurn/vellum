@@ -7,7 +7,7 @@ use vellum_card::{Amount, Objects, Players, Prompt, Purpose};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::card::Stop;
-use crate::interpret::{Outcome, Run, choices, fight};
+use crate::interpret::{choices, fight, Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::zones::tokens::stack::apart;
 
@@ -45,11 +45,7 @@ pub(super) fn deal<L: Layout>(
     let mut shares = L::Queue::<_, 8>::default();
     let mut waiting = recipients;
     while left > 0 {
-        let Some(slot) = waiting
-            .one_per_stack()
-            .sorted(|slot| slot)
-            .into_iter()
-            .next()
+        let Some((_, slot)) = waiting.min(|slot| (run.state().battlefield_position(slot), slot))
         else {
             break;
         };

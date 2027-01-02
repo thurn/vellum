@@ -69,25 +69,6 @@ cards_2025_h2/spm/mysterio_master_of_illusion
 
 # The engine or its automatic payment picks among alike permanents by slot, so a different one ends up tapped, damaged or removed.
 cards_2026_q4/trk/the_wrath_of_khan
-cards_2001/pls/quirion_dryad
-cards_2003/scg/faces_of_the_past
-cards_2003/scg/form_of_the_dragon
-cards_2004/chk/innocence_kami
-cards_2009/m10/master_of_the_wild_hunt
-cards_2010/wwk/tideforce_elemental
-cards_2013/dgm/goblin_test_pilot
-cards_2013/dgm/scab_clan_giant
-cards_2015/dtk/pristine_skywise
-cards_2019_h1/rna/rakdos_the_showstopper
-cards_2020_h1/c20/lavabrink_floodgates
-cards_2020_h1/thb/dream_trawler
-cards_2021_h2/vow/volatile_arsonist
-cards_2022_h2/bro/wing_commando
-cards_2024_h2/blb/kindlespark_duo
-cards_2024_h2/dsk/reluctant_role_model
-cards_2026_q4/fra/cryotheory_adept
-cards_2026_q4/fra/grim_repriser
-cards_2026_q4/trk/tal_shiar_analyst
 cards_2012/avr/tyrant_of_discord
 cards_2016/cn2/daretti_ingenious_iconoclast
 cards_2024_h2/fdn/drake_hatcher

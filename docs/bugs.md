@@ -6,6 +6,18 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Divided damage ordered untargeted recipients by raw slot index** (CR
+  608.2d). In `interpret::run::choices::divided::deal`, the loop asked for each
+  recipient's share in `slot` order (`waiting.one_per_stack().sorted(|slot| slot)`).
+  When tokens shared a slot or occupied separate slots, the slot indices of a
+  Watchwolf token and a Wolf token flipped order, so `Master of the Wild Hunt`
+  dealt 1 damage to one and 2 to the other in the shared-slot game and the
+  reverse in the slot-each game. It now picks the next recipient by
+  `(battlefield_position, slot)`, matching `mana::outlet::pick_outlet`. Guard:
+  paired-game check for `Master of the Wild Hunt` (removed from
+  `data/token-stack-differences.txt`, along with the other 18 cards resolved by
+  earlier token-stack fixes).
+
 - **Visiting a stack of alike Attraction tokens counted it as one Attraction
   visited** (CR 701.52a). When a roll visited a stack holding several copies of
   an Attraction token, `zones::attractions::visit` called `State::count` instead
