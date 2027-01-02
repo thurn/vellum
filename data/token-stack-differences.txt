@@ -32,16 +32,23 @@ cards_2025_h2/tla/beetle_headed_merchants
 cards_2005/bok/kitsune_palliator
 cards_2006/tsp/pulmonic_sliver
 cards_2012/avr/divine_deflection
+cards_1994/atq/tawnoss_coffin
+cards_1995/hml/giant_oyster
 cards_1995/ice/minion_of_leshrac
+cards_1996/mir/soulshriek
+cards_2006/gpt/belfry_spirit
 cards_2011/mbs/cryptoplasm
 cards_2015/bfz/kiora_master_of_the_depths
 cards_2015/dtk/ojutai_exemplars
+cards_2018/m19/mistcaller
+cards_2018/rix/vraska_scheming_gorgon
 cards_2020_h2/m21/dire_fleet_warmonger
 cards_2022_h2/bro/teferi_temporal_pilgrim
 cards_2022_h2/set_40k/hierophant_bio_titan
 cards_2022_h2/unf/costume_shop
 cards_2023_h2/lcc/hakbal_of_the_surging_soul
 cards_2024_h1/mkm/case_file_auditor
+cards_2025_h2/spm/mysterio_master_of_illusion
 
 # The engine or its automatic payment picks among alike permanents by slot, so a different one ends up tapped, damaged or removed.
 cards_2026_q4/trk/the_wrath_of_khan

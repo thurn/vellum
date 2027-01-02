@@ -2,6 +2,7 @@
 //! Implements: none. Stores them for the rules that order them (see CR 603.3b).
 
 use super::{AbilityRef, TriggerInfo, TriggeredAbility};
+use crate::bitboard::Bitboard;
 use crate::layout::{Layout, Queue as _, Small};
 use crate::object::ObjectRef;
 use crate::stacks::TriggerBatch;
@@ -49,6 +50,12 @@ impl<L: Layout> PendingTrigger<L> {
             .take_while(|trigger| trigger.info.awaits_stack_entry())
             .count();
         &behind[..count]
+    }
+
+    /// The slots it names ([`State::named`]): its source and the object it triggered on.
+    #[inline]
+    pub(crate) fn names(&self) -> Bitboard<L::Slot> {
+        self.object_references().map(|r| r.slot).collect()
     }
 }
 

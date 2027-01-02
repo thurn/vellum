@@ -574,10 +574,9 @@ impl<L: Layout> State<L> {
     /// about the object, and the question names what it asks about, never a candidate
     /// still to choose.
     ///
-    /// Stack, trigger, and carried-object entries check [`State::is_current`] so a record that
-    /// outlived its object does not keep apart a new object later allocated in the same pool slot.
-    /// Store entries name by slot, which keeps apart two objects that might have been one
-    /// candidate and merges none that are not alike.
+    /// By slot, whichever object the record meant: one that outlived its object keeps
+    /// apart two objects that might have been one candidate, and merges none that are not
+    /// alike.
     ///
     /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
     /// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
