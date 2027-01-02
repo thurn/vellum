@@ -329,12 +329,17 @@ def run_checks(root: Path, checks: list[str]) -> list[Result]:
     return results
 
 
+# Ignite marks a scheduled sweep incomplete when its listing is empty. Emit this
+# placeholder while every module is core; underscores are invalid module IDs.
+EMPTY_OUTSIDE = f"{regressions.FAMILY}:_none"
+
+
 def outside_listing(root: Path) -> list[Listed]:
     modules = manifest.discover(root / "modules")
     core = policy.core_ids(root, modules)
     checks = []
     if not modules:
-        return checks
+        return [Listed(EMPTY_OUTSIDE, [policy.PATH])]
     lock = graph.lock_packages(manifest.table(root / "Cargo.lock"))
     for item in modules:
         if item.id in core:
@@ -354,12 +359,16 @@ def outside_listing(root: Path) -> list[Listed]:
                 ],
             )
         )
+    if not checks:
+        return [Listed(EMPTY_OUTSIDE, [policy.PATH])]
     return checks
 
 
 def run_outside(
     root: Path, check: str, runner: commands.Runner = commands.run_cargo
 ) -> Result:
+    if check == EMPTY_OUTSIDE:
+        return Result(check, "pass")
     try:
         module_id = regressions.module_id(check)
     except ValueError as error:

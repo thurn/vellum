@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -429,6 +430,23 @@ def test_outside_tests_report_one_regression_for_both_roles(
 
     missing = RecordingRunner(missing="test")
     assert module_checks.run_outside(root, check.check, missing).outcome == "incomplete"
+
+
+def test_outside_listing_passes_when_only_core_modules_exist(
+    outside_module: Path,
+) -> None:
+    root = outside_module
+    shutil.rmtree(root / "modules/unrelated")
+    policy_path = root / policy.PATH
+    data = json.loads(policy_path.read_text())
+    data["core"] = sorted({*data["core"], "sample"})
+    policy_path.write_text(json.dumps(data), encoding="utf-8")
+    inventory = module_checks.outside_listing(root)
+    assert [entry.check for entry in inventory] == [module_checks.EMPTY_OUTSIDE]
+    assert inventory[0].inputs == [policy.PATH]
+    recording = RecordingRunner()
+    assert module_checks.run_outside(root, inventory[0].check, recording).outcome == "pass"
+    assert recording.calls == []
 
 
 def test_switch_off_and_restore_only_change_the_module_policy(
