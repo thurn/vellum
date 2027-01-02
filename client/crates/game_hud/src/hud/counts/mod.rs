@@ -290,7 +290,10 @@ impl CountFloats {
             number,
             (self.change_width(by), side),
             life_style,
-            table.data().verbs.count.drift,
+            (
+                table.data().verbs.count.drift,
+                table.profile().stops_raise(side),
+            ),
             (life_size, change_size),
         );
         let mut total_offset = offset + drift;
@@ -621,7 +624,7 @@ fn change_placement(
     number: NumberLook,
     (width, side): (usize, Side),
     style: Life,
-    drift: f32,
+    (drift, stops_raise): (f32, f32),
     (life_size, change_size): (Vec2, Vec2),
 ) -> (Vec2, Vec2) {
     let drift = drift * number.drift;
@@ -658,8 +661,13 @@ fn change_placement(
                     || clear_life > size::LIFE_CHANGE_LEFT);
             if above {
                 // Anchor the gain's bottom above the top row of step stops so taller fonts or
-                // wider numbers never dip into the "Your draw" / "Opponent's draw" toggle.
-                let step_top = -(size::STEP + size::STEP_ROW_GAP / 2.0);
+                // wider numbers never dip into the "Your draw" / "Opponent's draw" toggle. When a
+                // narrow region raises the stops into a single row above the orb, clear that row.
+                let step_top = if stops_raise > 0.0 {
+                    -(stops_raise + size::STEP / 2.0)
+                } else {
+                    -(size::STEP + size::STEP_ROW_GAP / 2.0)
+                };
                 let bottom =
                     (-half + size::LIFE_CHANGE_TOP + height).min(step_top - GAIN_CLEARANCE);
                 let left = size::LIFE_CHANGE_LEFT.max(clear_life + GAIN_CLEARANCE);
