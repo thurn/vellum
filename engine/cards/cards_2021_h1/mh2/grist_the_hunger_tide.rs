@@ -28,7 +28,14 @@ pub static CARD: CardDef = Printed::GristTheHungerTide
         Ability::loyalty(1).effect(&repeat_while_then(
             you(),
             &sequence(&[create_tokens(you(), &INSECT, 1), mill(you(), 1)]),
-            &Condition::Is(those(), Filter::Subtype(Subtype::Insect)),
+            &Condition::Compare(
+                Amount::Count(&Objects::Matching(
+                    &Objects::Those,
+                    Filter::Subtype(Subtype::Insect),
+                )),
+                Comparison::AtLeast,
+                Amount::Fixed(1),
+            ),
             &add_counters(this(), CounterKind::Loyalty, 1),
         )),
         Ability::loyalty(-2).effect(&sequence(&[
@@ -203,6 +210,34 @@ pub mod scenarios {
                 ME.has(Zone::Graveyard, GRIST, 1),
                 Resolve,
                 THEM.life(18),
+            ]),
+        Scenario::new("Grist repeats when one of several milled cards is an Insect")
+            .interaction(&[Card::TheWaterCrystal])
+            .battlefield(P0, &[GRIST])
+            .battlefield(P1, &[Card::TheWaterCrystal])
+            .library(
+                P0,
+                &[
+                    FOREST,
+                    FOREST,
+                    GRIST,
+                    FOREST,
+                    FOREST,
+                    FOREST,
+                    FOREST,
+                    FOREST,
+                    FOREST,
+                    FOREST,
+                    Card::Island,
+                ],
+            )
+            .actions(&[
+                ME.activates(GRIST, 1),
+                Resolve,
+                ME.controls(INSECT, 2),
+                ME.has_loyalty(GRIST, 5),
+                ME.has(Zone::Graveyard, GRIST, 1),
+                ME.library_top(&[Card::Island]),
             ]),
     ];
 }

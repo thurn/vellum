@@ -155,7 +155,16 @@ impl Ctx {
 
     /// "If [condition], [then] and repeat this process", after `body`.
     fn then_repeated(&mut self, body: &Effect, condition: Condition, then: &Effect) -> String {
-        let condition = if let Condition::Is(Objects::Those, filter) = condition
+        let milled_filter = match condition {
+            Condition::Is(Objects::Those, filter)
+            | Condition::Compare(
+                Amount::Count(&Objects::Matching(&Objects::Those, filter)),
+                crate::effect::Comparison::AtLeast,
+                Amount::Fixed(1),
+            ) => Some(filter),
+            _ => None,
+        };
+        let condition = if let Some(filter) = milled_filter
             && matches!(
                 body,
                 Effect::Mill {

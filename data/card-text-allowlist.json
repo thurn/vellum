@@ -4573,15 +4573,6 @@
     "extra": [],
     "order": "reveal, discard +1/+1 -> reveal, discard"
   },
-  "Lorehold Excavation": {
-    "reason": "wording",
-    "note": "The one card milled was a land card exactly when a land card was milled this way.",
-    "missing": [
-      "milled",
-      "was"
-    ],
-    "extra": []
-  },
   "Multiple Choice": {
     "reason": "wording",
     "note": "The renderer repeats \"or X is 4 or more\" on each of the three parts, which is what \"do all of the above\" means, and names the chosen player.",

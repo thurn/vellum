@@ -19,7 +19,14 @@ pub static CARD: CardDef = Printed::LoreholdExcavation
         Ability::triggered(&Trigger::step(TurnStep::End, Players::You)).effect(&sequence(&[
             mill(you(), 1),
             if_else(
-                Condition::Is(those(), Filter::Types(Types::LAND)),
+                Condition::Compare(
+                    Amount::Count(&Objects::Matching(
+                        &Objects::Those,
+                        Filter::Types(Types::LAND),
+                    )),
+                    Comparison::AtLeast,
+                    Amount::Fixed(1),
+                ),
                 &gain_life(you(), 1),
                 &Effect::DealDamage {
                     to: Recipients::Players(each_opponent()),
@@ -44,5 +51,31 @@ pub static CARD: CardDef = Printed::LoreholdExcavation
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const EXCAVATION: &str = Card::LoreholdExcavation;
+
+    // The Water Crystal makes an opponent mill five cards instead of one. One land among them
+    // is enough to gain life instead of dealing damage.
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Lorehold Excavation gains life when one of several milled cards is a land",
+    )
+    .interaction(&[Card::TheWaterCrystal, Card::LightningBolt])
+    .battlefield(P0, &[EXCAVATION])
+    .battlefield(P1, &[Card::TheWaterCrystal])
+    .library(
+        P0,
+        &[
+            Card::LightningBolt,
+            Card::LightningBolt,
+            Card::Mountain,
+            Card::LightningBolt,
+            Card::LightningBolt,
+        ],
+    )
+    .actions(&[
+        advance_to(1, TurnStep::End),
+        Resolve,
+        ME.has(Zone::Graveyard, Card::Mountain, 1),
+        ME.life(21),
+        THEM.life(20),
+    ])];
 }
