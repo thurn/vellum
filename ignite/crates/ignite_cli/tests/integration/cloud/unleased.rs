@@ -77,33 +77,34 @@ fn a_session_whose_start_failed_is_blocked_once_then_releases_with_its_message()
     let cloud = Cloud::new("unleased-turn");
     let (id, code, session) = claimed_at_launch(&cloud, "Alpha learns to square");
 
-    // The remote is reached through a script. Its first run, the command's own look for a
-    // newer Ignite, fails at once. Its second, the daemon's fetch for `start`, says that it was
-    // run and waits for the test, so `ignite start` is still running when the turn ends.
+    // The remote is reached through a custom `upload-pack` script on the local remote. Its first
+    // run, the command's own look for a newer Ignite, succeeds so `start` proceeds. Its second,
+    // the daemon's fetch for `start`, says that it was run and waits for the test, so
+    // `ignite start` is still running when the turn ends, then fails.
     let first = cloud.root.join("fetched-once");
     let started = cloud.root.join("fetch-started");
     let gate = cloud.root.join("fetch-gate");
-    let ssh = cloud.root.join("ssh");
+    let upload_pack = cloud.root.join("upload-pack");
     std::fs::write(&gate, "").unwrap();
     std::fs::write(
-        &ssh,
+        &upload_pack,
         format!(
-            "#!/bin/sh\nmkdir '{}' 2>/dev/null && exit 1\ntouch '{}'\n\
-             while [ -e '{}' ]; do sleep 0.05; done\nexit 1\n",
+            "#!/bin/sh\nif mkdir '{}' 2>/dev/null; then exec git upload-pack \"$@\"; fi\n\
+             touch '{}'\nwhile [ -e '{}' ]; do sleep 0.05; done\nexit 1\n",
             first.display(),
             started.display(),
             gate.display()
         ),
     )
     .unwrap();
-    make_executable(&ssh);
+    make_executable(&upload_pack);
     git(
         &session.checkout,
-        &["config", "core.sshCommand", ssh.to_str().unwrap()],
-    );
-    git(
-        &session.checkout,
-        &["remote", "set-url", "origin", "ssh://nowhere.invalid/repo"],
+        &[
+            "config",
+            "remote.origin.uploadpack",
+            upload_pack.to_str().unwrap(),
+        ],
     );
     let mut start = crate::bin::ignite_bin()
         .args(start_args(&id, &code, &cloud.listener()))
