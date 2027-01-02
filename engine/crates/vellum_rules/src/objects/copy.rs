@@ -619,7 +619,7 @@ fn retarget_copy<L: Layout>(
         );
         let kept = (crate::stack::retarget::is_empty(&others)
             || casting::may_keep(game.state, game.table, copy, &original, declaration, place))
-        .then(|| option_of(target));
+        .then(|| option_of(game.state, target));
         let prompt = Prompt::new(Purpose::Retarget).most(1);
         let (earlier, _) = copy.targets.as_mut_slice().split_at_mut(i);
         let chosen = choose_target(
@@ -709,9 +709,14 @@ pub(crate) fn choose_target<L: Layout>(
 }
 
 /// A target as the option that names it.
-pub(crate) fn option_of<L: Layout>(target: Target<L>) -> Opt<L> {
+pub(crate) fn option_of<L: Layout>(s: &State<L>, target: Target<L>) -> Opt<L> {
     if let Some(r) = target.as_object() {
-        return Opt::Object(r.slot);
+        return if s.is_current(r) {
+            Opt::Object(r.slot)
+        } else {
+            // An object that has left its zone or ceased to exist: an option no other target is.
+            Opt::Done
+        };
     }
     if let Some(player) = target.as_player() {
         return Opt::Player(player);

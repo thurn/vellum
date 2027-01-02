@@ -518,7 +518,8 @@ fn both_ask(
                 {
                     dx.prompt != dy.prompt
                         || dx.filter != dy.filter
-                        || options(&mut a.0, dx) != options(&mut b.0, dy)
+                        || distinct_options(&options(&mut a.0, dx))
+                            != distinct_options(&options(&mut b.0, dy))
                 }
                 _ => false,
             },
@@ -597,18 +598,7 @@ fn play_in_step(
             }
         }
         let (ox, oy) = (options(&mut a.0, dx), options(&mut b.0, dy));
-        // Attacking with a whole stack is offered only for a stack.
-        let distinct = |options: &[String]| {
-            let mut options: Vec<String> = options
-                .iter()
-                .filter(|o| !o.starts_with("AttackAll"))
-                .cloned()
-                .collect();
-            options.sort_unstable();
-            options.dedup();
-            options
-        };
-        let (sx, sy) = (distinct(&ox), distinct(&oy));
+        let (sx, sy) = (distinct_options(&ox), distinct_options(&oy));
         if sx != sy {
             if dx.kind == DecisionKind::DamageDivision {
                 return Ok(());
@@ -668,6 +658,18 @@ fn play_in_step(
 }
 
 /// Whether the game stopped at a limit that a slot for each token reaches sooner.
+/// Sorted, deduplicated option strings, ignoring `AttackAll` (which is offered only for a stack).
+fn distinct_options(options: &[String]) -> Vec<String> {
+    let mut options: Vec<String> = options
+        .iter()
+        .filter(|o| !o.starts_with("AttackAll"))
+        .cloned()
+        .collect();
+    options.sort_unstable();
+    options.dedup();
+    options
+}
+
 fn outgrown(step: &Step<Large>) -> bool {
     matches!(
         step,
