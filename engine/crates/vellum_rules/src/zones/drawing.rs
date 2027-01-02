@@ -244,26 +244,42 @@ fn draw_cards<L: Layout>(
         let Some(replacement) = replaced else {
             return Ok(());
         };
-        if game.state.library(player).is_empty()
-            && game.state.player(player).drew_from_empty()
-            && replacement::only_draws_for_empty(game.state, game.table, player, dredge)
-        {
-            for _ in 0..declined {
-                game.sink.applied.pop();
-            }
-            count_would_draw(game, player, counted)?;
-            return Ok(());
-        }
-        let done = instead(game, player, replacement, cycled);
-        for _ in 0..declined {
-            game.sink.applied.pop();
-        }
-        done?;
-        count_would_draw(game, player, counted)?;
-        if game.state.outcome().is_some() {
+        if apply_replacement(game, player, replacement, cycled, declined, counted)? {
             return Ok(());
         }
     }
+}
+
+/// Applies `replacement` for `player`'s draw and clears any `declined` optional replacements,
+/// returning `true` when the instruction should stop: either the game ended, or the library is
+/// empty, the player already attempted to draw from it, and no replacement or dredge card can do
+/// anything other than draw for `player` again.
+fn apply_replacement<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    replacement: DrawnInstead<L>,
+    cycled: Option<replacement::CycledDraw<L>>,
+    declined: u8,
+    counted: Option<Count>,
+) -> Result<bool, Full> {
+    let dredge = game.table.can(Capability::Dredge);
+    if game.state.library(player).is_empty()
+        && game.state.player(player).drew_from_empty()
+        && replacement::only_draws_for_empty(game.state, game.table, player, dredge)
+    {
+        for _ in 0..declined {
+            game.sink.applied.pop();
+        }
+        count_would_draw(game, player, counted)?;
+        return Ok(true);
+    }
+    let done = instead(game, player, replacement, cycled);
+    for _ in 0..declined {
+        game.sink.applied.pop();
+    }
+    done?;
+    count_would_draw(game, player, counted)?;
+    Ok(game.state.outcome().is_some())
 }
 
 /// The card `player` draws, moved to their hand: the top card of their library, or the bottom one
