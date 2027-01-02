@@ -6090,6 +6090,7 @@ lure/protection-from-white-frees-a-white-blocker-from-lure-0
 lure/silent-arbiter-leaves-the-blocker-able-to-block-a-lured-flier
 lure/two-lures-on-one-attacker-outweigh-one-on-another
 lure/with-two-lured-attackers-each-blocker-chooses-which-to-block
+lurrus-of-the-dream-den/a-commander-seat-may-take-a-companion-from-outside-its-100-cards
 lurrus-of-the-dream-den/a-graveyard-spell-keeps-its-own-timing
 lurrus-of-the-dream-den/a-permanent-card-put-into-the-graveyard-can-be-cast-again-at-once
 lurrus-of-the-dream-den/cast-one-small-permanent-spell-from-the-graveyard-a-turn

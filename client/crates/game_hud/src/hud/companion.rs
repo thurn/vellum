@@ -61,7 +61,28 @@ pub fn furniture(input: &HudIn<'_>) -> Option<Element> {
 fn line(input: &HudIn<'_>, side: Side) -> Option<Element> {
     let companion = displayed(input)?.players.at(side).companion.as_ref()?;
     let current = input.view?.players.at(side).companion.as_ref();
-    let area = input.profile.companion(side)?;
+    let mut area = input.profile.companion(side)?;
+    if side != Side::YOU {
+        if let Some(pager) = input.pager {
+            while let Some(badge) = input
+                .sides()
+                .filter(|&other| other != Side::YOU)
+                .filter_map(|other| pager.badges.get(other).copied())
+                .find(|&badge| {
+                    badge.width > 0.0
+                        && badge.height > 0.0
+                        && kit_scene::hit::intersection(area, badge).is_some()
+                })
+            {
+                area.x = badge.right() + space::S;
+            }
+        }
+        if let Some(stops) = super::steps::bounds(Side::OPPONENT, input.profile)
+            && kit_scene::hit::intersection(area, stops).is_some()
+        {
+            area.y = stops.bottom() + space::S;
+        }
+    }
     let compact = input.profile.size_class() == SizeClass::Compact;
     let name = if side == Side::YOU {
         "Your companion"
