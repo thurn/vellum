@@ -48,14 +48,13 @@ was not found and fixed in the same session. Newest first.
   mana ability could be ranked below `COSTLY_RANK`. `is_merged_restricted` and
   `is_merged_costly` in
   `engine/crates/vellum_rules/src/mana/sources/production.rs` now check
-  `State::merged_faces_now` (guarded by `Capability::Merges`),
-  `has_restricted` and `restricted_beside_sacrifice` include
-  `is_merged_restricted`, `restricted_ability` accepts `ObjectAbility::Merged`,
-  and `sources.rs` includes `is_merged_costly`. Guard: library scenarios in
+  `State::merged_faces_now` (guarded by `Capability::Merges`), `has_restricted`
+  and `restricted_beside_sacrifice` include `is_merged_restricted`,
+  `restricted_ability` accepts `ObjectAbility::Merged`, and `sources.rs`
+  includes `is_merged_costly`. Guard: library scenarios in
   `engine/crates/vellum_cards/src/library/exchanged_text.rs` for casting a
-  creature spell and refusing a noncreature spell with exchanged restricted
-  mana and casting a creature spell with restricted mana under a mutated
-  permanent.
+  creature spell and refusing a noncreature spell with exchanged restricted mana
+  and casting a creature spell with restricted mana under a mutated permanent.
 
 - **Retargeting a copy or spell with a stale object target reused its freed slot
   as the kept option** (CR 707.10c, CR 115.7d). `option_of` in
