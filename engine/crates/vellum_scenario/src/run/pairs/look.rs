@@ -48,6 +48,30 @@ pub(super) fn look(runner: &Runner<Large>, slot: LargeSlot) -> String {
     if given > 0 {
         let _ = write!(look, ", +{given} copied abilities");
     }
+    // Two tokens that differ only in which permanents each has phased out read alike without this,
+    // so paired-game TriggerOrder can pick one in one game and the other in the other.
+    if runner
+        .t
+        .can(vellum_engine::table::Capability::ReadsPhasedOutWith)
+    {
+        let phased_out = s.linked(
+            vellum_engine::memos::LinkKind::PhasedOutWith,
+            s.object_ref(slot),
+        );
+        if !phased_out.is_empty() {
+            let mut names: Vec<_> = s
+                .battlefield()
+                .iter()
+                .copied()
+                .filter(|&p| phased_out.contains(p))
+                .map(|p| format!("{} of {:?}", runner.name(p), s.controller(p)))
+                .collect();
+            names.sort_unstable();
+            if !names.is_empty() {
+                let _ = write!(look, ", phased out {}", names.join(", "));
+            }
+        }
+    }
     format!("<{look}>")
 }
 
