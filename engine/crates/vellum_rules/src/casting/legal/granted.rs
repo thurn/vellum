@@ -87,8 +87,8 @@ fn numbers<L: Layout, const TARGETS: bool>(
                 }
         });
         let holds = |condition: &Condition| {
-            // CR 702.76a asks for this spell's creature types, which are those of the face being
-            // cast (CR 601.2a), not the card's front face.
+            // See CR 702.76a: asks for this spell's creature types, which are those of the face
+            // being cast (see CR 601.2a), not the card's front face.
             if matches!(condition, Condition::DealtCombatDamageWithTypeOfThis) {
                 let types = spelled.map_or_else(
                     || t.subtypes().of(face.subtypes.read(&s.words_of(slot))),
