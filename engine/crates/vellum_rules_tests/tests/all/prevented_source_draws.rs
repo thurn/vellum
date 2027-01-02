@@ -419,6 +419,9 @@ fn shield_counter_and_ability_on_the_same_permanent_ask_which_applies() {
         let (drawn, asked) = resolve_choosing(&mut g, SWEEP.name, choice);
         assert!(asked, "player should be asked to choose");
         assert_eq!(drawn, [expected_drawn, 0]);
-        assert_eq!(g.s.counters_of(swan, CounterKind::Shield), expected_counters);
+        assert_eq!(
+            g.s.counters_of(swan, CounterKind::Shield),
+            expected_counters
+        );
     }
 }
