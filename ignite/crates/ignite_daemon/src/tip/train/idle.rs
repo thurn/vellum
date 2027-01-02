@@ -207,6 +207,7 @@ mod tests {
             escalate_at: Timestamp::EPOCH.plus_seconds(7200.0),
             exclusion_conflict: None,
             owed: Vec::new(),
+            retired: false,
         }
     }
 
