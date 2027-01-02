@@ -3,8 +3,8 @@
 //!
 //! [CR 702.122b]: https://yawgatog.com/resources/magic-rules/#R702122b
 
-use vellum_card::ObjectAbility;
 use vellum_card::prelude::*;
+use vellum_card::{ObjectAbility, Subject};
 
 use super::LAND;
 use super::cast::{BEAR, Game};
@@ -71,9 +71,23 @@ static WRETCH: CardDef = card(
     &[Face::EMPTY.types(Types::CREATURE).power_toughness(-1, 3)],
 );
 
+/// "Whenever a creature becomes tapped, you gain 1 life."
+static TAP_WATCHER: CardDef =
+    card(
+        "Test Tap Watcher",
+        &[Face::EMPTY
+            .types(Types::ENCHANTMENT)
+            .abilities(&[Ability::triggered(&Trigger::becomes_tapped(Subject::A(
+                Filter::Types(Types::CREATURE),
+            )))
+            .effect(&gain_life(Players::You, 1))])],
+    );
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND, &BEAR, &VEHICLE, &MOUNT, &ENGINE, &CUFFS, &HELMSMAN, &PILOT, &WRETCH,
 ]);
+
+static WATCHED_CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &ENGINE, &TAP_WATCHER]);
 
 const DECK: &Decklist = &[
     (20, "Test Land"),
@@ -85,6 +99,13 @@ const DECK: &Decklist = &[
     (2, "Test Helmsman"),
     (2, "Test Pilot"),
     (2, "Test Wretch"),
+];
+
+const WATCHED_DECK: &Decklist = &[
+    (20, "Test Land"),
+    (8, "Test Bear"),
+    (2, "Test Engine"),
+    (2, "Test Tap Watcher"),
 ];
 
 const fn first_ability(slot: Slot) -> Opt {
@@ -165,6 +186,48 @@ fn a_cost_that_is_not_crews_counts_a_creatures_own_power() {
         g.choose(Choice(0));
     }
     assert!(g.s.object(first).is_tapped() && g.s.object(second).is_tapped());
+}
+
+/// With a "becomes tapped" trigger in the game, a second creature may still be tapped after the
+/// first has already paid the whole total power cost.
+#[test]
+fn a_tap_trigger_offers_more_creatures_past_the_total() {
+    let mut g = Game::with(&WATCHED_CARDS, WATCHED_DECK, Profile::EXACT);
+    let me = g.me;
+    let engine = g.give(me, "Test Engine", Zone::Battlefield);
+    let _watcher = g.give(me, "Test Tap Watcher", Zone::Battlefield);
+    let bears = [(); 2].map(|()| g.give(me, "Test Bear", Zone::Battlefield));
+    g.pick(first_ability(engine));
+    if g.current().kind == DecisionKind::ChooseObject {
+        g.pick_object(bears[0]);
+    }
+    assert_eq!(g.current().kind, DecisionKind::ChooseUpTo);
+    let untapped = bears
+        .into_iter()
+        .find(|&b| !g.s.object(b).is_tapped())
+        .unwrap();
+    g.pick(Opt::Object(untapped));
+    assert!(g.s.object(bears[0]).is_tapped() && g.s.object(bears[1]).is_tapped());
+}
+
+/// Without a "becomes tapped" trigger or crew-reading card, paying the full total ends the cost
+/// without asking to tap another creature.
+#[test]
+fn without_a_tap_trigger_no_more_creatures_are_offered_past_the_total() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let me = g.me;
+    let engine = g.give(me, "Test Engine", Zone::Battlefield);
+    let bears = [(); 2].map(|()| g.give(me, "Test Bear", Zone::Battlefield));
+    g.pick(first_ability(engine));
+    if g.current().kind == DecisionKind::ChooseObject {
+        g.pick_object(bears[0]);
+    }
+    assert_eq!(g.current().kind, DecisionKind::Priority);
+    let tapped = bears
+        .into_iter()
+        .filter(|&b| g.s.object(b).is_tapped())
+        .count();
+    assert_eq!(tapped, 1);
 }
 
 /// Its power would be taken from the total, so a creature with power below 0 is not offered.

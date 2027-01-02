@@ -4,6 +4,7 @@
 //! Implements: none. Pays one creature toward the cost its parent module asks for.
 
 use vellum_kernel::Number as _;
+use vellum_kernel::event::{EventKind, Listens};
 
 use super::decision::{choices, pay_with};
 use super::{CastStep, Casting, OPTIONS, Opt, Pending, pay, step, top};
@@ -131,8 +132,9 @@ fn enough_crew<L: Layout>(
 /// cost. The rules always allow it (see [CR 702.122a]): "Tap any number of other untapped
 /// creatures you control with total power N or greater". Keep the human's crew picker open
 /// even when no card counts the crew. An extra tap can leave a different set of blockers.
-/// Agents also consider extra taps when a card reads the crew or the riders. A spell's
-/// teamwork cost allows extra taps too (see CR 702.194a).
+/// Agents also consider extra taps when a card reads the crew or the riders, or when a card in
+/// the game triggers on a permanent becoming tapped. A spell's teamwork cost allows extra taps
+/// too (see CR 702.194a).
 ///
 /// [CR 702.122a]: https://yawgatog.com/resources/magic-rules/#R702122a
 #[inline]
@@ -158,6 +160,8 @@ pub fn may_tap_more<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
                 Capability::CountsCrewPayment,
             ])
         },
+    ) || t.listens_anywhere().intersects(
+        const { Listens::event(EventKind::Tapped).union(Listens::event(EventKind::TappedTogether)) },
     )
 }
 
