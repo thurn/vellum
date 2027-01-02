@@ -18043,8 +18043,8 @@ was not found and fixed in the same session. Newest first.
   `departed_spells` in reverse by source alone, so when two activated abilities
   of one permanent were countered before either copy trigger resolved, both
   triggers copied the last one to leave. Without adding a field to
-  `TriggerInfo`, `TriggerInfo::amount` now reserves the upper half of its
-  range (counting down from `unplaced`) for `departed_spells` row indices;
+  `TriggerInfo`, `TriggerInfo::amount` now reserves the upper half of its range
+  (counting down from `unplaced`) for `departed_spells` row indices;
   `repair_removed_ability` records the row when a copied ability is taken off
   the stack, `State::departed_ability` looks up that row first (falling back to
   reverse source search for mana abilities from `with_ability_off_stack`),
