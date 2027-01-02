@@ -63,6 +63,24 @@ pub(super) fn table(name: &'static str, turn: u16, active: Seat, step: TurnStep)
         .library(P1, LANDS)
 }
 
+/// Whether `a` targets a permanent that dealt damage to you this turn, which the generic
+/// main-phase probe board has no prior combat or damage to satisfy.
+fn needs_damage_to_you(a: &vellum_engine::card::Ability) -> bool {
+    use vellum_engine::card::Node;
+    a.targets().iter().any(|target| {
+        let mut found = false;
+        target.filter.walk(&mut |node| {
+            found |= matches!(
+                node,
+                Node::Filter(
+                    Filter::DealtDamageToYouThisTurn | Filter::DealtCombatDamageToYouThisTurn
+                )
+            );
+        });
+        found
+    })
+}
+
 /// The abilities the definition's moments cover: activated abilities other than mana
 /// abilities, of the front face, by index among its abilities, that work on the battlefield.
 /// One that works only from a hand, such as ninjutsu, is a way to play the card
@@ -75,6 +93,7 @@ pub(super) fn activated(face: &Face) -> Vec<(u8, &'static vellum_engine::card::A
         .filter(|(_, a)| a.zones().contains(Zone::Battlefield))
         .filter(|(_, a)| !a.cost().does(CostAction::Discard))
         .filter(|(_, a)| !matches!(a.cost().measure(), Some(Measure::TotalPower(_))))
+        .filter(|(_, a)| !needs_damage_to_you(a))
         .filter_map(|(i, a)| Some((u8::try_from(i).ok()?, a)))
         .collect()
 }

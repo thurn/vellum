@@ -67,6 +67,8 @@ pub(super) use trigger::{
 };
 
 pub(super) use aura::requires_aura;
+#[cfg(test)]
+pub(super) use aura::requires_aura_on;
 use combat::FIGHT_PAIR;
 pub(super) use followed::followed;
 use keywords::{

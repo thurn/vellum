@@ -62,7 +62,6 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::Tapped
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
-        | Filter::NameNotedInDraft(_)
         | Filter::Stat {
             value: StatValue::Number(_) | StatValue::Odd | StatValue::Even,
             ..
@@ -279,6 +278,8 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::OneOf(_)
         | Filter::CreatedWithThis
         | Filter::Chosen(_)
+        // A position notes no names, so whether a partner has one is unknown.
+        | Filter::NameNotedInDraft(_)
         | Filter::ChosenNumberIs(_) => (false, false),
         Filter::Not(part) => {
             let (t, f) = printed_outcomes(*part);
@@ -342,7 +343,7 @@ fn copy_partner(def: &'static CardDef, filter: Filter, seat: Seat) -> bool {
 
 #[test]
 fn printed_battlefield_filters_have_a_partner_in_the_pool() {
-    use crate::derive::witness::requires_aura;
+    use crate::derive::witness::requires_aura_on;
     use vellum_card::{Objects, TargetKind};
 
     let mut missing = Vec::new();
@@ -351,11 +352,13 @@ fn printed_battlefield_filters_have_a_partner_in_the_pool() {
             // Skip filters that `matches` with `printed` can never evaluate to `Some(true)`
             // on a starting board permanent (for example combat states, designations,
             // modifications, or values chosen as a permanent enters).
-            if !printed_outcomes(filter).0 {
+            if !printed_outcomes(filter).0 || forbids_own_name(def, filter) {
                 return;
             }
             for seat in sides(filter) {
-                if matches(filter, seat, &|_| None) == Some(false) {
+                if matches(filter, seat, &|_| None) == Some(false)
+                    || !printed_possible_on(filter, seat)
+                {
                     continue;
                 }
                 let wanted = Wanted {
@@ -367,7 +370,7 @@ fn printed_battlefield_filters_have_a_partner_in_the_pool() {
                 };
                 let partner = pick_wanted(def, &|_| false, true, wanted);
                 let has_partner = partner.is_some()
-                    || (requires_aura(filter) && attached_partner(def, filter, seat))
+                    || (requires_aura_on(filter, seat) && attached_partner(def, filter, seat))
                     || copy_partner(def, filter, seat)
                     || host_or_token_name(filter);
                 if !has_partner {
@@ -411,6 +414,40 @@ fn printed_battlefield_filters_have_a_partner_in_the_pool() {
         }
     }
     assert!(missing.is_empty(), "{}", missing.join("\n"));
+}
+
+/// Whether `filter` can evaluate to `Some(true)` by what a starting permanent on `seat`
+/// prints: like `printed_outcomes(filter).0`, except an `AnyOf` alternative that `seat`
+/// rules out (such as an enchantment you control, for an opponent) does not count.
+fn printed_possible_on(filter: Filter, seat: Seat) -> bool {
+    match filter {
+        Filter::AnyOf(parts) => parts.iter().copied().any(|part| {
+            matches(part, seat, &|_| None) != Some(false) && printed_possible_on(part, seat)
+        }),
+        Filter::All(parts) => {
+            !becomes_a_creature_in_play(parts)
+                && parts.iter().all(|&part| printed_possible_on(part, seat))
+        }
+        other => printed_outcomes(other).0,
+    }
+}
+
+/// A card that can only be cast while no permanent of its own name is on the battlefield
+/// (such as Tidal Influence) cannot have a starting permanent that meets that filter.
+fn forbids_own_name(def: &CardDef, filter: Filter) -> bool {
+    use vellum_card::{Amount, Comparison, Condition, Objects};
+    matches!(filter, Filter::Named(name) if name == def.name)
+        && matches!(
+            def.front().cast_condition,
+            Some(Condition::Not(Condition::Compare(
+                Amount::Count(Objects::All {
+                    zone: Zone::Battlefield,
+                    filter: Filter::Named(name),
+                }),
+                Comparison::AtLeast,
+                Amount::Fixed(1),
+            ))) if *name == def.name
+        )
 }
 
 /// A name that no card has, such as a token's or one that an effect gives ("becomes a

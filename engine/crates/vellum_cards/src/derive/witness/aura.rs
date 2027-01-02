@@ -2,11 +2,12 @@
 
 use vellum_card::words::Words;
 use vellum_card::{CardDef, Filter, Node, Objects, Subtype, TargetKind, Zone};
+use vellum_engine::Seat;
 use vellum_scenario::{P1, Permanent};
 use vellum_scenario_types::{ME, Resolve, THEM};
 
 use super::Witness;
-use crate::derive::position::partners::sides;
+use crate::derive::position::partners::{matches, sides};
 use crate::{names, props};
 
 /// A spell that targets an Aura needs one cast onto a creature. A loose Aura on the starting
@@ -31,6 +32,25 @@ pub(in crate::derive) fn requires_aura(filter: Filter) -> bool {
         Filter::SubtypeWord(word) => word.read(&Words::NONE) == Subtype::Aura,
         Filter::All(parts) => parts.iter().copied().any(requires_aura),
         Filter::AnyOf(parts) => parts.iter().copied().all(requires_aura),
+        _ => false,
+    }
+}
+
+/// Whether `filter` can only be met by an Aura on `seat`: like [`requires_aura`], except an
+/// `AnyOf` alternative that `seat` rules out (such as an enchantment you control, for an
+/// opponent) does not count.
+pub(in crate::derive) fn requires_aura_on(filter: Filter, seat: Seat) -> bool {
+    match filter {
+        Filter::SubtypeWord(word) => word.read(&Words::NONE) == Subtype::Aura,
+        Filter::All(parts) => parts.iter().copied().any(|part| requires_aura_on(part, seat)),
+        Filter::AnyOf(parts) => {
+            let mut possible = parts
+                .iter()
+                .copied()
+                .filter(|&part| matches(part, seat, &|_| None) != Some(false))
+                .peekable();
+            possible.peek().is_some() && possible.all(|part| requires_aura_on(part, seat))
+        }
         _ => false,
     }
 }
@@ -69,7 +89,7 @@ pub(super) fn witness(def: &CardDef) -> Option<&'static Witness> {
             },
         ) = node
         {
-            group |= requires_aura(*filter);
+            group |= sides(*filter).any(|seat| requires_aura_on(*filter, seat));
         }
     });
     if group {
