@@ -480,5 +480,5 @@ pub(crate) fn choosing_page<L: Layout>(
         return Ok((d.expect("a land that chooses as it enters"), false));
     };
     let start = usize::from(page) * catalog::PAGE;
-    catalog::entering_page(t, player, chosen, slot, start)
+    catalog::entering_page(t, player, chosen, slot, start, &s.words_of(slot))
 }

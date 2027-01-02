@@ -18003,3 +18003,17 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_kernel/src/effects/tests.rs` and
   `seventeen_unused_groups_continue_in_large` in
   `engine/crates/vellum_rules_tests/tests/all/cast_limits.rs`.
+- **Entry choices ignored a text change on the spell** (CR 400.7a, CR 612.1).
+  When a text-changing effect such as Magical Hack or Sleight of Mind changed a
+  land type or color word on a spell before it resolved (for example, Roots of
+  Life or Mangara's Equity), the choice offered as it entered still used the
+  printed words. `entering_page` in
+  `engine/crates/vellum_rules/src/interpret/catalog.rs` received no word map,
+  and its helpers `color_passes`, `is_listed_land_type`, and `is_listed_type`
+  called `printed()` instead of `read(words)`. `entering_page` now takes the
+  object's `Words` from `State::words_of` (passed by `choosing_page` in
+  `engine/crates/vellum_rules/src/casting/land/entry_questions.rs` and
+  `choose_value` in
+  `engine/crates/vellum_rules/src/replacement/entering/choose.rs`), and the
+  three filter helpers read words through that map. Guard: `text_change_entry`
+  tests in `engine/crates/vellum_rules_tests/tests/all/entry_choices.rs`.

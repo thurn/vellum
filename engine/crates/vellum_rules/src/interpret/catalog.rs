@@ -18,7 +18,7 @@
 //! Implements: none. Builds and decodes catalog decisions.
 
 use vellum_card::prompt::Purpose;
-use vellum_card::{ChosenKind, Colors, Filter, Types};
+use vellum_card::{ChosenKind, Colors, Filter, Types, Words};
 use vellum_kernel::chosen::{ANOTHER, BASIC_LAND_TYPES, CARD_TYPES, ChosenValue};
 
 use crate::bitboard::Bitboard;
@@ -38,13 +38,19 @@ use crate::table::GameTable;
 /// it accepts, as "choose a nonland card name" says
 /// ([`crate::interpret::named::card_kind_passes`]), with the purpose a resolution's choice of
 /// such a name has. Of creature types, only those it lists are offered, as "choose Elf or Goblin"
-/// says ([`is_listed_type`]), and so of basic land types ([`is_listed_land_type`]).
+/// says ([`is_listed_type`]), and so of basic land types ([`is_listed_land_type`]). `words` are
+/// the text changes on the object that enters ([`State::words_of`] of `slot`), so a text change
+/// on a spell changes what it offers as it enters (see [CR 400.7a], [CR 612.1]).
+///
+/// [CR 400.7a]: https://yawgatog.com/resources/magic-rules/#R4007a
+/// [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
 pub(crate) fn entering_page<L: Layout>(
     t: &GameTable,
     player: Seat,
     (kind, among): (ChosenKind, Option<&'static Filter>),
     slot: L::Slot,
     start: usize,
+    words: &Words,
 ) -> Result<(Decision<L>, bool), Full> {
     let about = Bitboard::single(slot);
     match among {
@@ -63,17 +69,17 @@ pub(crate) fn entering_page<L: Layout>(
         }
         Some(&filter) if kind == ChosenKind::Color => {
             let prompt = Prompt::new(kind.purpose());
-            let keep = |n| color_passes(filter, Colors::EACH[usize::from(n)]);
+            let keep = |n| color_passes(filter, Colors::EACH[usize::from(n)], words);
             page(t, player, kind, (prompt, about), &keep, start)
         }
         Some(filter) if kind == ChosenKind::CreatureType => {
             let prompt = Prompt::new(kind.purpose());
-            let keep = of_bytes(|n| is_listed_type(t, filter, n));
+            let keep = of_bytes(|n| is_listed_type(t, filter, n, words));
             page(t, player, kind, (prompt, about), &keep, start)
         }
         Some(filter) if kind == ChosenKind::BasicLandType => {
             let prompt = Prompt::new(kind.purpose());
-            let keep = of_bytes(|n| is_listed_land_type(filter, n));
+            let keep = of_bytes(|n| is_listed_land_type(filter, n, words));
             page(t, player, kind, (prompt, about), &keep, start)
         }
         Some(&filter) => {
@@ -85,39 +91,48 @@ pub(crate) fn entering_page<L: Layout>(
 }
 
 /// Whether a choice of a color among some offers `color`: "choose a color other than red" offers
-/// the four others, and "choose black or red" those two. The card table accepts only these filters
-/// for a color (`vellum_kernel`'s `replacement::check`).
-fn color_passes(filter: Filter, color: Colors) -> bool {
+/// the four others, and "choose black or red" those two, read through the object's text changes
+/// (`read`, see [CR 612.1]). The card table accepts only these filters for a color
+/// (`vellum_kernel`'s `replacement::check`).
+///
+/// [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
+fn color_passes(filter: Filter, color: Colors, read: &Words) -> bool {
     if let Filter::Not(&Filter::ColorWords(words)) = filter {
-        !words.printed().intersects(color)
+        !words.read(read).intersects(color)
     } else if let Filter::ColorWords(words) = filter {
-        words.printed().intersects(color)
+        words.read(read).intersects(color)
     } else {
         unreachable!("a choice of a color among printed ones or the others")
     }
 }
 
-/// Whether the basic land type numbered `n` is one that `types` lists: "choose Island or Swamp".
-fn is_listed_land_type(types: &Filter, n: u8) -> bool {
+/// Whether the basic land type numbered `n` is one that `types` lists: "choose Island or Swamp",
+/// read through the object's text changes (`read`, see [CR 612.1]).
+///
+/// [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
+fn is_listed_land_type(types: &Filter, n: u8, read: &Words) -> bool {
     let Filter::AnyOf(words) = types else {
         unreachable!("a choice of a basic land type among a list of them")
     };
     let name = BASIC_LAND_TYPES[usize::from(n)];
     words
         .iter()
-        .any(|word| matches!(word, Filter::SubtypeWord(word) if word.printed().name() == name))
+        .any(|word| matches!(word, Filter::SubtypeWord(word) if word.read(read).name() == name))
 }
 
 /// Whether the creature type numbered `n` is one that `types` lists: "choose Elemental, Elf, or
-/// Goblin". [`ANOTHER`] stands for types the list does not name, so it is never offered.
-fn is_listed_type(t: &GameTable, types: &Filter, n: u8) -> bool {
+/// Goblin", read through the object's text changes (`read`, see [CR 612.1]). [`ANOTHER`] stands
+/// for types the list does not name, so it is never offered.
+///
+/// [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
+fn is_listed_type(t: &GameTable, types: &Filter, n: u8, read: &Words) -> bool {
     let Filter::AnyOf(words) = types else {
         unreachable!("a choice of a creature type among a list of them")
     };
     n != ANOTHER
         && words.iter().any(|word| {
             matches!(word, Filter::SubtypeWord(word)
-                if t.subtypes().subtype(n) == Some(word.printed()))
+                if t.subtypes().subtype(n) == Some(word.read(read)))
         })
 }
 

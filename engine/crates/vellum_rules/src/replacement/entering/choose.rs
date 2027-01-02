@@ -99,7 +99,8 @@ pub(crate) fn choose_value<L: Layout>(
     }
     let mut start = 0;
     loop {
-        let (d, more) = catalog::entering_page(t, player, (kind, among), slot, start)?;
+        let (d, more) =
+            catalog::entering_page(t, player, (kind, among), slot, start, &s.words_of(slot))?;
         let chosen = d.candidates.option(answer(s, sink, &d)?);
         if more && chosen == Some(Opt::Number(L::Count::from(ANOTHER))) {
             start += catalog::PAGE;

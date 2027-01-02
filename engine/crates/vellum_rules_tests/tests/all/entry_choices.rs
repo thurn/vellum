@@ -589,3 +589,108 @@ mod word_of_each {
         assert_eq!(pt(&mut g, mine), (2, 2));
     }
 }
+
+/// Text changes applied to a spell on the stack change which basic land types or colors it offers
+/// when it enters (see CR 400.7a, CR 612.1).
+mod text_change_entry {
+    use super::*;
+    use crate::facade::state::{Continuous, Duration, StackItem, Zone};
+    use vellum_card::{Subtype, TextWord};
+    use vellum_kernel::chosen::BASIC_LAND_TYPES;
+
+    static ISLAND_OR_SWAMP: Filter = Filter::AnyOf(&[
+        Filter::Subtype(Subtype::Island),
+        Filter::Subtype(Subtype::Swamp),
+    ]);
+    static BLACK_OR_RED: Filter = Filter::Colors(Colors::BLACK.union(Colors::RED));
+
+    /// "As this enchantment enters, choose Island or Swamp." (like Roots of Life)
+    static ROOTS: CardDef = card(
+        "Test Roots",
+        &[Face {
+            types: Types::ENCHANTMENT,
+            has_mana_cost: true,
+            abilities: &[Ability::replacing(&Replacement::choose_as_enters_among(
+                ChosenKind::BasicLandType,
+                &ISLAND_OR_SWAMP,
+            ))],
+            ..Face::EMPTY
+        }],
+    );
+
+    /// "As this enchantment enters, choose black or red." (like Mangara's Equity)
+    static EQUITY: CardDef = card(
+        "Test Equity",
+        &[Face {
+            types: Types::ENCHANTMENT,
+            has_mana_cost: true,
+            abilities: &[Ability::replacing(&Replacement::choose_as_enters_among(
+                ChosenKind::Color,
+                &BLACK_OR_RED,
+            ))],
+            ..Face::EMPTY
+        }],
+    );
+
+    static CARDS: CardTable = CardTable::new(&[&LAND, &ROOTS, &EQUITY]);
+    const DECK: &Decklist = &[(30, LAND.name), (4, ROOTS.name), (4, EQUITY.name)];
+
+    fn cast_with_text_change(g: &mut Game, name: &str, change: vellum_card::TextChange) {
+        g.main(g.me);
+        let card = g.give(g.me, name, Zone::Hand);
+        g.pick(crate::cast::cast(card));
+        let StackItem::Spell { object, .. } = g.s.stack()[g.s.stack().len() - 1].item else {
+            panic!("expected spell on stack");
+        };
+        let (s, t) = (&mut g.s, &g.t);
+        let source = s.definition(object.slot).record(t).0;
+        s.start_effect(
+            source,
+            Continuous::Text(object, change),
+            Duration::Indefinite,
+        )
+        .unwrap();
+        g.pass_both();
+    }
+
+    fn offered_numbers(g: &mut Game, purpose: Purpose) -> Vec<u8> {
+        let d = g.current();
+        assert_eq!(d.prompt.purpose, purpose, "{d:?}");
+        (0..d.len())
+            .map(
+                |i| match d.candidates.option(crate::facade::Choice(i as u16)) {
+                    Some(Opt::Number(n)) => n,
+                    other => panic!("expected Opt::Number, got {other:?}"),
+                },
+            )
+            .collect()
+    }
+
+    #[test]
+    fn magical_hack_changes_offered_basic_land_types() {
+        let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+        let change = TextWord::LandType(Subtype::Island)
+            .to(TextWord::LandType(Subtype::Forest))
+            .unwrap();
+        cast_with_text_change(&mut g, ROOTS.name, change);
+        let offered: Vec<&str> = offered_numbers(&mut g, Purpose::BasicLandType)
+            .into_iter()
+            .map(|n| BASIC_LAND_TYPES[usize::from(n)])
+            .collect();
+        assert_eq!(offered, vec!["Swamp", "Forest"]);
+    }
+
+    #[test]
+    fn sleight_of_mind_changes_offered_colors() {
+        let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+        let change = TextWord::Color(Colors::BLACK)
+            .to(TextWord::Color(Colors::GREEN))
+            .unwrap();
+        cast_with_text_change(&mut g, EQUITY.name, change);
+        let offered: Vec<Colors> = offered_numbers(&mut g, Purpose::Color)
+            .into_iter()
+            .map(|n| Colors::EACH[usize::from(n)])
+            .collect();
+        assert_eq!(offered, vec![Colors::RED, Colors::GREEN]);
+    }
+}
