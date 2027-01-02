@@ -9,9 +9,9 @@ use vellum_card::effect::build::{
     onto_battlefield_under, put_onto_battlefield, sequence, target, this, you, yours,
 };
 use vellum_card::{
-    Ability, AbilityIx, CardDef, CastingOption, Cost, CostAction, CostPart, Effect, Face, FaceIx,
-    Filter, ManaCost, ObjectAbility, Objects, Players, Subject, TargetSpec, Trigger, TriggerEvent,
-    TurnStep, Types, Zone as CardZone,
+    Ability, AbilityIx, Amount, CardDef, CastingOption, Cost, CostAction, CostPart, Effect, Face,
+    FaceIx, Filter, ManaCost, ObjectAbility, Objects, Players, SizedTokens, Subject, TargetSpec,
+    Trigger, TriggerEvent, TurnStep, Types, Zone as CardZone,
 };
 
 use super::LAND;
@@ -140,6 +140,7 @@ static LEFT: CardDef = card_with_shape(
         toughness: Some(1),
         abilities: &[Ability::activated(Cost::NONE).effect(&meld(Filter::Types(Types::CREATURE)))],
         has_mana_cost: true,
+        cost: vellum_card::mana("{2}"),
         ..Face::EMPTY
     }],
 );
@@ -156,6 +157,7 @@ static RIGHT: CardDef = card_with_shape(
         toughness: Some(1),
         abilities: &[Ability::activated(Cost::NONE).effect(&meld(Filter::Types(Types::CREATURE)))],
         has_mana_cost: true,
+        cost: vellum_card::mana("{3}"),
         ..Face::EMPTY
     }],
 );
@@ -193,6 +195,38 @@ static TOKEN_MAKER: CardDef = vellum_card::definition::card(
 )
 .creating(&[&TOKEN]);
 
+static SIZED_OOZE: CardDef = vellum_card::definition::card(
+    "Test Sized Ooze",
+    &[Face {
+        types: Types::CREATURE,
+        abilities: &[Ability::sized_by_x()],
+        ..Face::EMPTY
+    }],
+);
+
+/// "Destroy target creature. Create an X/X creature token, where X is the total mana value of
+/// permanents destroyed this way."
+static DESTROY_AND_MINT: CardDef = vellum_card::definition::card(
+    "Test Destroy and Mint",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::creature())
+            .effect(&sequence(&[
+                destroy(target()),
+                Effect::CreateSizedTokens(&SizedTokens {
+                    player: you(),
+                    token: &SIZED_OOZE,
+                    count: Amount::Fixed(1),
+                    size: Amount::ManaValueDestroyed,
+                }),
+            ]))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+)
+.creating(&[&SIZED_OOZE]);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &BEAR,
@@ -206,6 +240,7 @@ static CARDS: CardTable = CardTable::new(&[
     &RIGHT,
     &WHOLE,
     &TOKEN_MAKER,
+    &DESTROY_AND_MINT,
 ]);
 
 const DECK: &Decklist = &[
@@ -221,6 +256,7 @@ const DECK: &Decklist = &[
     (4, RIGHT.name),
     (4, WHOLE.name),
     (4, TOKEN_MAKER.name),
+    (4, DESTROY_AND_MINT.name),
 ];
 
 fn game() -> Game {
@@ -469,4 +505,37 @@ fn a_card_that_leaves_the_graveyard_is_no_longer_found_with_its_pile() {
         );
         g.s.check_invariants(&g.t).unwrap();
     }
+}
+
+/// Destroying a melded permanent records the sum of both front faces' mana values in its
+/// last-known information (CR 713.5c, CR 608.2h), not the combined back face's 0.
+#[test]
+fn destroying_a_melded_creature_keeps_the_sum_of_both_front_mana_values() {
+    let mut g = game();
+    let left = g.give(g.me, LEFT.name, Zone::Battlefield);
+    let right = g.give(g.me, RIGHT.name, Zone::Battlefield);
+    g.pick(Opt::Activate {
+        slot: left,
+        ability: ObjectAbility::Own(AbilityIx::new(0)),
+    });
+    g.pass_both();
+    assert_eq!(g.s.object(right).zone(), Zone::Merged);
+    assert_eq!(g.s.mana_value(&g.t, left), 5);
+
+    let spell = g.give(g.me, DESTROY_AND_MINT.name, Zone::Hand);
+    g.pick(cast(spell));
+    g.pick_object(left);
+    g.pass_both();
+
+    assert_eq!(g.s.object(left).zone(), Zone::Graveyard);
+    assert_eq!(g.s.object(right).zone(), Zone::Graveyard);
+    let ooze =
+        g.s.battlefield()
+            .iter()
+            .copied()
+            .find(|&slot| g.s.object(slot).is_token())
+            .expect("sized token created");
+    assert_eq!(g.s.power(&g.t, ooze), 5);
+    assert_eq!(g.s.toughness(&g.t, ooze), 5);
+    g.s.check_invariants(&g.t).unwrap();
 }
