@@ -192,6 +192,19 @@ pub(super) fn stalls(conn: &Connection, now: Timestamp) -> Result<Vec<Stall>> {
 /// Files or updates a ticket for each stalled platform, or adds the stall to the train's own
 /// alert when that is open.
 pub(super) fn file(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> {
+    // Retire a train held on an exclusion conflict once its deferred landing's replacement has
+    // landed on staging outside the cut, so verifiers stop warming the old cut and cut a new one.
+    let retired = {
+        let tx = conn.transaction()?;
+        let retired = train::restoration::retire_held_if_replaced(&tx, now)?;
+        if retired {
+            tx.commit()?;
+        }
+        retired
+    };
+    if retired {
+        return Ok(Vec::new());
+    }
     let stalls = stalls(conn, now)?;
     if stalls.is_empty() || super::freeze::covers_master_lag(conn, now)? {
         return Ok(Vec::new());

@@ -773,3 +773,58 @@ fn a_conflicting_exclusion_reopens_its_owner_and_a_nomination_needs_the_original
     assert_eq!(credited[0].owner.as_str(), "T3");
     assert!(exclusions(&conn).unwrap().is_empty());
 }
+
+#[test]
+fn a_replacement_landed_outside_a_held_cut_retires_the_train_for_the_next_cut() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let (pin, lease) = conflicted_second_train(&mut conn);
+    {
+        let mut tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .unwrap();
+        nomination::conflicted(&mut tx, &lease, &sha("cccc"), "src/a conflicts", NOW).unwrap();
+        tx.commit().unwrap();
+    }
+    let held = status(&conn).unwrap().active.unwrap();
+    assert_eq!(
+        held.exclusion_conflict.as_ref().unwrap().owner.as_str(),
+        "T3"
+    );
+
+    // The owner lands the fix on staging after the held train was cut.
+    let later = NOW.plus_seconds(7200.0);
+    let mut fix = group("9999");
+    fix.tickets = vec![("T3".parse().unwrap(), None)];
+    fix.accepted_at = later;
+    write(&mut conn, |tx| {
+        restoration::landed(tx, &"T3".parse().unwrap(), &sha("cccc"), &sha("9999"), later)
+    })
+    .unwrap();
+
+    // The held train retires without shipping so the next cut can verify the replacement.
+    assert!(status(&conn).unwrap().active.is_none());
+    let retired = record(&conn, pin.train).unwrap().unwrap();
+    assert_eq!(retired.phase, Phase::Complete);
+    assert!(retired.retired);
+    assert_eq!((retired.exclusion_conflict, retired.blocked), (None, None));
+    assert!(latest_retired(&conn).unwrap());
+
+    // The next train cuts from the same expected_master and puts the replacement on trial.
+    let next = write(&mut conn, |tx| {
+        let members = [group("aaaa"), group("cccc"), group("ffff"), fix.clone()];
+        start(
+            tx,
+            &retired.expected_master,
+            later,
+            &sha("9999"),
+            &members,
+            later,
+        )
+    })
+    .unwrap();
+    assert_eq!(next.pin.train, TrainId(pin.train.0 + 1));
+    assert!(!next.retired);
+    let plan = restoration::plan(&conn, next.pin.train).unwrap();
+    assert!(plan.undo.is_empty());
+    assert_eq!(plan.rechecks(), [key(), second_check()]);
+}

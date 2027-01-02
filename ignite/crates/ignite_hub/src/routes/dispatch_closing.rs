@@ -332,7 +332,13 @@ pub(super) fn settle(
             let group: ignite_core::tipround::shared::train::LandingGroup =
                 serde_json::from_value(group.clone())
                     .map_err(|e| super::failure(409, &e.to_string()))?;
-            ignite_store::hub::train::restoration::landed(tx, &ticket.id, &group.receipt, receipt)
+            ignite_store::hub::train::restoration::landed(
+                tx,
+                &ticket.id,
+                &group.receipt,
+                receipt,
+                now,
+            )
                 .map_err(|e| store_failure(&e))?;
         }
         super::close_after_landing(tx, landed, now, fix)?;

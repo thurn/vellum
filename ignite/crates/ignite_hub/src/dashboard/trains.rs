@@ -95,6 +95,7 @@ pub(super) fn short(commit: &str) -> String {
 /// while something stops it, and its phase otherwise.
 pub(super) fn outcome(record: &Record) -> (&'static str, Tone) {
     match record.phase {
+        Phase::Complete if record.retired => ("Retired", Tone::Muted),
         Phase::Complete => ("Shipped", Tone::Green),
         _ if record.blocked.is_some() => ("Blocked", Tone::Orange),
         Phase::Repairing => ("Repairing", Tone::Red),

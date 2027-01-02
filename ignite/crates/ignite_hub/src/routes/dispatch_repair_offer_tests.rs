@@ -96,6 +96,7 @@ fn train(pin: Pin, phase: Phase) -> Record {
         escalate_at: at(21600.0),
         exclusion_conflict: None,
         owed: Vec::new(),
+        retired: false,
     }
 }
 

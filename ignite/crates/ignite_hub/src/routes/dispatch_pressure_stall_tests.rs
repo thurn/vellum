@@ -643,6 +643,7 @@ fn train_repair(conn: &mut Connection) -> TicketId {
         escalate_at: at(21600.0),
         exclusion_conflict: None,
         owed: Vec::new(),
+        retired: false,
     };
     let tx = conn
         .transaction_with_behavior(TransactionBehavior::Immediate)

@@ -109,6 +109,12 @@ struct Latest {
     rollback: Option<Rollback>,
 }
 
+/// Whether the latest train completed without shipping (retired so a later cut can verify a
+/// replacement that landed on `staging`).
+pub(super) fn latest_retired(conn: &Connection) -> Result<bool> {
+    Ok(latest(conn)?.is_some_and(|last| last.record.phase == Phase::Complete && last.record.retired))
+}
+
 fn latest(conn: &Connection) -> Result<Option<Latest>> {
     let mut query = conn.prepare(
         "SELECT record_json, pending_boundary, rollback_json FROM train_records ORDER BY id DESC LIMIT 1",
@@ -179,10 +185,12 @@ pub fn start(
         if previous.phase != Phase::Complete
             || previous.cutoff >= cutoff
             || (last.rollback != Some(Rollback::Safe)
+                && !previous.retired
                 && (previous.pin.head != *expected_master
                     || last
                         .pending_boundary
                         .is_some_and(|boundary| boundary > cutoff)))
+            || (previous.retired && previous.expected_master != *expected_master)
         {
             return Err(reject("another train is active or the cut is stale"));
         }
@@ -207,6 +215,7 @@ pub fn start(
         escalate_at: now.plus_seconds(6.0 * 3600.0),
         exclusion_conflict: None,
         owed: owed::at_cut(tx, members)?,
+        retired: false,
     };
     tx.execute(
         "INSERT INTO train_records(id,record_json) VALUES(?1,?2)",

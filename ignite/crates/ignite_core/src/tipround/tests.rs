@@ -603,6 +603,7 @@ fn conflicted_record(pin: &shared::train::Pin) -> shared::train::Record {
             }),
         }),
         owed: Vec::new(),
+        retired: false,
     }
 }
 

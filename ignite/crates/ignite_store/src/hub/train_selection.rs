@@ -64,7 +64,9 @@ pub(super) fn poll(
     history: &[Commit],
     now: Timestamp,
 ) -> Result<()> {
+    train::restoration::retire_held_if_replaced(tx, now)?;
     let active = train::status(tx)?.active;
+    let previous_retired = active.is_none() && train::latest_retired(tx)?;
     let mut cursor = meta::get::<Cursor>(tx, CURSOR)?.unwrap_or_default();
     let settings = state.status.policy.train.as_ref().expect("train policy");
     // If nothing landed after the cut, the entire staging history can
@@ -118,7 +120,15 @@ pub(super) fn poll(
         Some(since) => train::safety::urgent(tx, since, &pending)?,
         None => false,
     };
-    let decision = decide(settings, &cursor, active.as_ref(), &pending, now, urgent);
+    let decision = decide(
+        settings,
+        &cursor,
+        active.as_ref(),
+        previous_retired,
+        &pending,
+        now,
+        urgent,
+    );
     match decision {
         TrainDecision::Busy { pending_boundary } => {
             if let (Some(record), Some(boundary)) = (active, pending_boundary) {
@@ -172,6 +182,7 @@ fn decide(
     settings: &Settings,
     cursor: &Cursor,
     active: Option<&Record>,
+    previous_retired: bool,
     pending: &[AcceptedLanding],
     now: Timestamp,
     authorized_urgent: bool,
@@ -193,7 +204,7 @@ fn decide(
             last_handled_boundary: cursor.boundary,
             reconciled_at: cursor.reconciled.as_ref().map(|(at, _, _)| *at),
             busy: active.is_some(),
-            activate: cursor.boundary.is_none(),
+            activate: cursor.boundary.is_none() || previous_retired,
             authorized_urgent,
         },
     )

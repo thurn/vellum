@@ -570,7 +570,7 @@ impl Fleet {
         let tx = db.transaction().unwrap();
         let owner = if replacement { "TK.1" } else { "TK.2" };
         if replacement {
-            journal::restoration::landed(&tx, &ticket(owner), &commit(CUT), &receipt).unwrap();
+            journal::restoration::landed(&tx, &ticket(owner), &commit(CUT), &receipt, at).unwrap();
             tx.execute(
                 "UPDATE tickets SET landed=?1,landed_at=?2,status='closed' WHERE id=?3",
                 rusqlite::params![

@@ -146,6 +146,11 @@ pub struct Record {
     /// this cut (see [`OwedAdaptation`]). An older hub leaves it out.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub owed: Vec<OwedAdaptation>,
+    /// This train completed without shipping (for example, because a landing that held it on
+    /// an exclusion conflict was repaired on `staging` outside its cut), so the next train cuts
+    /// from the same `expected_master`. An older hub leaves it out.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub retired: bool,
 }
 
 /// An exclusion that cannot be applied at a head, and the ticket that owns its repair.

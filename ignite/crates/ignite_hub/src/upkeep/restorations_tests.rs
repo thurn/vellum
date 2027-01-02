@@ -112,6 +112,7 @@ impl World {
             escalate_at: self.now,
             exclusion_conflict: None,
             owed: Vec::new(),
+            retired: false,
         };
         self.conn
             .execute(

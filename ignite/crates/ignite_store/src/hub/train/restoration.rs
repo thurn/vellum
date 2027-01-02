@@ -42,6 +42,7 @@ pub fn landed(
     owner: &TicketId,
     source: &Commit,
     receipt: &Commit,
+    now: Timestamp,
 ) -> Result<()> {
     if source == receipt
         || tx.execute(
@@ -53,7 +54,51 @@ pub fn landed(
     {
         return Err(reject("the landing does not own this deferred change"));
     }
+    retire_held_if_replaced(tx, now)?;
     Ok(())
+}
+
+/// If the active train is held on an exclusion conflict whose deferred landing now has an
+/// accepted replacement on `staging` outside the train's cut, retire the held train so the next
+/// train can cut from `staging` and verify the replacement. Returns `true` when it retired one.
+pub fn retire_held_if_replaced(tx: &Transaction<'_>, now: Timestamp) -> Result<bool> {
+    let Some(mut train) = status(tx)?.active else {
+        return Ok(false);
+    };
+    if train.phase != Phase::Verifying {
+        return Ok(false);
+    }
+    let Some(conflict) = &train.exclusion_conflict else {
+        return Ok(false);
+    };
+    if conflict.recheck.is_some() || conflict.head != train.pin.head {
+        return Ok(false);
+    }
+    if super::unfinished(tx, train.pin.train)?.is_some() {
+        return Ok(false);
+    }
+    let Some(receipt) = first_replacement(tx, &conflict.source)? else {
+        return Ok(false);
+    };
+    let receipt_commit = Commit::new(receipt.clone())
+        .map_err(|e| reject(&format!("invalid replacement commit {receipt}: {e}")))?;
+    if groups(tx, train.pin.train)?
+        .iter()
+        .any(|g| g.receipt == receipt_commit)
+    {
+        return Ok(false);
+    }
+    // Drop any carried-exclusion dispositions recorded only for this unshipped train so the
+    // earlier train's exclusion remains the latest row for `exclusions()`.
+    tx.execute(
+        "DELETE FROM train_dispositions WHERE train=?1",
+        params![sql_id(train.pin.train.0)?],
+    )?;
+    train.retired = true;
+    train.exclusion_conflict = None;
+    train.blocked = None;
+    super::transition(tx, &mut train, Phase::Complete, now)?;
+    Ok(true)
 }
 
 /// The deferred landing whose repair `owner` still owes: the newest decision for its source
@@ -165,7 +210,8 @@ pub fn shipped(
     };
     let train = decision.pin.train;
     let promoted = super::record(conn, train)?.is_some_and(|record| {
-        record.pin.head == decision.pin.head
+        !record.retired
+            && record.pin.head == decision.pin.head
             && matches!(record.phase, Phase::Reconciling | Phase::Complete)
     });
     if !promoted
