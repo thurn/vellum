@@ -3,12 +3,97 @@
 //! Implements: none. The rules for shuffling belong to the rules crate.
 
 use crate::bitboard::Bitboard;
+use crate::event::Sink;
 use crate::fixed::Full;
 use crate::ids::{Seat, Slot, SlotId as _};
 use crate::layout::{Layout, PileCards, Piles, Queue};
 use crate::state::{State, Zone, ZoneKey};
+use crate::zone::Place;
 
 impl<L: Layout> State<L> {
+    /// Shuffles a library.
+    ///
+    /// See [CR 701.24a](https://yawgatog.com/resources/magic-rules/#R70124a): "To shuffle a library or
+    /// a face-down pile of cards, randomize the cards within it so that no player knows their
+    /// order."
+    ///
+    /// Slots are public handles (architecture §13), so randomizing the order of the slots alone
+    /// would let a player follow a card they know through the shuffle. The identities are dealt
+    /// anew among the shuffled slots and every player forgets them; then the slots are reordered.
+    /// See [CR 701.20d](https://yawgatog.com/resources/magic-rules/#R70120d): "If cards in a player's
+    /// library are shuffled or otherwise reordered, any revealed cards that are reordered stop
+    /// being revealed and become new objects."
+    ///
+    /// In the shared-deck format either player's library is the shared one.
+    pub fn shuffle_library(&mut self, player: Seat) -> Result<(), Full> {
+        let list = self.pile_of(player);
+        let has_tokens = self
+            .zones
+            .library
+            .list(list)
+            .iter()
+            .any(|&slot| self.object(slot).is_token());
+        if !has_tokens {
+            let library = self.zones.library.clone();
+            let mut rng = self.rng.shuffle;
+            self.rebind(library.list(list), &mut rng)?;
+            self.rng.shuffle = rng;
+            self.rng.shuffle.shuffle(self.zones.library.list_mut(list));
+            return Ok(());
+        }
+        // Only cards are shuffled (see CR 701.24a); tokens temporarily in the library cease to
+        // exist as a state-based action (see CR 704.5d) and must not alter the card order.
+        let cards: Vec<L::Slot> = self
+            .zones
+            .library
+            .list(list)
+            .iter()
+            .copied()
+            .filter(|&slot| !self.object(slot).is_token())
+            .collect();
+        let mut rng = self.rng.shuffle;
+        self.rebind(&cards, &mut rng)?;
+        let mut shuffled = cards;
+        rng.shuffle(&mut shuffled);
+        self.rng.shuffle = rng;
+        let mut next = shuffled.into_iter();
+        let len = self.zones.library.list(list).len();
+        for i in 0..len {
+            let slot = self.zones.library.list(list)[i];
+            if !self.object(slot).is_token() {
+                self.zones.library.list_mut(list)[i] =
+                    next.next().expect("same number of non-token cards");
+            }
+        }
+        Ok(())
+    }
+
+    /// Moves a player's opening hand back onto their library before a mulligan shuffle.
+    /// The moves are reported in card definition order. After a restart, the library keeps that
+    /// order so renumbering slots gives the same hand. For ordinary openings, sorting the returned
+    /// cards by slot preserves the seeded permutation used by recorded games.
+    pub fn return_opening_hand(&mut self, sink: &mut Sink<L>, player: Seat) -> Result<(), Full> {
+        let previous_top = self.library(player).len();
+        for &slot in self.hand_by_definition(player).iter() {
+            self.move_object(sink, slot, Zone::Library, Place::Top)?;
+        }
+        if !self.restarted() {
+            let list = self.pile_of(player);
+            crate::sorting::sort(&mut self.zones.library.list_mut(list)[previous_top..]);
+        }
+        Ok(())
+    }
+
+    /// Shuffles a player's opening hand back into their library as one mulligan operation.
+    /// See [CR 103.5]: "To take a mulligan, a player shuffles the cards in their hand back into
+    /// their library, draws a new hand of cards equal to their starting hand size".
+    ///
+    /// [CR 103.5]: https://yawgatog.com/resources/magic-rules/#R1035
+    pub fn shuffle_opening_hand(&mut self, sink: &mut Sink<L>, player: Seat) -> Result<(), Full> {
+        self.return_opening_hand(sink, player)?;
+        self.shuffle_library(player)
+    }
+
     /// Randomizes the library below `on_top`, keeping those cards in their relative order.
     /// See [CR 701.24b]: "the found cards aren't included in the shuffle, even though
     /// they remain in the library at that time." All public handles in the library are

@@ -17,10 +17,8 @@ use crate::players::seated_entries;
 use crate::reference::{CardIn, Library};
 use crate::stacks::TokenMultiplicity;
 use crate::state::{
-    AbilityMask, CombatRole, Counters, Derived, Flag, Object, ObjectRef, State, Tracked, Zone,
-    ZoneKey, is_shared,
+    CombatRole, Counters, Flag, Object, ObjectRef, State, Zone, ZoneKey, is_shared,
 };
-use crate::store::{Store, Stored};
 use vellum_card::FaceIx;
 
 mod bottom;
@@ -28,14 +26,11 @@ mod place;
 mod rebind;
 mod shared;
 mod shuffle;
+mod signature;
 
 use place::{place_in_library, place_in_shared_library};
 use shared::{enter_shared, leave_shared};
-
-/// What [`State::signature`] compares two objects by: the object, for a permanent its layer
-/// results and what is tracked of it, and what the stores hold about it: its memos, the
-/// counters it keeps in no field and the continuous effects on it.
-pub type Signature<'a, L> = (Object<L>, Option<(Derived<L>, Tracked)>, Stored<'a, L>);
+pub use signature::Signature;
 
 /// The other cards of a merged permanent as it leaves the battlefield
 /// ([`State::move_object`]). A pile of more is [`Full`].
@@ -496,89 +491,6 @@ impl<L: Layout> State<L> {
         }
     }
 
-    /// Shuffles a library.
-    ///
-    /// See [CR 701.24a](https://yawgatog.com/resources/magic-rules/#R70124a): "To shuffle a library or
-    /// a face-down pile of cards, randomize the cards within it so that no player knows their
-    /// order."
-    ///
-    /// Slots are public handles (architecture §13), so randomizing the order of the slots alone
-    /// would let a player follow a card they know through the shuffle. The identities are dealt
-    /// anew among the shuffled slots and every player forgets them; then the slots are reordered.
-    /// See [CR 701.20d](https://yawgatog.com/resources/magic-rules/#R70120d): "If cards in a player's
-    /// library are shuffled or otherwise reordered, any revealed cards that are reordered stop
-    /// being revealed and become new objects."
-    ///
-    /// In the shared-deck format either player's library is the shared one.
-    pub fn shuffle_library(&mut self, player: Seat) -> Result<(), Full> {
-        let list = self.pile_of(player);
-        let has_tokens = self
-            .zones
-            .library
-            .list(list)
-            .iter()
-            .any(|&slot| self.object(slot).is_token());
-        if !has_tokens {
-            let library = self.zones.library.clone();
-            let mut rng = self.rng.shuffle;
-            self.rebind(library.list(list), &mut rng)?;
-            self.rng.shuffle = rng;
-            self.rng.shuffle.shuffle(self.zones.library.list_mut(list));
-            return Ok(());
-        }
-        // Only cards are shuffled (see CR 701.24a); tokens temporarily in the library cease to
-        // exist as a state-based action (see CR 704.5d) and must not alter the card order.
-        let cards: Vec<L::Slot> = self
-            .zones
-            .library
-            .list(list)
-            .iter()
-            .copied()
-            .filter(|&slot| !self.object(slot).is_token())
-            .collect();
-        let mut rng = self.rng.shuffle;
-        self.rebind(&cards, &mut rng)?;
-        let mut shuffled = cards;
-        rng.shuffle(&mut shuffled);
-        self.rng.shuffle = rng;
-        let mut next = shuffled.into_iter();
-        let len = self.zones.library.list(list).len();
-        for i in 0..len {
-            let slot = self.zones.library.list(list)[i];
-            if !self.object(slot).is_token() {
-                self.zones.library.list_mut(list)[i] =
-                    next.next().expect("same number of non-token cards");
-            }
-        }
-        Ok(())
-    }
-
-    /// Moves a player's opening hand back onto their library before a mulligan shuffle.
-    /// The moves are reported in card definition order. After a restart, the library keeps that
-    /// order so renumbering slots gives the same hand. For ordinary openings, sorting the returned
-    /// cards by slot preserves the seeded permutation used by recorded games.
-    pub fn return_opening_hand(&mut self, sink: &mut Sink<L>, player: Seat) -> Result<(), Full> {
-        let previous_top = self.library(player).len();
-        for &slot in self.hand_by_definition(player).iter() {
-            self.move_object(sink, slot, Zone::Library, Place::Top)?;
-        }
-        if !self.restarted() {
-            let list = self.pile_of(player);
-            crate::sorting::sort(&mut self.zones.library.list_mut(list)[previous_top..]);
-        }
-        Ok(())
-    }
-
-    /// Shuffles a player's opening hand back into their library as one mulligan operation.
-    /// See [CR 103.5]: "To take a mulligan, a player shuffles the cards in their hand back into
-    /// their library, draws a new hand of cards equal to their starting hand size".
-    ///
-    /// [CR 103.5]: https://yawgatog.com/resources/magic-rules/#R1035
-    pub fn shuffle_opening_hand(&mut self, sink: &mut Sink<L>, player: Seat) -> Result<(), Full> {
-        self.return_opening_hand(sink, player)?;
-        self.shuffle_library(player)
-    }
-
     /// A token in a zone other than the battlefield ceases to exist, and its slot returns to the
     /// shared pool (see [CR 704.5d]): "If a token is in a zone other than the battlefield, it ceases to
     /// exist." The incarnation is kept and bumped, so references to the token stay stale after the
@@ -613,131 +525,6 @@ impl<L: Layout> State<L> {
             self.cease_to_exist(slot)?;
         }
         Ok(())
-    }
-
-    /// What makes two objects interchangeable (§7.2): every field but the incarnation, the
-    /// timestamp and the battlefield index, for a permanent its characteristics after
-    /// continuous effects and what is tracked of it this turn, what it remembers of how
-    /// it was cast, and the continuous effects on it, so two untapped basic lands match but
-    /// a stolen Mana Crypt does not match your own, nor a creature that got -2/-0 one that
-    /// didn't, nor a kicked creature one that was not, nor a planeswalker whose loyalty
-    /// ability was activated one whose was not, nor a permanent with a counter one without
-    /// it, nor a creature that is bigger until end of turn one that is as big for good, nor
-    /// a card a player may cast from where it is one they may not. With nothing stored
-    /// about the object, its memos, the counters it keeps in no field and its effects cost
-    /// one bit test ([`Stored`]). A phased-out permanent has none of a permanent's parts
-    /// ([`Object::on_battlefield`]); its phased-out flag tells it from one phased in.
-    pub fn signature(&self, slot: L::Slot) -> Signature<'_, L> {
-        let o = self.object(slot);
-        let permanent = o
-            .on_battlefield()
-            .then(|| (*self.derived(slot), self.trackers(slot)));
-        (
-            Object {
-                incarnation: 0,
-                timestamp: 0,
-                battlefield_index: L::Index::default(),
-                multiplicity: L::Multiplicity::ONE,
-                ..o.clone()
-            },
-            permanent,
-            self.stored(slot),
-        )
-    }
-
-    /// Whether the objects in two slots have one [`State::signature`], read where they are:
-    /// building two signatures copies both objects and their derived characteristics, and
-    /// every list of candidates compares its pairs.
-    pub fn same_signature(&self, a: L::Slot, b: L::Slot) -> bool {
-        // Every field is named, so a new one has to be compared or left out here too.
-        let Object {
-            card,
-            incarnation: _,
-            zone,
-            owner,
-            base_controller,
-            flags,
-            damage,
-            counters,
-            attached_to,
-            timestamp: _,
-            face,
-            combat,
-            battlefield_index: _,
-            multiplicity: _,
-        } = self.object(a);
-        let other = self.object(b);
-        let permanent = self.object(a).on_battlefield();
-        let same_permanent = || {
-            let (da, db) = (self.derived(a), self.derived(b));
-            let (ga, gb) = (da.granted, db.granted);
-            let same_derived = if ga == gb {
-                da == db
-            } else {
-                let (mut ca, mut cb) = (*da, *db);
-                ca.granted = Default::default();
-                cb.granted = Default::default();
-                ca == cb && self.same_granted(ga, gb)
-            };
-            same_derived && self.trackers(a) == self.trackers(b)
-        };
-        let same = *card == other.card
-            && *zone == other.zone
-            && *flags == other.flags
-            && *owner == other.owner
-            && *base_controller == other.base_controller
-            && *face == other.face
-            && *damage == other.damage
-            && *attached_to == other.attached_to
-            && *combat == other.combat
-            && *counters == other.counters
-            && permanent == other.on_battlefield()
-            && (!permanent || same_permanent())
-            && self.stored(a) == self.stored(b);
-        debug_assert_eq!(same, {
-            let (mut sa, mut sb) = (self.signature(a), self.signature(b));
-            let grants_match = match (&mut sa.1, &mut sb.1) {
-                (Some((da, _)), Some((db, _))) => {
-                    let ok = self.same_granted(da.granted, db.granted);
-                    da.granted = Default::default();
-                    db.granted = Default::default();
-                    ok
-                }
-                _ => true,
-            };
-            grants_match && sa == sb
-        });
-        same
-    }
-
-    /// Whether two `granted` masks grant the same multiset of `(card, grant)` abilities,
-    /// ignoring which row index each token holds.
-    fn same_granted(&self, mut a: L::AbilityMask, mut b: L::AbilityMask) -> bool {
-        if a == b {
-            return true;
-        }
-        let rows = self.grant_rows();
-        while !a.is_empty() {
-            let ka = a.lowest();
-            a = a.without_lowest();
-            let ra = rows[ka];
-            let mut scan = b;
-            let mut matched = false;
-            while !scan.is_empty() {
-                let kb = scan.lowest();
-                scan = scan.without_lowest();
-                let rb = rows[kb];
-                if (rb.card, rb.grant) == (ra.card, ra.grant) {
-                    b = b.without_row(kb);
-                    matched = true;
-                    break;
-                }
-            }
-            if !matched {
-                return false;
-            }
-        }
-        b.is_empty()
     }
 
     /// An opponent cannot match a face-down cast with a card they saw in a hand
