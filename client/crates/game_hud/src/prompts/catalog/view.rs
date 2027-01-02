@@ -119,6 +119,42 @@ fn searchable_space(prompt: &PromptView, input: &HudIn, bar: &Element) -> Rect {
         };
         space.height = (foot - top).max(0.0);
         space.y = top;
+        // On a landscape phone, the tray card above the heading leaves too little height for
+        // the filter field and an entry. Put the search panel below the heading instead, down
+        // to the viewer's strip, so it covers neither the card nor the heading.
+        if !portrait(input)
+            && input.profile.slot(SlotName::PromptCatalog).is_some()
+            && space.height < size::CATALOG_TIGHT_HEIGHT
+        {
+            let window = input.profile.window();
+            let safe_bottom = window.size.height - window.safe_area.bottom - space::S;
+            let heading_bottom = bar
+                .children
+                .iter()
+                .filter_map(|child| {
+                    let Some(Anchor::Point(point, origin)) = child.anchor else {
+                        return None;
+                    };
+                    let height = child.style.height.or(child.style.min_height)?;
+                    let top = point.y - origin.y * height;
+                    let bottom = top + height;
+                    (top < safe_bottom && bottom > space.bottom() - space::S).then_some(bottom)
+                })
+                .max_by(f32::total_cmp)
+                .unwrap_or(space.bottom());
+            let below_top = heading_bottom + space::S;
+            if safe_bottom - below_top > space.height {
+                space.y = below_top;
+                space.height = safe_bottom - below_top;
+                if let Some(banded) = input.profile.data().table.banded {
+                    let right_limit =
+                        window.size.width - window.safe_area.right - banded.dock_room - space::S;
+                    if right_limit > space.x {
+                        space.width = space.width.min(right_limit - space.x);
+                    }
+                }
+            }
+        }
     }
     if prompt.is(Purpose::NonbasicLandType) || prompt.is(Purpose::LandType) {
         leave_stack_visible(&mut space, input);

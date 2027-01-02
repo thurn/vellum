@@ -648,7 +648,9 @@ fn laid_out(held: &Held, mut space: TraySpace, size: Size) -> Laid {
         )),
         (TrayKind::LookOverList, [cards]) => {
             let mut region = space.region(span);
-            region.height *= 0.45; // scene-literals: 0.45 of the tray for the hand, the rest for the list.
+            let min_height = (space.grid_target + 1.0) / (space.card.width / space.card.height)
+                + 2.0 * space.gap;
+            region.height = (region.height * 0.45).max(min_height.min(region.height)); // scene-literals: 0.45 of the tray for the hand, the rest for the list.
             Laid::from_grid(
                 space
                     .fit()

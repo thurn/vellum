@@ -48,16 +48,23 @@ pub(super) fn between_stacked_piles(step: &StepIn<'_>, from: Pose, to: Pose) -> 
     let camera = step.places.camera();
     let start = camera.to_screen(from.position);
     let end = camera.to_screen(to.position);
-    let wide = size(step, &to).x;
-    if start.distance(end) > wide / 2.0 {
+    let card = size(step, &to);
+    if start.distance(end) > card.x / 2.0 {
         return None;
     }
-    let inward = if end.x < camera.window.size.width / 2.0 {
-        1.0
+    let off = if end.y < camera.window.size.height / 2.0 {
+        // Above the middle, an opponent's badge or hand stands beside the pile, so loop
+        // into the table below it instead of across them.
+        Vec2::Y * (card.y * ASIDE)
     } else {
-        -1.0
+        let inward = if end.x < camera.window.size.width / 2.0 {
+            1.0
+        } else {
+            -1.0
+        };
+        Vec2::X * (inward * card.x * ASIDE)
     };
-    Some(through(step, (from, to), Vec2::X * (inward * wide * ASIDE)))
+    Some(through(step, (from, to), off))
 }
 
 /// The width and height on the window of the card at `pose`.
