@@ -17344,6 +17344,7 @@ was not found and fixed in the same session. Newest first.
   `State::count_by` when `s.note_visited` records a new visit for the stack.
   Guard: paired games (`just card pairs`) and removing Storybook Ride from
   `data/token-stack-differences.txt`.
+
 - **`DistributeMovedCounters` stopped asking about remaining tokens in a stack
   when the player gave 0 counters to earlier ones** (CR 608.2d). With Forgotten
   Ancient holding one +1/+1 counter and three Grizzly Bears tokens sharing one
@@ -17476,3 +17477,21 @@ was not found and fixed in the same session. Newest first.
   Guard: `engine/crates/vellum_rules_tests/tests/all/merged_graveyard.rs` and
   `cards_in_graveyard_under_a_token_leader_are_found_after_it_ceases_to_exist`
   in `engine/crates/vellum_kernel/src/memos/tests.rs`.
+- **A "creatures other than target creature" damage prevention shield ended when
+  its controller left the game** (CR 800.4a). In a game with three or more
+  players, a shield created by `all_but_one` in
+  `vellum_rules/src/combat/damage/shields/linked.rs` ("Prevent all combat damage
+  that would be dealt by creatures other than target creature") is stored on its
+  controller with `ShieldFilter::Linked` and `ShieldScope::By` or
+  `ShieldScope::CombatBy`. `State::end_effects_of_departed` in
+  `vellum_kernel/src/effects/control.rs` kept only `ShieldFilter::is_of_a_group`
+  and `ShieldScope::ToAnything`, so it ended `ShieldFilter::Linked` shields
+  regardless of scope. `Shield::outlasts_controller` in
+  `vellum_kernel/src/effects/prevention/scope.rs` now keeps
+  `ShieldFilter::Linked` shields with `ShieldScope::By` or
+  `ShieldScope::CombatBy` while still ending player-protecting shields
+  (`ShieldFilter::Linked` with `ShieldScope::To`, and other shields protecting
+  only the departed player). Guard:
+  `a_shield_on_creatures_other_than_target_outlasts_its_controller` and
+  `group_and_fog_shields_outlast_departed_caster_while_self_shield_ends` in
+  `engine/crates/vellum_rules_tests/tests/all/multiplayer/leave/durations.rs`.

@@ -83,6 +83,16 @@ impl ShieldScope {
 }
 
 impl<L: Layout> Shield<L> {
+    /// Whether a shield kept on a player is about damage to or by others and not about protecting
+    /// that player alone, so it lasts until it expires even if that player leaves the game (see
+    /// CR 800.4a).
+    pub fn outlasts_controller(self) -> bool {
+        self.filter.is_of_a_group()
+            || self.scope == ShieldScope::ToAnything
+            || (matches!(self.filter, ShieldFilter::Linked(_))
+                && matches!(self.scope, ShieldScope::By | ShieldScope::CombatBy))
+    }
+
     /// Whether it prevents the next damage that any one of several sources would deal: "The next time
     /// a creature of the chosen type would deal damage to you". One token of a stack is one of them.
     pub const fn is_for_next_of_several(self) -> bool {

@@ -179,6 +179,7 @@ static CARDS: CardTable = CardTable::new(&[
     &CURSE,
     &durations::WARNER,
     &durations::HAZE,
+    &durations::SHIELDS,
 ]);
 
 const DECK: &Decklist = &[
@@ -193,6 +194,7 @@ const DECK: &Decklist = &[
     (1, "Test Curse"),
     (1, "Test Warner"),
     (1, "Test Haze"),
+    (1, "Test Shields"),
 ];
 
 /// Act of Treason's control change: "Gain control of target creature until end of turn."
@@ -279,12 +281,18 @@ impl Pod {
         target: Option<Slot>,
     ) {
         let source = self.s.object_ref(source);
+        let card = self.s.copiable(source.slot).record(&self.t).0;
+        let ability_ix = self.t.def(card).faces[0]
+            .abilities
+            .iter()
+            .position(|a| std::ptr::eq(a, ability))
+            .unwrap_or(0);
         let mut entry = StackEntry::<Large>::new(StackItem::Activated {
             of: AbilityRef {
                 source: Some(source),
-                card: self.s.copiable(source.slot).record(&self.t).0,
+                card,
                 face: FaceIx::default(),
-                ability: FaceAbility::own(0),
+                ability: FaceAbility::own(ability_ix as u8),
                 controller: controller.into(),
             },
             modes: vellum_card::ModePicks::default(),

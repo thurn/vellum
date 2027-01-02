@@ -171,3 +171,147 @@ fn a_shield_about_creatures_outlasts_its_controller() {
         assert_eq!(g.life(Seat::P2), life, "shielded: {shielded}");
     }
 }
+
+/// "Prevent all combat damage that would be dealt this turn by creatures other than target creature."
+static ALL_BUT_ONE_SHIELD: Ability = Ability::activated(vellum_card::Cost::NONE)
+    .targeting(&[TargetSpec::creature()])
+    .effect(&vellum_card::prelude::prevent_all_combat_damage(
+        permanents(Filter::All(&[
+            creature(),
+            Filter::Not(&Filter::OneOf(&target())),
+        ])),
+        vellum_card::PreventSide::By,
+    ));
+
+/// Vine Snare's shape: "Prevent all combat damage that would be dealt this turn by creatures with
+/// power 4 or less."
+static POWER_FOUR_SHIELD: Ability =
+    Ability::activated(vellum_card::Cost::NONE).effect(&vellum_card::prelude::prevent_damage(
+        vellum_card::Recipients::Permanents(permanents(Filter::All(&[
+            creature(),
+            vellum_card::prelude::power_at_most(4),
+        ]))),
+        vellum_card::Prevention::All,
+        None,
+        vellum_card::PreventSide::By,
+        true,
+    ));
+
+/// Fog's shape: "Prevent all combat damage that would be dealt this turn."
+static FOG_SHIELD: Ability =
+    Ability::activated(vellum_card::Cost::NONE).effect(&vellum_card::prelude::prevent_damage(
+        vellum_card::Recipients::Both(
+            Players::EachPlayer,
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter: Filter::Any,
+            },
+        ),
+        vellum_card::Prevention::All,
+        None,
+        vellum_card::PreventSide::To,
+        true,
+    ));
+
+/// "Prevent all combat damage that would be dealt to you this turn."
+static SELF_SHIELD: Ability =
+    Ability::activated(vellum_card::Cost::NONE).effect(&vellum_card::prelude::prevent_damage(
+        vellum_card::Recipients::Players(Players::You),
+        vellum_card::Prevention::All,
+        None,
+        vellum_card::PreventSide::To,
+        true,
+    ));
+
+pub(super) static SHIELDS: CardDef = CardDef {
+    name: "Test Shields",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[
+            ALL_BUT_ONE_SHIELD,
+            POWER_FOUR_SHIELD,
+            FOG_SHIELD,
+            SELF_SHIELD,
+        ],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// A shield that prevents combat damage by "creatures other than target creature" (`ShieldFilter::Linked`
+/// with `ShieldScope::CombatBy`) is stored on its controller, but is about the creatures and not about
+/// protecting that player, so it lasts through the turn after they leave (CR 800.4a).
+#[test]
+fn a_shield_on_creatures_other_than_target_outlasts_its_controller() {
+    let mut g = pod(3);
+    g.put(Seat::P2, "Test Slide");
+    let source = g.put(Seat::P1, SHIELDS.name);
+    let spared = g.put(Seat::P0, "Test Bear");
+    let covered = g.put(Seat::P0, "Test Bear");
+    g.resolve_as(
+        source,
+        Seat::P1,
+        &SHIELDS.faces[0].abilities[0],
+        Some(spared),
+    );
+    g.concede(Seat::P1);
+    let d = g.pass_until(|_| false);
+    assert_eq!(d.kind, DecisionKind::Attacker, "{d:?}");
+    g.pick(&d, Opt::attack(spared));
+    let d = g.decide();
+    assert_eq!(d.kind, DecisionKind::Attacker, "{d:?}");
+    g.pick(&d, Opt::attack(covered));
+    g.play_until_turn(2);
+    // Only the spared bear deals 2 combat damage; the other bear's damage is prevented.
+    assert_eq!(g.life(Seat::P2), 18);
+}
+
+/// In a three-player game, a filtered group shield (Vine Snare's shape) and the permanent half of a
+/// Fog-like shield outlast the player who created them, while a shield protecting the departed player
+/// themselves ends when they leave (CR 800.4a).
+#[test]
+fn group_and_fog_shields_outlast_departed_caster_while_self_shield_ends() {
+    // Filtered group (Vine Snare's shape): P1 casts it and leaves; P0's 2/2 deals no combat damage to P2.
+    let mut g = pod(3);
+    g.put(Seat::P2, "Test Slide");
+    let source = g.put(Seat::P1, SHIELDS.name);
+    let bear = g.put(Seat::P0, "Test Bear");
+    g.resolve_as(source, Seat::P1, &SHIELDS.faces[0].abilities[1], None);
+    g.concede(Seat::P1);
+    let d = g.pass_until(|_| false);
+    assert_eq!(d.kind, DecisionKind::Attacker, "{d:?}");
+    g.pick(&d, Opt::attack(bear));
+    g.play_until_turn(2);
+    assert_eq!(g.life(Seat::P2), 20);
+
+    // Fog's shape: P1 casts it and leaves; P0's 2/2 and P2's blocking 2/2 both survive combat.
+    let mut g = pod(3);
+    g.put(Seat::P2, "Test Slide");
+    let source = g.put(Seat::P1, SHIELDS.name);
+    let attacker = g.put(Seat::P0, "Test Bear");
+    let blocker = g.put(Seat::P2, "Test Bear");
+    g.resolve_as(source, Seat::P1, &SHIELDS.faces[0].abilities[2], None);
+    g.concede(Seat::P1);
+    let d = g.pass_until(|_| false);
+    assert_eq!(d.kind, DecisionKind::Attacker, "{d:?}");
+    g.pick(&d, Opt::attack(attacker));
+    let d = g.pass_until(|_| false);
+    assert_eq!(d.kind, DecisionKind::Blocker, "{d:?}");
+    g.pick(&d, Opt::Block(blocker));
+    let d = g.decide();
+    if d.kind == DecisionKind::Blocker {
+        g.pick(&d, Opt::Done);
+    }
+    g.play_until_turn(2);
+    assert_eq!(g.zone(attacker), Zone::Battlefield);
+    assert_eq!(g.zone(blocker), Zone::Battlefield);
+
+    // A shield that protects only the departed player ends when they leave.
+    let mut g = pod(3);
+    let source = g.put(Seat::P1, SHIELDS.name);
+    g.resolve_as(source, Seat::P1, &SHIELDS.faces[0].abilities[3], None);
+    assert!(g.s.has_prevention_shields());
+    g.concede(Seat::P1);
+    assert!(!g.s.has_prevention_shields());
+}
