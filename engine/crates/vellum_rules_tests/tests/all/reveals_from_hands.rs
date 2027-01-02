@@ -2,10 +2,10 @@
 //! card is revealed by the player who holds it (see CR 701.20a), not by the spell's controller.
 
 use vellum_card::effect::build::{
-    cards_in, choose_cards_among, each_player, for_each_player, reveal, sequence, that_player,
-    those,
+    cards_in, choose_at_random, choose_cards_among, each_player, for_each_player, hand_of, reveal,
+    sequence, target_player, that_player, those,
 };
-use vellum_card::{Filter, Players};
+use vellum_card::{Filter, Players, TargetSpec};
 
 use super::LAND;
 use super::cast::{Game, cast};
@@ -34,8 +34,23 @@ static PARLEY: CardDef = vellum_card::definition::card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &PARLEY]);
-const DECK: &Decklist = &[(40, LAND.name), (4, PARLEY.name)];
+static SPY_SPELL: CardDef = vellum_card::definition::card(
+    "Test Random Hand Reveal",
+    &[Face {
+        types: Types::SORCERY,
+        has_mana_cost: true,
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::opponent())
+            .effect(&sequence(&[
+                choose_at_random(hand_of(&target_player())),
+                reveal(those()),
+            ]))],
+        ..Face::EMPTY
+    }],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &PARLEY, &SPY_SPELL]);
+const DECK: &Decklist = &[(40, LAND.name), (4, PARLEY.name), (4, SPY_SPELL.name)];
 
 #[test]
 fn each_player_reveals_their_own_chosen_card() {
@@ -59,4 +74,42 @@ fn each_player_reveals_their_own_chosen_card() {
         .collect();
     revealed.sort_by_key(|&(_, slot)| slot != chosen[0]);
     assert_eq!(revealed, [(me, chosen[0]), (them, chosen[1])]);
+}
+
+#[test]
+fn opponent_reveals_a_card_at_random_from_their_hand() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    g.x = Scratch::recording();
+    let (me, them) = (g.me, g.them);
+    let their_card = g.give(them, LAND.name, Zone::Hand);
+    let spell = g.give(me, SPY_SPELL.name, Zone::Hand);
+    g.main(me);
+    g.pick(cast(spell));
+    g.pass_both();
+    let revealed: Vec<_> = (g.x.events.drain())
+        .filter_map(|event| match event {
+            Event::Reveal {
+                player,
+                slot,
+                public_look,
+                ..
+            } => Some((player, slot, public_look)),
+            _ => None,
+        })
+        .collect();
+    assert!(
+        !revealed.is_empty(),
+        "expected a reveal event for the opponent's hand"
+    );
+    assert!(
+        revealed
+            .iter()
+            .all(|&(player, _, public_look)| player == them && public_look),
+        "expected opponent as revealer with public_look, got {revealed:?}"
+    );
+    assert!(
+        revealed.iter().any(|&(_, slot, _)| slot == their_card)
+            || g.s.object(revealed[0].1).zone() == Zone::Hand,
+        "expected a card in opponent's hand, got {revealed:?}"
+    );
 }

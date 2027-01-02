@@ -269,6 +269,30 @@ impl<L: Layout> Scene<'_, L> {
         found
     }
 
+    /// For [`Objects::RevealedAsNamed`] in a game with shared zones, each matching card paired
+    /// with the player who revealed and named it. When both players reveal and name the same
+    /// ownerless card, the first player in [`Registers::revealed`] order appears first.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn revealed_as_named_by(&self) -> Vec<(Seat, L::Slot)> {
+        let mut found = Vec::new();
+        for &(player, card) in &self.registers.revealed {
+            let as_named = |&(chooser, value): &(Seat, ChosenValue<L>)| {
+                chooser == player
+                    && value
+                        .card_name(self.t)
+                        .is_some_and(|name| self.s.has_name(self.t, card.slot, name))
+            };
+            if self.s.is_current(card)
+                && self.registers.named.iter().any(as_named)
+                && !found.iter().any(|&(_, slot)| slot == card.slot)
+            {
+                found.push((player, card.slot));
+            }
+        }
+        found
+    }
+
     /// The members of `objects` that pass `filter`, which compares names with objects the
     /// resolution names ([`Filter::SameNameAs`]), asks for one of those objects
     /// ([`Filter::OneOf`]), reads a chosen value ([`Filter::Chosen`]),

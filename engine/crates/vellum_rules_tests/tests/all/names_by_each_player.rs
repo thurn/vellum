@@ -171,3 +171,107 @@ fn either_name_of_a_split_card_matches() {
         assert!(is_bottom(&g, Seat::P1, alpha), "{half}");
     }
 }
+
+/// In a shared-deck game, both players reveal the same ownerless top card; when only the
+/// opponent named it, the card goes to the opponent's hand rather than the ability's controller.
+#[test]
+fn shared_deck_gives_the_revealed_card_to_the_opponent_who_named_it() {
+    use crate::SHARED_ZONES_FORMAT;
+    use crate::facade::replacement::event::{self, Reason};
+    use crate::facade::state::State;
+    use crate::facade::{Profile, Replay, Scratch, TurnStep, apply};
+    use vellum_kernel::Small;
+    use vellum_kernel::table::GameTable;
+
+    const SHARED_DECK: &Decklist = &[
+        (20, LAND.name),
+        (10, RIDDLER.name),
+        (10, ALPHA.name),
+        (10, BETA.name),
+    ];
+    let t = GameTable::new(SHARED_ZONES_FORMAT, &CARDS, [SHARED_DECK, &[]]).unwrap();
+    let mut s = State::new(&t, 7, Profile::EXACT).unwrap();
+    crate::begin(&t, &mut s);
+    let mut x = Scratch::new();
+    let library = s.zone(ZoneKey::Of(Seat::P0, Zone::Library));
+    let riddler = crate::fixture_slots(library)
+        .find(|&slot| s.definition_name(&t, slot) == RIDDLER.name)
+        .expect("a Test Riddler in the shared library");
+    let alpha = crate::fixture_slots(library)
+        .find(|&slot| s.definition_name(&t, slot) == ALPHA.name)
+        .expect("a Test Alpha in the shared library");
+    event::move_one_by(
+        &mut s,
+        &t,
+        &mut x.events,
+        Seat::P0,
+        riddler,
+        Zone::Battlefield,
+        Reason::Effect,
+    )
+    .unwrap();
+    s.move_object(&mut x.events, alpha, Zone::Library, Place::Top)
+        .unwrap();
+    assert!(!s.has_owner(alpha));
+
+    {
+        let mut board = s.board();
+        board.set_active(Seat::P0);
+        board.set_step(TurnStep::PrecombatMain);
+        board.set_priority(Seat::P0);
+    }
+    crate::facade::continuous::layers::refresh(&mut s, &t, &mut x.events).unwrap();
+
+    let p0_hand_before = s.zone(ZoneKey::Of(Seat::P0, Zone::Hand)).count();
+    let p1_hand_before = s.zone(ZoneKey::Of(Seat::P1, Zone::Hand)).count();
+
+    // Activate Riddler on P0's turn.
+    let d = crate::facade::engine::decision(&s, &t, &mut x.events).unwrap();
+    let ability = vellum_card::ObjectAbility::own(0);
+    let act = (0..d.len() as u16)
+        .find(|&i| {
+            d.candidates.option(Choice(i))
+                == Some(Opt::Activate {
+                    slot: riddler,
+                    ability,
+                })
+        })
+        .expect("activate riddler");
+    apply(&mut s, &t, &mut x, &mut Replay, Choice(act));
+    // Pass both players so the activated ability resolves.
+    for _ in 0..2 {
+        let d = crate::facade::engine::decision(&s, &t, &mut x.events).unwrap();
+        let pass = (0..d.len() as u16)
+            .find(|&i| d.candidates.option(Choice(i)) == Some(Opt::Pass))
+            .expect("priority pass");
+        apply(&mut s, &t, &mut x, &mut Replay, Choice(pass));
+    }
+    // P0 names Beta (wrong); P1 names Alpha (the shared top card).
+    for (player, target_name) in [(Seat::P0, BETA.name), (Seat::P1, ALPHA.name)] {
+        let d = crate::facade::engine::decision(&s, &t, &mut x.events).unwrap();
+        assert_eq!(d.decider, player);
+        let i = (0..d.len() as u16)
+            .find(|&i| {
+                let Some(Opt::Number(n)) = d.candidates.option(Choice(i)) else {
+                    return false;
+                };
+                ChosenValue::<Small>::of_number(ChosenKind::CardName, u16::try_from(n).unwrap())
+                    .and_then(|value| value.card_name(&t))
+                    == Some(target_name)
+            })
+            .unwrap_or_else(|| panic!("{target_name} is not offered"));
+        apply(&mut s, &t, &mut x, &mut Replay, Choice(i));
+    }
+    let _ = crate::facade::engine::decision(&s, &t, &mut x.events).unwrap();
+
+    assert_eq!(s.object(alpha).zone(), Zone::Hand);
+    assert_eq!(s.object(alpha).owner(), Some(Seat::P1));
+    assert_eq!(
+        s.zone(ZoneKey::Of(Seat::P0, Zone::Hand)).count(),
+        p0_hand_before
+    );
+    assert_eq!(
+        s.zone(ZoneKey::Of(Seat::P1, Zone::Hand)).count(),
+        p1_hand_before + 1
+    );
+}

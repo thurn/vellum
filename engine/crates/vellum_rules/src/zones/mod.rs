@@ -798,6 +798,7 @@ pub(crate) fn put_instruction<L: Layout>(
     to: Zone,
     place: Place,
 ) -> Result<Outcome<L>, Full> {
+    let by_namer = matches!(objects, Objects::RevealedAsNamed) && run.state().shares_zones();
     let named = run.scene().objects(objects);
     let objects = run.elsewhere_than(objects, to);
     if to == Zone::Library && named != objects {
@@ -813,14 +814,24 @@ pub(crate) fn put_instruction<L: Layout>(
     run.remember(objects)?;
     let found = run.with_piles(objects) | named;
     // "Its owner's hand" of a card in a shared zone is the hand of the player who performs the
-    // instruction, who takes it.
+    // instruction, who takes it. For `RevealedAsNamed`, each card goes to the player who named it.
+    let by_namer = by_namer.then(|| run.scene().revealed_as_named_by());
     let taker = run.taker();
     let before = run.tokens_in(found);
     let game = run.game();
     let rest = stack::unstack(game, objects, to)?;
     let (reason, entry) = (Reason::Effect, Entry::default());
     let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
-    event::move_batch_to_by(s, t, sink, taker, rest, to, place, reason, entry)?;
+    if let Some(pairs) = by_namer {
+        for (namer, slot) in pairs {
+            if rest.contains(slot) {
+                let one = std::iter::once(slot).collect();
+                event::move_batch_to_by(s, t, sink, namer, one, to, place, reason, entry)?;
+            }
+        }
+    } else {
+        event::move_batch_to_by(s, t, sink, taker, rest, to, place, reason, entry)?;
+    }
     // See CR 118.12: "If you do" asks whether the player started to do it, "regardless of what
     // events actually occurred", as for a commander that went to the command zone instead.
     let placed = run.now_in(found, to);
