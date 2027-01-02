@@ -230,3 +230,52 @@ fn prowl_names_the_creature_types_of_its_card() {
         );
     }
 }
+
+/// An alternative cost that gives an opponent life uses "have an opponent gain N life" after
+/// "you may", while a splice cost using the same part keeps "An opponent gains N life."
+#[test]
+fn opponent_gains_life_renders_with_have_in_alternative_cost_and_plain_in_splice() {
+    use super::render;
+    use crate::ability::Ability;
+    use crate::cost::Cost;
+    use crate::effect::build::{exists, permanents};
+    use crate::words::SubtypeWord;
+    use crate::{ManaCost, Objects, Players, Subtype};
+
+    const FOREST: Objects = permanents(Filter::All(&[
+        Filter::Whose(&Players::You),
+        Filter::Subtype(Subtype::Forest),
+    ]));
+    const ALT: CastingOption = CastingOption::alternative_if(
+        &exists(&FOREST),
+        ManaCost::NONE,
+        &[CostPart::OpponentGainsLife(3)],
+    );
+    const ARCANE: Filter = Filter::SubtypeWord(SubtypeWord::new(Subtype::Arcane));
+    let alt_def = unchecked(Types::INSTANT, &ALT);
+    let alt_text = render(&alt_def);
+    assert!(
+        alt_text.contains(
+            "you may have an opponent gain 3 life rather than pay this spell's mana cost."
+        ),
+        "got: {alt_text}"
+    );
+
+    let splice_abilities: &'static [Ability] = Box::leak(Box::new([Ability::splice_onto_cost(
+        &ARCANE,
+        Cost::of_parts(&[CostPart::OpponentGainsLife(5)]),
+    )]));
+    let splice_def = CardDef {
+        name: "Test Splice",
+        shape: Shape::Single,
+        faces: Box::leak(Box::new([Face::EMPTY
+            .types(Types::INSTANT)
+            .abilities(splice_abilities)])),
+        tokens: &[],
+    };
+    let splice_text = render(&splice_def);
+    assert!(
+        splice_text.contains("Splice onto Arcane\u{2014}An opponent gains 5 life."),
+        "got: {splice_text}"
+    );
+}

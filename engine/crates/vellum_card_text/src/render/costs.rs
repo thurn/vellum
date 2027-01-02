@@ -333,7 +333,17 @@ impl Ctx {
         condition: Option<&Condition>,
         as_instant: bool,
     ) -> String {
-        let mut actions = self.cost_actions(cost);
+        let mut actions: Vec<String> = self
+            .cost_actions(cost)
+            .into_iter()
+            .map(|action| match action.strip_prefix("an opponent gains ") {
+                // After "you may", a declarative clause needs a causative verb ("you may have
+                // an opponent gain 3 life"), while dashed costs such as splice keep "An opponent
+                // gains 5 life."
+                Some(rest) => format!("have an opponent gain {rest}"),
+                None => action,
+            })
+            .collect();
         if !cost.mana.is_zero() {
             actions.insert(0, format!("pay {}", mana_text(cost.mana)));
         }
