@@ -86,8 +86,8 @@ impl<'a> Spelled<'a> {
         (s.reaches_elsewhere()
             || s.defined_commander_color(t, slot).is_some()
             || s.object(slot).owner().is_some_and(|owner| owner != player))
-            .then(|| reached(s, t, player, slot, face))
-            .flatten()
+        .then(|| reached(s, t, player, slot, face))
+        .flatten()
     }
 
     /// [`Spelled::of`] for mana that may be spent only on some spells, which may ask whether the

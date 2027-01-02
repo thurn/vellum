@@ -17956,6 +17956,6 @@ was not found and fixed in the same session. Newest first.
   `known.colors`. `Spelled::proposed` now checks
   `s.defined_commander_color(t, slot).is_some()`, `layer_elsewhere` checks
   `Capability::ChoosesCommanderColor`, `accepts_free` passes the card's
-  `Spelled`, and both amount readers use `known.colors`. Guard: the
-  Iona scenario in `engine/crates/vellum_cards/src/library/commander_colors.rs`
-  and `engine/crates/vellum_cards/src/library/recolored_bans.rs`.
+  `Spelled`, and both amount readers use `known.colors`. Guard: the Iona
+  scenario in `engine/crates/vellum_cards/src/library/commander_colors.rs` and
+  `engine/crates/vellum_cards/src/library/recolored_bans.rs`.
