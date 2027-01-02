@@ -89,11 +89,13 @@ pub(super) fn ask<L: Layout>(
     Ok(Some(chosen.copied().unwrap_or(first)))
 }
 
-/// What a player choosing among `kinds` is shown for `c`: its object, or the player whom it has
-/// damage dealt to where that object is no longer in a public zone or also stands for an effect
-/// that doesn't deal to that player. A copy of a spell or a second activation of a permanent has
-/// no second card of its own, so its effect would share the original's card (or have none once
-/// that card moves to a hidden zone) while dealing its prevented damage to someone else.
+/// What a player choosing among `kinds` is shown for `c`: its object, [`Opt::Done`] for the
+/// permanent's own shield counter or protection where the permanent also stands for an ability of
+/// its own, or the player whom it has damage dealt to where that object is no longer in a public
+/// zone or also stands for an effect that doesn't deal to that player. A copy of a spell or a
+/// second activation of a permanent has no second card of its own, so its effect would share the
+/// original's card (or have none once that card moves to a hidden zone) while dealing its prevented
+/// damage to someone else.
 fn shown_as<L: Layout>(
     s: &State<L>,
     p: &Damage<L>,
@@ -104,6 +106,12 @@ fn shown_as<L: Layout>(
     let Some(slot) = c.shown else {
         return player.map(Opt::Player);
     };
+    let on_self = |key| matches!(key, Key::ShieldCounter | Key::Protection);
+    if on_self(c.key)
+        && (kinds.iter().flatten()).any(|other| other.shown == Some(slot) && !on_self(other.key))
+    {
+        return Some(Opt::Done);
+    }
     let player = player.filter(|&player| {
         (kinds.iter().flatten())
             .any(|other| other.shown == Some(slot) && player_dealt_to(s, p, other) != Some(player))

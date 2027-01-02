@@ -138,6 +138,19 @@ static UNPREVENTABLE: CardDef = card(
     })])],
 );
 
+/// A creature that enters with a shield counter, so the game's table reads shield counters.
+static PROTECTOR: CardDef = card(
+    "Test Protector",
+    &[creature(
+        1,
+        4,
+        &[Ability::replacing(&Replacement::enters_with_counters(
+            CounterKind::Shield,
+            &Amount::Fixed(1),
+        ))],
+    )],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &SWAN,
@@ -150,9 +163,10 @@ static CARDS: CardTable = CardTable::new(&[
     &FURNACE,
     &WARD,
     &UNPREVENTABLE,
+    &PROTECTOR,
 ]);
 const DECK: &Decklist = &[
-    (30, LAND.name),
+    (29, LAND.name),
     (2, SWAN.name),
     (2, BEAR.name),
     (2, OGRE.name),
@@ -163,6 +177,7 @@ const DECK: &Decklist = &[
     (1, FURNACE.name),
     (1, WARD.name),
     (1, UNPREVENTABLE.name),
+    (1, PROTECTOR.name),
 ];
 
 /// A game in which the other player controls a Test Swan, and its slot.
@@ -364,4 +379,46 @@ fn drawing_from_an_empty_library_loses_the_game() {
     deal(&mut g, source, swan, 1);
     let step = next(&mut g.s, &g.t, &mut g.x, &mut Replay);
     assert!(matches!(step, Step::Over(_)));
+}
+
+/// Casts the sorcery `name` of the starting player's and answers any `ChooseObject` replacement
+/// choice with `choice`, returning who drew how many cards and whether the player was asked.
+fn resolve_choosing(g: &mut Game, name: &str, choice: Opt) -> ([usize; 2], bool) {
+    let spell = g.give(g.me, name, Zone::Hand);
+    let before = libraries(g);
+    let mut asked = false;
+    g.pick(cast(spell));
+    while !(g.s.stack().is_empty() && g.s.triggers().is_empty()) {
+        let d = g.decide();
+        if d.kind == DecisionKind::ChooseObject {
+            asked = true;
+            g.pick(choice);
+        } else {
+            g.choose(Choice(0));
+        }
+    }
+    (drew(g, before), asked)
+}
+
+/// When the Swan also has a shield counter, its controller chooses between the Swan's ability
+/// (`Opt::Object(swan)`) and the shield counter (`Opt::Done`) (see CR 616.1). Choosing the
+/// ability draws the cards and keeps the counter; choosing the counter removes it and draws
+/// nothing.
+#[test]
+fn shield_counter_and_ability_on_the_same_permanent_ask_which_applies() {
+    for (use_ability, expected_drawn, expected_counters) in [(true, 2, 1), (false, 0, 0)] {
+        let (mut g, swan) = game();
+        g.s.board()
+            .set_counters(swan, CounterKind::Shield, 1)
+            .unwrap();
+        let choice = if use_ability {
+            Opt::Object(swan)
+        } else {
+            Opt::Done
+        };
+        let (drawn, asked) = resolve_choosing(&mut g, SWEEP.name, choice);
+        assert!(asked, "player should be asked to choose");
+        assert_eq!(drawn, [expected_drawn, 0]);
+        assert_eq!(g.s.counters_of(swan, CounterKind::Shield), expected_counters);
+    }
 }

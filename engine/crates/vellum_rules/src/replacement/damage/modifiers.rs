@@ -591,18 +591,18 @@ fn shown_by_its_card<L: Layout>(
 /// ([`Change::PreventForDraw`]), or its source's controller ([`Change::PreventForSourceDraw`]), is
 /// offered beside an effect that prevents all of it, since the player may want the cards, or that
 /// no one draws them, and beside every other kind. Against a shield counter or a protection of the
-/// same permanent no second object can be shown, so that is used without asking. A shield that
-/// prevents all the damage is then shown by its card, and a player's protection by what gives it
-/// ([`shown_by_its_card`]).
+/// same permanent, the permanent stands for its ability and [`Opt::Done`] for the shield counter
+/// or protection ([`order::ask`]). A shield that prevents all the damage is then shown by its card,
+/// and a player's protection by what gives it ([`shown_by_its_card`]).
 ///
 /// An ability of the permanent that prevents the damage and removes that many counters from it
 /// ([`Change::PreventForRemoval`]) is offered after every other kind, an effect that prevents all
 /// of the damage among them: that effect spares the counters, and the player may want what triggers
-/// as they are removed. One of the permanent's own shield counters is shown by the same permanent,
-/// so it is used without asking. One that prevents the damage and gives the permanent to an
-/// opponent ([`Change::PreventForControl`]) is offered the same way, as the player may want to keep
-/// the permanent or to lose it. It doesn't count the damage, so an effect that only changes how
-/// much there is doesn't matter to it.
+/// as they are removed. Against one of the permanent's own shield counters or protections, the
+/// permanent stands for its ability and [`Opt::Done`] for the shield counter or protection. One
+/// that prevents the damage and gives the permanent to an opponent ([`Change::PreventForControl`])
+/// is offered the same way, as the player may want to keep the permanent or to lose it. It doesn't
+/// count the damage, so an effect that only changes how much there is doesn't matter to it.
 ///
 /// Two redirections send the damage to different permanents, and the one applied last decides
 /// which is dealt it, so the first two are both offered. A third is offered next with whichever
@@ -659,6 +659,21 @@ pub(super) fn choose<L: Layout>(
     let prevention = match (prevention, p.to) {
         // A shield counter is shown by its permanent, which is not the one that puts counters.
         (Some(c), Recipient::Permanent(on)) if c.change == counter && takes_all.is_some() => {
+            Some(Candidate {
+                shown: Some(on.slot),
+                ..c
+            })
+        }
+        // A permanent's own shield counter or protection shares it with an ability of that
+        // permanent that draws, removes counters, or gives it away; `order::ask` offers Opt::Done
+        // for the counter or protection.
+        (Some(c), Recipient::Permanent(on))
+            if matches!(c.key, Key::ShieldCounter | Key::Protection)
+                && for_draw
+                    .into_iter()
+                    .chain(for_removal)
+                    .any(|r| r.shown == Some(on.slot)) =>
+        {
             Some(Candidate {
                 shown: Some(on.slot),
                 ..c

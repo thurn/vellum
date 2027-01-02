@@ -6,6 +6,20 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A permanent's own shield counter or protection prevented damage without
+  asking alongside its own prevention-and-draw or removal ability** (CR 616.1).
+  When a permanent such as Swans of Bryn Argoll had a shield counter or
+  protection from the source, `choose` in
+  `replacement/damage/modifiers.rs` left the counter or protection with
+  `shown: None` and applied it without asking because the permanent was
+  already used for its ability. `choose` now sets `shown` to the permanent when
+  the rival draw, removal or control-change ability is on that same permanent,
+  `order::shown_as` offers `Opt::Done` for the counter or protection alongside
+  `Opt::Object(slot)` for the ability, and `rollout/damage_order.rs` scores
+  `Opt::Done` like any other plain prevention. Guard:
+  `shield_counter_and_ability_on_the_same_permanent_ask_which_applies` in
+  `engine/crates/vellum_rules_tests/tests/all/prevented_source_draws.rs`.
+
 - **Conundrum Sphinx in a shared-deck game gave a card named only by the
   opponent to its controller.** Both players reveal the same ownerless top card
   of the shared library, and `put_instruction` in `zones/mod.rs` passed

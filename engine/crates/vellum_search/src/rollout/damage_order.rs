@@ -44,9 +44,11 @@ impl<L: Layout> Policy<'_, L> {
         });
         pick.choose_fixed(d, |c| {
             // A player stands for a shield or a redirection that has the damage dealt to them,
-            // where its card stands for another effect too. It is ordered as its card would be.
+            // where its card stands for another effect too, and `Opt::Done` stands for the
+            // permanent's own shield counter or protection where the permanent stands for an
+            // ability. Each is ordered as a plain prevention would be.
             let change = match c.option() {
-                Some(Opt::Player(_)) => None,
+                Some(Opt::Player(_) | Opt::Done) => None,
                 _ => self.damage_change(c.object()?),
             };
             Some(match change {
