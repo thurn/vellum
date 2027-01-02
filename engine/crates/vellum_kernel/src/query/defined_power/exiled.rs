@@ -145,8 +145,9 @@ impl<L: Layout> State<L> {
         usize::try_from(total).unwrap_or(0)
     }
 
-    /// [`State::exiled_total_by`] where the number can be below zero: one card's power is what it is
-    /// (see [CR 107.1b]): "If a calculation or comparison needs to use a negative value, it does so."
+    /// [`State::exiled_total_by`] where the number can be below zero: a calculation that sets a
+    /// creature's power or toughness keeps a negative result (see [CR 107.1b]): "If a calculation or
+    /// comparison needs to use a negative value, it does so."
     ///
     /// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
     pub fn signed_exiled_total(
@@ -167,6 +168,32 @@ impl<L: Layout> State<L> {
                 }
             })
             .fold(0, i64::saturating_add)
+    }
+
+    /// `amount` as a power or toughness definition totaling exiled cards linked to `slot`, keeping
+    /// a total below zero (see [CR 107.1b]); `None` for any other amount.
+    ///
+    /// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
+    pub(super) fn signed_exiled_definition(
+        &self,
+        t: &GameTable,
+        slot: L::Slot,
+        amount: &Amount,
+    ) -> Option<i64> {
+        let (objects, stat) = if let Amount::Power(objects) = amount {
+            (objects, PtStat::Power)
+        } else if let Amount::Toughness(objects) = amount {
+            (objects, PtStat::Toughness)
+        } else {
+            return None;
+        };
+        let cards = ExiledCards::of(objects)?;
+        Some(self.signed_exiled_total(
+            t,
+            self.object_ref(slot),
+            (cards, stat),
+            &|card, amount, you, words| self.defined(t, card, amount, you, words),
+        ))
     }
 
     /// The total mana value of the cards exiled with `source` (see [CR 607.3]): "If that ability

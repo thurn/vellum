@@ -68,5 +68,33 @@ pub mod scenarios {
                 ME.has(Zone::Graveyard, GHOUL, 1),
                 ME.has(Zone::Graveyard, Card::GrizzlyBears, 1),
             ]),
+        // A negative total power stays negative when setting power (see CR 107.1b), which shows
+        // once an effect raises it.
+        Scenario::new("Sutured Ghoul exiling only Char-Rumbler has power -1")
+            .interaction(&[Card::CharRumbler, Card::GiantGrowth])
+            .battlefield(
+                P0,
+                &[
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Forest,
+                ],
+            )
+            .hand(P0, &[GHOUL, Card::GiantGrowth])
+            .graveyard(P0, &[Card::CharRumbler])
+            .actions(&[
+                ME.casts(GHOUL),
+                Resolve,
+                ME.picks_up_to(Card::CharRumbler),
+                ME.pt(GHOUL, -1, 3),
+                ME.casts(Card::GiantGrowth),
+                Resolve,
+                ME.pt(GHOUL, 2, 6),
+            ]),
     ];
 }

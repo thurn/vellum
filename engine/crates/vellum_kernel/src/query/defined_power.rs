@@ -151,6 +151,9 @@ impl<L: Layout> State<L> {
             if let Some(chosen) = self.chosen_definition(amount, Some(slot)) {
                 return L::Pt::saturating_from_i64(chosen);
             }
+            if let Some(total) = self.signed_exiled_definition(t, slot, amount) {
+                return L::Pt::saturating_from_i64(total);
+            }
             self.signed_definition(amount, you).map_or_else(
                 || L::Pt::saturating_from_usize(defined(amount, you, &words)),
                 L::Pt::saturating_from_i64,
