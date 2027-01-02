@@ -231,3 +231,65 @@ fn a_train_reuses_the_bundled_program_only_at_matching_inputs() {
         assert_eq!(builds.launched_builds(), 1 + usize::from(edited));
     }
 }
+
+/// A verifying round that loses its lease while listing families (for instance after the machine
+/// sleeps past the lease expiry on an unchanged generation) stops listing at once instead of
+/// running every family's listing to completion and holding the tip loop hostage.
+#[test]
+fn a_verifying_round_stops_listing_when_its_lease_is_lost() {
+    use crate::steps::{Kind, Steps, Work};
+    use ignite_core::protocol::Class;
+    use std::sync::atomic::AtomicBool;
+
+    let fleet = Fleet::new();
+    assert_eq!(
+        fleet.local().next_target(&fleet.linux).unwrap(),
+        Some(commit(CUT))
+    );
+    let pin = fleet.active().pin;
+    let world = &fleet.world;
+    world.work.set_checks(&pin.head, vec![check("long", 'a')]);
+
+    let db = fleet.db.clone();
+    let stopped_listing = Arc::new(AtomicBool::new(false));
+    let seen = stopped_listing.clone();
+    *world.work.before_listing.lock().unwrap() = Some(Arc::new(move |phase| {
+        if phase != ListingPhase::Other {
+            return;
+        }
+        // Revoke the lease while leaving the generation active, as when a machine wakes after its
+        // lease expired.
+        db.lock()
+            .unwrap()
+            .execute("DELETE FROM train_leases", [])
+            .unwrap();
+        let deadline = std::time::Instant::now() + Duration::from_secs(10);
+        while !crate::steps::stop_requested() && std::time::Instant::now() < deadline {
+            std::thread::yield_now();
+        }
+        seen.store(crate::steps::stop_requested(), Ordering::SeqCst);
+    }));
+
+    let steps = Steps::new(fleet.world.clock.clone());
+    let activity = steps.begin(
+        Kind::Verb("tip-round".into()),
+        Work {
+            class: Some(Class::Tip),
+            ..Work::default()
+        },
+    );
+    let entered = activity.enter();
+    let result = fleet
+        .local()
+        .renewing_claims_every(Duration::from_millis(20))
+        .verify(&fleet.linux, &pin.head);
+    drop(entered);
+
+    assert!(
+        stopped_listing.load(Ordering::SeqCst),
+        "listing should stop once the lease is lost: {result:?}"
+    );
+    let error = result.unwrap_err().to_string();
+    assert!(error.contains("the train lease was lost"), "{error}");
+    assert!(!activity.stop_requested());
+}

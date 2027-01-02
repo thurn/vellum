@@ -112,8 +112,26 @@ impl TipVerifier {
     }
 
     /// Lists the generation's checks, and runs its build checks meanwhile (see the module
-    /// documentation).
+    /// documentation). Stops listing and early builds as soon as the train lease is lost, rather
+    /// than holding the tip loop until every family finishes listing.
     pub(super) fn discover_train(
+        &self,
+        ctx: &Context,
+        base: &Commit,
+        evidence: &Evidence,
+    ) -> Result<Discovered> {
+        let claim = self.train.as_ref().expect("claimed train").claim.clone();
+        let discovered = super::watch::unless_ended(
+            "listing train checks",
+            |_| claim.is_lost().then_some(((), "the train lease was lost")),
+            || self.discover_train_inner(ctx, base, evidence),
+        )
+        .map_err(|()| claim.require_held(ctx).expect_err("lost train lease"))??;
+        claim.require_held(ctx)?;
+        Ok(discovered)
+    }
+
+    fn discover_train_inner(
         &self,
         ctx: &Context,
         base: &Commit,
