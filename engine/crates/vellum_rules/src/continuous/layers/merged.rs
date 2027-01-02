@@ -74,29 +74,43 @@ pub(super) fn list<L: Layout>(
 
 /// The static ability `a` is a part of, of a card under the merged permanent in `slot`:
 /// the ability at its index on the face of its source, the card, as the permanent has it.
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads each card under a merged permanent by the face it has there"
-)]
 pub(super) fn ability<L: Layout>(
     s: &Rederive<'_, L>,
     t: &GameTable,
     slot: L::Slot,
     a: &Apply<L>,
 ) -> &'static Ability {
+    place_and_ability(s, t, slot, a).1
+}
+
+/// The place among [`vellum_kernel::copiable::Copiable::merged_faces`] and the static ability `a`
+/// is a part of, of a card under the merged permanent in `slot`.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads each card under a merged permanent by the face it has there"
+)]
+pub(super) fn place_and_ability<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    slot: L::Slot,
+    a: &Apply<L>,
+) -> (u8, &'static Ability) {
     let at = usize::from(a.order & !MERGED);
     // The text of a Room with both doors unlocked has two faces of one card.
-    let face = s
+    let (place, face) = s
         .text_values(slot)
         .merged_faces(t)
-        .filter(|&(card, _)| card == a.source)
-        .map(|(_, face)| face)
-        .find(|&face| {
+        .enumerate()
+        .filter(|&(_, (card, _))| card == a.source)
+        .find(|&(_, (_, face))| {
             let ability = t.def(a.source).face(face).abilities.get(at);
             ability.is_some_and(|ability| ability.layer().is_some())
         })
-        .unwrap_or(FaceIx::FRONT);
-    &t.def(a.source).face(face).abilities[at]
+        .map_or((0, FaceIx::FRONT), |(place, (_, face))| (place, face));
+    let place = u8::try_from(place).expect("fewer than 255 cards under a merged permanent");
+    (place, &t.def(a.source).face(face).abilities[at])
 }
 
 /// Whether the merged permanent at battlefield position `at` still has the abilities of the

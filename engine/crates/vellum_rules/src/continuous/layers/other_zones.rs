@@ -54,24 +54,34 @@ fn list_reaching<L: Layout>(
     let mut reaching: L::Queue<Reach<L>, ELSEWHERE> = Default::default();
     let mut listed = Ok(());
     for a in list {
-        // A face's own static ability: the card table refuses a granted one that reaches
-        // every zone (the kernel's `listener::read_when_granted`). One of a card under a
-        // merged permanent is not read here: the kernel names a reaching ability by its index
-        // on the permanent's own face.
-        let (ability, source) = match (a.target, a.from) {
+        // A face's own static ability, or one of a card under a merged permanent: the card table
+        // refuses a granted one that reaches every zone (the kernel's
+        // `listener::read_when_granted`).
+        let (ability, source, merged, index) = match (a.target, a.from) {
             (Target::Static(_), Some((from, _))) => {
                 if a.order & (GRANTED | super::merged::MERGED) != 0 {
-                    continue;
+                    if a.order & GRANTED != 0 {
+                        continue;
+                    }
+                    let source = s.battlefield()[position::<L>(from)];
+                    let (place, ability) = super::merged::place_and_ability(s, t, source, a);
+                    let merged = core::num::NonZeroU8::new(
+                        place
+                            .checked_add(1)
+                            .expect("fewer than 255 cards under a merged permanent"),
+                    );
+                    (ability, source, merged, a.order & !super::merged::MERGED)
+                } else {
+                    let source = s.battlefield()[position::<L>(from)];
+                    (static_ability_of(s, t, from, a), source, None, a.order)
                 }
-                let source = s.battlefield()[position::<L>(from)];
-                (static_ability_of(s, t, from, a), source)
             }
             // An emblem's ability, whose source the layers keep as they keep a permanent's.
             (Target::Emblem { .. }, _) => {
                 let Some(GrantSource::Permanent(source)) = a.grant_source else {
                     unreachable!("an emblem's effect names the emblem");
                 };
-                (super::emblems::ability_of(t, a), source)
+                (super::emblems::ability_of(t, a), source, None, a.order)
             }
             _ => continue,
         };
@@ -86,7 +96,8 @@ fn list_reaching<L: Layout>(
         ));
         listed = listed.and(reaching.push(Reach {
             source,
-            ability: a.order,
+            merged,
+            ability: index,
             part: a.part,
         }));
     }

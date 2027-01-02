@@ -600,10 +600,6 @@ fn dredge_of<L: Layout>(
 /// ability that gives it. Out of line: only a game with a card that grants dredge has one.
 #[cold]
 #[inline(never)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "names the granting ability by its place on the granting permanent's face"
-)]
 fn granted_dredge<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -611,8 +607,7 @@ fn granted_dredge<L: Layout>(
 ) -> Option<(&'static crate::card::Ability, u8)> {
     let card = s.card_in(s.object_ref(slot), vellum_kernel::reference::Graveyard)?;
     let (reach, n) = s.dredge_from(t, card)?;
-    let face = s.definition(reach.source).face(t);
-    Some((&face.abilities[usize::from(reach.ability)], n))
+    Some((s.reach_ability(t, reach), n))
 }
 
 /// The cards in `player`'s graveyard whose dredge could replace their next draw

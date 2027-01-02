@@ -17,6 +17,8 @@ const ARCHIPELAGORE: &str = names::ARCHIPELAGORE;
 const STARRIX: &str = names::AUSPICIOUS_STARRIX;
 const YIDARO: &str = names::YIDARO_WANDERING_MONSTER;
 const ZILORTHA: &str = names::ZILORTHA_STRENGTH_INCARNATE;
+const CLOUDPIERCER: &str = names::CLOUDPIERCER;
+const RHET_TOMB_MYSTIC: &str = names::RHET_TOMB_MYSTIC;
 
 /// A 4/4 with reach and trample and a mutate cost of {1}{G}{G}.
 const MUTANT: &str = names::GEMRAZER;
@@ -379,6 +381,43 @@ pub const CYCLED_FOUR_TIMES: &[Scenario] =
             ]),
     ];
 
+/// A creature card under a mutated permanent keeps its static abilities that reach other zones
+/// ([CR 702.140e]): mutating Cloudpiercer on top of Rhet-Tomb Mystic still gives creature cards
+/// in hand cycling {1}{U}.
+///
+/// [CR 702.140e]: https://yawgatog.com/resources/magic-rules/#R702140e
+pub const MUTATED_REACHING: &[Scenario] = &[Scenario::new(
+    "Rhet-Tomb Mystic under a mutated creature still grants cycling to creatures in hand",
+)
+.interaction(&[CLOUDPIERCER])
+.battlefield(
+    P0,
+    &[
+        MOUNTAIN,
+        ISLAND,
+        ISLAND,
+        ISLAND,
+        ISLAND,
+        ISLAND,
+        RHET_TOMB_MYSTIC,
+    ],
+)
+.hand(P0, &[CLOUDPIERCER, BEARS])
+.library(P0, &[PLAINS])
+.library(P1, &[ISLAND])
+.actions(&[
+    mutate(CLOUDPIERCER),
+    Resolve,
+    ME.yes(),
+    // Decline Cloudpiercer's mutate trigger ("you may discard a card").
+    Resolve,
+    ME.no(),
+    ME.activates_given(BEARS, 0),
+    Resolve,
+    ME.has(Zone::Graveyard, BEARS, 1),
+    ME.has(Zone::Hand, PLAINS, 1),
+])];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -389,4 +428,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (STARRIX, EXILES_UNTIL_COUNTED),
     (ZILORTHA, LETHAL_BY_POWER),
     (YIDARO, CYCLED_FOUR_TIMES),
+    (RHET_TOMB_MYSTIC, MUTATED_REACHING),
 ];

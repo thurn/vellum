@@ -141,13 +141,8 @@ fn drawn_face_cost<L: Layout>(
 }
 
 /// Notes that the static ability at `reach` applied, for the coverage of card definitions.
-#[allow(
-    clippy::disallowed_methods,
-    reason = "names the granting ability by its place on the granting permanent's face"
-)]
 fn hit_giver<L: Layout>(s: &State<L>, t: &GameTable, reach: Reach<L>) {
-    let face = s.definition(reach.source).face(t);
-    crate::coverage::hit(&face.abilities[usize::from(reach.ability)]);
+    crate::coverage::hit(s.reach_ability(t, reach));
 }
 
 /// Whether a card of the game gives cards in a hand miracle.

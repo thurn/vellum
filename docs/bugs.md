@@ -17831,7 +17831,6 @@ was not found and fixed in the same session. Newest first.
   the payer to arrange them from top to bottom whenever two or more
   non-interchangeable cards arrive in their library. Guard: the bottom-order
   scenario in `engine/cards/cards_2002/jud/battlefield_scrounger.rs`.
-
 - **Copying a source card to cast during resolution offered nothing after the
   card left its zone** (CR 608.2h, CR 707.12). When an ability such as the one
   Q, Stacking the Deck grants to an exiled card resolved with
@@ -17906,3 +17905,16 @@ was not found and fixed in the same session. Newest first.
   `copies_offered_and_added_token_follow_chosen_order` and
   `copies_offered_and_create_instead_follow_chosen_order` in
   `engine/crates/vellum_rules_tests/tests/all/added_to_types.rs`.
+- **Static abilities of cards under a mutated creature stopped reaching other
+  zones** (CR 702.140e). Mutating Cloudpiercer on top of Rhet-Tomb Mystic caused
+  creature cards in hand to lose cycling `{1}{U}` because `list_reaching` in
+  `engine/crates/vellum_rules/src/continuous/layers/other_zones.rs` skipped
+  static abilities flagged with `merged::MERGED`, and `Reach` in
+  `engine/crates/vellum_kernel/src/query/zone_characteristics.rs` named an
+  ability only by its index on the permanent's top face. `Reach` now records an
+  optional merged-face position, `list_reaching` records reaching static
+  abilities from cards under a merged permanent, and `State::reach_face` and
+  `State::reach_ability` resolve the printing card and face for `reach_spec`,
+  `static_card_grants`, and the rules callers that read a reaching ability.
+  Guard: `MUTATED_REACHING` in
+  `engine/crates/vellum_cards/src/library/mutations_and_cycles.rs`.

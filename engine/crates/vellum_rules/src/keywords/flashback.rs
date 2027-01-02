@@ -217,20 +217,12 @@ fn granted_by<L: Layout>(
     }
     let card = s.card_in(s.object_ref(slot), Graveyard)?;
     let (reach, cost) = s.flashback_from(t, card, accepts)?;
-    Some((
-        terms(t, player, cost),
-        s.definition(reach.source).record(t).0,
-        cost,
-    ))
+    Some((terms(t, player, cost), s.reach_face(t, reach).0, cost))
 }
 
 /// Notes that the static ability that gives the card in `slot` flashback did what it says, as
 /// the card is cast under `permission` for it, or `for_mana` for a cost with colored mana
 /// ([`crate::coverage`]).
-#[allow(
-    clippy::disallowed_methods,
-    reason = "marks the flashback ability covered, by its place on the granting permanent's face"
-)]
 pub(crate) fn hit_granted<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -242,8 +234,7 @@ pub(crate) fn hit_granted<L: Layout>(
         && let Some(card) = s.card_in(s.object_ref(slot), Graveyard)
         && let Some((reach, _)) = s.flashback_from(t, card, &|cost| has_colored(cost) == for_mana)
     {
-        let face = s.definition(reach.source).face(t);
-        crate::coverage::hit(&face.abilities[usize::from(reach.ability)]);
+        crate::coverage::hit(s.reach_ability(t, reach));
     }
 }
 

@@ -157,10 +157,6 @@ pub(super) fn sources<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> B
 
 /// Notes that the static ability that gives the card in `slot` the way it is cast with did what
 /// it says, as the card is cast for `costs` ([`crate::coverage`]).
-#[allow(
-    clippy::disallowed_methods,
-    reason = "marks the granting ability covered, by its place on the granting permanent's face"
-)]
 pub(in crate::casting) fn hit_granted<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -181,7 +177,6 @@ pub(in crate::casting) fn hit_granted<L: Layout>(
         return;
     };
     if let Some(reach) = reach(s, t, slot, granted) {
-        let face = s.definition(reach.source).face(t);
-        crate::coverage::hit(&face.abilities[usize::from(reach.ability)]);
+        crate::coverage::hit(s.reach_ability(t, reach));
     }
 }
