@@ -100,6 +100,17 @@ pub(super) fn try_resolve<L: Layout>(
         }
     } else if ability.kind() != AbilityKind::Triggered {
         return Ok(BatchOutcome::PeelOne);
+    } else if entry.batch.count() == 1
+        && ability.chapter_numbers().is_some()
+        && entry.source().is_some_and(|source| {
+            s.permanent(source).is_some()
+                && s.multiplicity(source.slot) > 1
+                && crate::saga::reached_final_chapter(s, t, source.slot)
+        })
+    {
+        // Even if the trigger fails to resolve (illegal targets or intervening "if"), its Saga
+        // token must split off first so the state-based action sacrifices it (see CR 715.4).
+        return Ok(BatchOutcome::PeelOne);
     }
     let legal = legal_targets(s, t, &entry, ability);
     // see CR 608.2b: if all targets are illegal, the whole batch fails to resolve.

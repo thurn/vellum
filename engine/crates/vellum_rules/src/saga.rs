@@ -312,6 +312,19 @@ fn final_chapter<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Optio
     chapters(s, t, slot).map(|(_, _, _, (_, last))| last).max()
 }
 
+/// Whether `slot` has at least as many lore counters as its final chapter number, assuming it has
+/// at least one chapter ability (see [CR 715.2d] and [CR 715.4]).
+///
+/// [CR 715.2d]: https://yawgatog.com/resources/magic-rules/#R7152d
+/// [CR 715.4]: https://yawgatog.com/resources/magic-rules/#R7154
+pub(crate) fn reached_final_chapter<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    // Chapters are listed from the first, so a Saga that has more to tell mostly says so
+    // before all its abilities are read.
+    let lore = s.counters_of(slot, CounterKind::Lore);
+    let mut last_chapters = chapters(s, t, slot).map(|(.., (_, last))| last).peekable();
+    last_chapters.peek().is_some() && last_chapters.all(|chapter| lore >= L::Count::from(chapter))
+}
+
 /// The `sagas` that must be sacrificed in the current state-based action batch. The last chapter
 /// is read from current abilities. Waiting and stacked triggers are read from the definitions
 /// recorded when they triggered, so a change in characteristics cannot erase them.
@@ -334,13 +347,7 @@ pub(crate) fn completed<L: Layout>(
     sagas: Bitboard<L::Slot>,
 ) -> Bitboard<L::Slot> {
     sagas.filter(|slot| {
-        // Chapters are listed from the first, so a Saga that has more to tell mostly says so
-        // before all its abilities are read.
-        let lore = s.counters_of(slot, CounterKind::Lore);
-        let mut last_chapters = chapters(s, t, slot).map(|(.., (_, last))| last).peekable();
-        if last_chapters.peek().is_none()
-            || last_chapters.any(|chapter| lore < L::Count::from(chapter))
-        {
+        if !reached_final_chapter(s, t, slot) {
             return false;
         }
         let source = Some(s.object_ref(slot));

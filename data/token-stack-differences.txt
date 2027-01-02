@@ -2,12 +2,6 @@
 # slot each (`just card pairs <name>`). One card file to a line, under its cause. A listed
 # card whose games agree fails its check until its line is removed, so this only gets shorter.
 
-# Stacked Saga tokens that reach their last chapter are not all sacrificed.
-cards_2023_h1/ltc/of_herbs_and_stewed_rabbit
-cards_2024_h2/acr/the_revelations_of_ezio
-cards_2025_h2/spm/kravens_last_hunt
-cards_2026_q4/trk/the_wrath_of_khan
-
 # A static ability of stacked tokens that raises power and toughness counts the token's twins differently.
 cards_2010/roe/champions_drake
 cards_2010/roe/coralhelm_commander
@@ -185,6 +179,7 @@ cards_2025_h1/fic/garland_royal_kidnapper
 cards_2025_h2/spm/mysterio_master_of_illusion
 
 # The engine or its automatic payment picks among alike permanents by slot, so a different one ends up tapped, damaged or removed.
+cards_2026_q4/trk/the_wrath_of_khan
 cards_2001/pls/quirion_dryad
 cards_2003/scg/faces_of_the_past
 cards_2003/scg/form_of_the_dragon

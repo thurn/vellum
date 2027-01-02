@@ -24,6 +24,24 @@ was not found and fixed in the same session. Newest first.
   in `stacks/tests/alike.rs` and the paired-game checks for the 24 cards removed
   from `data/token-stack-differences.txt`.
 
+- **Stacked Saga tokens that reached their final chapter stayed on the
+  battlefield until all of their chapter triggers resolved** (CR 715.4). In a
+  `Large` game, when three alike Saga tokens shared one slot and their final
+  chapter triggered, all three stayed on the battlefield after the first and
+  second triggers left the stack instead of sacrificing one token after each.
+  `part_one_token` in `stack/batch/members.rs` skipped splitting a token off a
+  stack when `ignores_its_source` returned true, and `try_resolve` in
+  `stack/batch/mod.rs` popped a single-copy trigger with illegal targets or a
+  failed intervening "if" before `part_one_token` ran. Both now split one token
+  off when a chapter ability resolves (or fails to resolve) from a stacked Saga
+  that has reached its final chapter (`saga::reached_final_chapter`), so the
+  state-based action sacrifices that token once its trigger leaves the stack.
+  Guard: `each_stacked_saga_is_sacrificed_as_its_own_final_chapter_resolves`
+  and `each_stacked_saga_is_sacrificed_even_when_its_final_chapter_fizzles` in
+  `stacked_sagas.rs`, and `just card pairs` for the affected Saga cards.
+  No type stops a batch resolution rule from leaving a stack intact when a
+  state-based action tracks triggers per source.
+
 - **Swift Reconfiguration left an Equipment creature an Equipment** (CR 205.1a).
   Enchanted, Rabbit Battery was an Equipment Vehicle, and Arlinn's 0 would have
   kept any creature type she had gained. Both card files added a subtype where
@@ -418,7 +436,6 @@ was not found and fixed in the same session. Newest first.
   ordinary ability's colors. Guard: a test in `waterbend.rs` with a printed and
   a granted ability, paying as a spell is cast and as one resolves. No type or
   check makes a list of mana options cover every ability of a source.
-
 - **A spell was offered that only its own reveal could pay for.** Casting
   Arahbo, Roar of the World with Sacellum Godspeaker counted Arahbo among the
   creature cards to reveal for mana, but it has left the hand by then (CR
@@ -16856,7 +16873,6 @@ was not found and fixed in the same session. Newest first.
   it now counts a player only if their action did something, and every accepted
   search. Guard: a scenario on Tempt with Immortality. No type or check makes an
   instruction that counts players read what each one's action did.
-
 - **A player with two permissions to play a card from their graveyard was never
   asked which one they used** (CR 601.3). With Lurrus of the Dream-Den and Serra
   Paragon, a spell always used Lurrus's permission and so could not gain Serra
@@ -16866,7 +16882,6 @@ was not found and fixed in the same session. Newest first.
   where the open permissions differ. Guard: scenarios in `graveyard_plays.rs`
   and the tests in `graveyard_types.rs`. No check can tell a fixed order from a
   choice the rules leave to the player.
-
 - **An activated ability forgot how often it had resolved once its source left**
   (CR 113.7a). With Bronze Cudgels' "+X/+0, where X is the number of times this
   ability has resolved this turn" activated three times, destroying the Cudgels
@@ -16877,7 +16892,6 @@ was not found and fixed in the same session. Newest first.
   `StackEntry::resolutions_mut`. Guard: two scenarios on Bronze Cudgels, and the
   card table refuses an activated ability that asks for the count and also uses
   that X (`keeps_resolutions`).
-
 - **Breathless Knight counted a creature that another player cast from a
   graveyard** (CR 601.2). Its controller got the +1/+1 counter for "you cast it
   from a graveyard" after taking the spell with Aethersnatch, or the creature
@@ -16890,7 +16904,6 @@ was not found and fixed in the same session. Newest first.
   file, and the card's text now renders as its Oracle text with no entry in
   `data/card-text-allowlist.json`. No check can tell which player an entry in
   that list leaves out.
-
 - **A copy of Vecna had none of the triggered abilities of the exiled cards**
   (CR 707.2). The token that The Book of Vile Darkness creates reads those
   abilities from the cards linked to it, and a Clone or a token copy had no
@@ -16901,7 +16914,6 @@ was not found and fixed in the same session. Newest first.
   tests in `vecna.rs` copy the token as a card enters, as a token and as a
   creature becomes a copy of a copy. Every way to make a copy passes an
   `Inherited`, so a new one can't leave the link out.
-
 - **A player with two permissions to cast one spell each turn from the top of
   their library was never asked which one a cast used** (CR 601.3, CR 607.2a).
   With two Cemetery Illuminators that had exiled cards of different types, the
@@ -16913,7 +16925,6 @@ was not found and fixed in the same session. Newest first.
   tests in `shared_card_types.rs` and `once_each_turn_plays.rs`, and scenarios
   on The Fourth Doctor. No check can tell a fixed order from a choice the rules
   leave to the player.
-
 - **Coin flips that nobody wins were told as won or lost** (CR 705.2). Rakdos,
   the Showstopper flips a coin for each creature, and the log and the banner
   said "You lost the flip" for tails without naming the creature. Instructions
@@ -16921,7 +16932,6 @@ was not found and fixed in the same session. Newest first.
   lost. They now note `Event::CoinFace`, which says heads or tails and the
   permanent the coin was for. Guard: no trigger matches the new event, and
   `each_coin_of_rakdos_names_its_creature` reads what both players are shown.
-
 - **Whirlwind Denial did not say which ability a payment saved** (CR 118.12a).
   Two triggers of one creature were asked about with the same card named, and an
   ability whose source was in a hidden zone with no card at all. A question
@@ -16931,7 +16941,6 @@ was not found and fixed in the same session. Newest first.
   `whirlwind_denial_says_which_ability_of_a_creature_it_asks_about` and the
   card's scenario, whose spec moments stop at each question. No type makes a new
   question about an ability name its place.
-
 - **Rewinding a game lost a waiting control of a player** (CR 724.1b). After a
   rewind to a turn's beginning, or a rebuild where a replay stopped, a player
   under Mindslaver decided for themselves in the turn that should have been
@@ -16941,7 +16950,6 @@ was not found and fixed in the same session. Newest first.
   and `an_old_save_with_a_waiting_mindslaver_still_loads`. Nothing makes a new
   `Payload` that outlasts a turn name its loss: `Effects::lingering` lets an
   effect on a player be unsaid.
-
 - **A state trigger of stacked tokens triggered once instead of once for each
   token** (CR 603.8). With three Barbarian Outcast, Covetous Dragon, Last Laugh
   or Tethered Griffin tokens in one stack, meeting the state condition

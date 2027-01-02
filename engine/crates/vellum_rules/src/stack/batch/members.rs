@@ -124,7 +124,11 @@ pub(in crate::stack) fn part_one_token<L: Layout>(
         return Ok(());
     };
     if let Some(stack) = stack_of(s, source)
-        && !ignores_its_source(t, ability)
+        && (!ignores_its_source(t, ability)
+            // Once a stacked Saga has reached its final chapter, each token is sacrificed after
+            // its own chapter trigger leaves the stack (see CR 715.4).
+            || (ability.chapter_numbers().is_some()
+                && crate::saga::reached_final_chapter(s, t, stack.slot)))
     {
         let about_itself = object == source;
         let one = Some(split_off(s, t, sink, stack)?);
