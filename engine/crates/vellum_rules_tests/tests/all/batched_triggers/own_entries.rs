@@ -133,17 +133,19 @@ fn a_listener_that_died_hears_each_token_of_the_stack() {
 /// • You gain 1 life."
 static MODAL_TOKEN: CardDef = creature_card!(
     "Test Modal Token",
-    &[Ability::triggered(&Trigger::ENTERS).choosing(&vellum_card::Modal::choose_one(&[
-        vellum_card::Mode::new(
-            &Effect::Modify {
-                objects: Objects::This,
-                modifications: &[Modification::ModifyPt(1, 1)],
-                duration: vellum_card::Duration::EndOfTurn,
-            },
-            &[],
-        ),
-        vellum_card::Mode::new(&gain_life(you(), 1), &[]),
-    ]))]
+    &[
+        Ability::triggered(&Trigger::ENTERS).choosing(&vellum_card::Modal::choose_one(&[
+            vellum_card::Mode::new(
+                &Effect::Modify {
+                    objects: Objects::This,
+                    modifications: &[Modification::ModifyPt(1, 1)],
+                    duration: vellum_card::Duration::EndOfTurn,
+                },
+                &[],
+            ),
+            vellum_card::Mode::new(&gain_life(you(), 1), &[]),
+        ]))
+    ]
 );
 /// "When this creature enters, you may gain 1 life."
 static ASKING_TOKEN: CardDef = creature_card!(
@@ -189,7 +191,9 @@ fn modal_triggered_ability_splits_one_token_per_copy() {
         .battlefield()
         .iter()
         .filter(|&&sl| s.definition_name(&t, sl) == MODAL_TOKEN.name)
-        .flat_map(|&sl| std::iter::repeat_n(i64::from(s.power(&t, sl)), s.multiplicity(sl) as usize))
+        .flat_map(|&sl| {
+            std::iter::repeat_n(i64::from(s.power(&t, sl)), s.multiplicity(sl) as usize)
+        })
         .collect();
     powers.sort();
     assert_eq!(powers, vec![1, 1, 2]);
@@ -208,7 +212,9 @@ fn part_one_token_keeps_battlefield_order_before_later_creatures() {
         match next(&mut s, &t, &mut x, &mut Replay) {
             Step::Decide(d) => {
                 if d.kind == DecisionKind::YesNo {
-                    let no = options(&d).position(|opt| opt == Opt::No).expect("No option");
+                    let no = options(&d)
+                        .position(|opt| opt == Opt::No)
+                        .expect("No option");
                     apply(&mut s, &t, &mut x, &mut Replay, Choice(no as u16));
                     break;
                 }
