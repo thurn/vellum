@@ -3,8 +3,6 @@
 # card whose games agree fails its check until its line is removed, so this only gets shorter.
 
 # The targets or objects offered to an ability of stacked tokens, or while tokens are stacked, differ.
-cards_2025_h1/tdc/transforming_flourish
-cards_2026_q1/tmc/super_combo
 
 # Tokens that die or leave together as one stack are counted differently by what reads how many did.
 cards_2001/ody/impulsive_maneuvers
