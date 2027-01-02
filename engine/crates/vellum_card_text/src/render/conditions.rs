@@ -42,7 +42,6 @@ mod turns;
 mod whole_zone;
 mod without_you;
 pub(super) use kind::kind_of;
-use moved::cast_from_outside_the_hand;
 use turns::first_of_turn;
 use whole_zone::in_a_single_graveyard;
 use whole_zone::whole_zone;
@@ -348,14 +347,6 @@ impl Ctx {
                 let from = cast_zone(zone);
                 format!("it entered from {from} or you cast it from {from}")
             }
-            Condition::Any(parts) if cast_from_outside_the_hand(parts) => {
-                if self.is_a_spell() {
-                    "this spell was cast from anywhere other than your hand".to_owned()
-                } else {
-                    let what = self.condition_subject(Objects::This);
-                    format!("you cast {what} from anywhere other than your hand")
-                }
-            }
             Condition::YouDiscarded(objects) => {
                 format!(
                     "you discarded {} this turn",
@@ -639,7 +630,7 @@ impl Ctx {
     /// What a condition about whether objects are somewhere is about: "it" for the object the
     /// ability is on, as the trigger has named it already ("When this Aura enters, if it's on
     /// the battlefield").
-    fn condition_subject(&mut self, objects: Objects) -> String {
+    pub(super) fn condition_subject(&mut self, objects: Objects) -> String {
         match objects {
             Objects::This => self.naming(objects, "it".to_owned()),
             objects @ (Objects::Target(_)

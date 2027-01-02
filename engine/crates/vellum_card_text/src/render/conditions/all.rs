@@ -19,15 +19,20 @@ impl Ctx {
         if let Some(clause) = self.both_cast(conditions) {
             return clause;
         }
-        // "If this spell was cast from anywhere other than your hand": it was cast, so a copy
-        // is left out, and the zone it was cast from was not your hand.
+        // "If this spell was cast from anywhere other than your hand" or "if you cast it from
+        // anywhere other than your hand": it was cast, so a copy or an uncast permanent is left
+        // out, and the zone it was cast from was not your hand.
         if let &[
-            Condition::Cast(Objects::This),
-            Condition::Not(&Condition::CastFrom(Objects::This, Zone::Hand)),
+            Condition::Cast(objects),
+            Condition::Not(&Condition::CastFrom(other, Zone::Hand)),
         ] = conditions
-            && self.is_a_spell()
+            && objects == other
         {
-            return "this spell was cast from anywhere other than your hand".to_owned();
+            if objects == Objects::This && self.is_a_spell() {
+                return "this spell was cast from anywhere other than your hand".to_owned();
+            }
+            let what = self.condition_subject(objects);
+            return format!("you cast {what} from anywhere other than your hand");
         }
         // "If a nonland permanent is sacrificed this way": something was, and it was one.
         if let &[Condition::Did, Condition::Is(Objects::Sacrificed, filter)] = conditions {

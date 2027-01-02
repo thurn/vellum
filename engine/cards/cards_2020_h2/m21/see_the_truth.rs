@@ -9,11 +9,12 @@
 // Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
-const NOT_FROM_HAND: Condition = Condition::Any(&[
-    Condition::CastFrom(Objects::This, Zone::Graveyard),
-    Condition::CastFrom(Objects::This, Zone::Exile),
-    Condition::CastFrom(Objects::This, Zone::Library),
-    Condition::CastFrom(Objects::This, Zone::Command),
+
+/// A copy was never cast. A cast from another player's hand or from outside the game is one
+/// from anywhere other than your hand too.
+const NOT_FROM_HAND: Condition = Condition::All(&[
+    Condition::Cast(Objects::This),
+    Condition::Not(&Condition::CastFrom(Objects::This, Zone::Hand)),
 ]);
 
 pub static CARD: CardDef = Printed::SeeTheTruth
@@ -28,3 +29,24 @@ pub static CARD: CardDef = Printed::SeeTheTruth
         LibraryOrder::Any,
     ))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "cast from another player's hand with Sen Triplets, puts all three cards into your hand",
+    )
+    .interaction(&[Card::SenTriplets])
+    .at(2, P1, TurnStep::End)
+    .battlefield(P0, &[Card::SenTriplets, Card::Island, Card::Island])
+    .hand(P1, &[Card::SeeTheTruth])
+    .library(P0, &[Card::Island; 4])
+    .library(P1, &[Card::Swamp; 4])
+    .actions(&[
+        advance_to(3, TurnStep::PrecombatMain),
+        ME.casts(Card::SeeTheTruth),
+        Resolve,
+        ME.has(Zone::Hand, Card::Island, 4),
+    ])];
+}

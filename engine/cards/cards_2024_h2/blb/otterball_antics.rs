@@ -13,16 +13,18 @@
 use crate::prelude::*;
 pub static OTTER: CardDef = Token::OtterToken.abilities(&[Ability::prowess()]).card();
 
+/// A copy was never cast. A cast from another player's hand or from outside the game is one
+/// from anywhere other than your hand too.
+const NOT_FROM_HAND: Condition = Condition::All(&[
+    Condition::Cast(Objects::This),
+    Condition::Not(&Condition::CastFrom(Objects::This, Zone::Hand)),
+]);
+
 pub static CARD: CardDef = Printed::OtterballAntics
     .abilities(&[Ability::spell().effect(&sequence(&[
         create_tokens(you(), &OTTER, 1),
         if_then(
-            Condition::Any(&[
-                Condition::CastFrom(Objects::This, Zone::Graveyard),
-                Condition::CastFrom(Objects::This, Zone::Exile),
-                Condition::CastFrom(Objects::This, Zone::Library),
-                Condition::CastFrom(Objects::This, Zone::Command),
-            ]),
+            NOT_FROM_HAND,
             &add_counters(those(), CounterKind::PlusOne, 1),
         ),
     ]))])
@@ -32,3 +34,27 @@ pub static CARD: CardDef = Printed::OtterballAntics
     }])
     .card()
     .creating(&[&OTTER]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const OTTER: &str = "Otter Token";
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "cast from another player's hand with Sen Triplets, puts a +1/+1 counter on the Otter",
+    )
+    .interaction(&[Card::SenTriplets])
+    .at(2, P1, TurnStep::End)
+    .battlefield(P0, &[Card::SenTriplets, Card::Island, Card::Island])
+    .hand(P1, &[Card::OtterballAntics])
+    .library(P0, &[Card::Island; 4])
+    .library(P1, &[Card::Swamp; 4])
+    .actions(&[
+        advance_to(3, TurnStep::PrecombatMain),
+        ME.casts(Card::OtterballAntics),
+        Resolve,
+        ME.controls(OTTER, 1),
+        ME.counters(OTTER, CounterKind::PlusOne, 1),
+    ])];
+}
