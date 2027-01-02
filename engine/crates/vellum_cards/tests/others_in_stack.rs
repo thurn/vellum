@@ -142,3 +142,43 @@ fn shared_animosity_counts_the_other_attackers_of_the_stack() {
     }
     assert_eq!(life - s.player(Seat::P1).life(), 9);
 }
+
+/// With Forgotten Ancient holding one +1/+1 counter beside three Grizzly Bears tokens, choosing 0
+/// counters for each token still leaves the counter to move, so the player is asked about all
+/// three tokens whether they share a slot or occupy separate ones.
+#[test]
+fn forgotten_ancient_asks_about_each_token_when_given_zero() {
+    use vellum_engine::state::CounterKind;
+    for stacked in [false, true] {
+        let (t, _) = large_game(
+            &[
+                (1, "Forgotten Ancient"),
+                (1, names::GRIZZLY_BEARS),
+                (20, names::FOREST),
+            ],
+            &[(20, names::PLAINS)],
+        );
+        let t = if stacked { t } else { t.without_batches() };
+        let mut s = first_main(&t);
+        let ancient = put_card(&t, &mut s, Seat::P0, "Forgotten Ancient", Zone::Battlefield);
+        s.board()
+            .set_counters(ancient, CounterKind::PlusOne, 1)
+            .unwrap();
+        put_token_stack(&t, &mut s, Seat::P0, names::GRIZZLY_BEARS, 3);
+        let mut asked = 0;
+        let start_turn = s.turn().number();
+        while s.turn().number() <= start_turn + 2 {
+            let d = decide(&t, &mut s);
+            if d.kind == DecisionKind::Mode && d.player == Seat::P0 {
+                asked += 1;
+                choose(&t, &mut s, &d, |opt| opt == Opt::Number(0));
+            } else {
+                pass(&t, &mut s);
+            }
+            if asked > 0 && d.kind == DecisionKind::Priority && s.stack().is_empty() {
+                break;
+            }
+        }
+        assert_eq!(asked, 3, "stacked={stacked}");
+    }
+}

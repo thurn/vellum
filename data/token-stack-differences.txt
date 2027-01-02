@@ -27,8 +27,6 @@ cards_2012/avr/druids_repository
 cards_2020_h1/c20/tayam_luminous_enigma
 
 # One game asks a player for a decision, or gives priority, that the other does not.
-cards_2003/scg/forgotten_ancient
-cards_2025_h2/tla/beetle_headed_merchants
 cards_2005/bok/kitsune_palliator
 cards_2006/tsp/pulmonic_sliver
 cards_2012/avr/divine_deflection

@@ -492,17 +492,23 @@ fn both_ask(
         // A choice among permanents that read the same, such as which of three to tap, is
         // asked only where they are apart. A stack leaves one answer, which is given
         // silently, so it is given here too. The same holds when a shared slot auto-answered an
-        // earlier target spec and moved on to the next.
+        // earlier target spec or ChooseObject step and moved on to the next, but not when both
+        // games are asking the exact same ChooseObject decision.
         let ahead = match (a.0.s.pending(), b.0.s.pending()) {
             (Pending::Casting(ca), Pending::Casting(cb)) => {
                 ca.spec.index() > cb.spec.index() || ca.step != cb.step
             }
-            _ => matches!(
-                (&x, &y),
+            _ => match (&x, &y) {
                 (Step::Decide(dx), Step::Decide(dy))
                     if dx.kind == DecisionKind::ChooseObject
-                        && dy.kind == DecisionKind::ChooseObject
-            ),
+                        && dy.kind == DecisionKind::ChooseObject =>
+                {
+                    dx.prompt != dy.prompt
+                        || dx.filter != dy.filter
+                        || options(&mut a.0, dx) != options(&mut b.0, dy)
+                }
+                _ => false,
+            },
         };
         if passed <= CATCH_UP && b.takes_alike(&x, &y, ahead) {
             passed += 1;

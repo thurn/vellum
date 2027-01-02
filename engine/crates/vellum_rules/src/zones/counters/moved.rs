@@ -9,6 +9,7 @@
 
 use vellum_card::{Amount, Objects, Players};
 use vellum_kernel::reference::Permanent;
+use vellum_kernel::stacks::TokenMultiplicity as _;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::{Putter, Together, any, listened};
@@ -296,22 +297,31 @@ pub(crate) fn distribute<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     let mut left = any::on(run.state(), source.slot(), Some(kind));
-    let mut named = run.permanents(to).slots();
-    named.remove(source.slot());
-    // No token gets more than one share of a counter, so no more tokens than counters matter.
-    let game = run.game();
-    let mut recipients = crate::zones::tokens::stack::apart(game.state, game.sink, named, left)?;
+    let mut recipients = run.state().others(run.permanents(to).slots(), source.slot());
     let mut shares: Vec<(L::Slot, u64)> = Vec::new();
     while left > 0
         && let Some(slot) = recipients.min(|slot| slot)
     {
-        recipients.remove(slot);
         let game = run.game();
         if crate::continuous::rule_change::permanent_cant_get_counters(
             game.state, game.table, slot, kind,
         ) {
+            recipients.remove(slot);
             continue;
         }
+        // A player may give 0 counters to a token and still have counters left to move onto its
+        // twins, so split one token off at a time instead of at most `left` up front. When
+        // `source` shares a stack with twins, `others` keeps `source.slot()` so its twins are
+        // split off first, and the last remaining token (`source` itself) is skipped.
+        let slot = if L::Multiplicity::SUPPORTED && game.state.multiplicity(slot) > 1 {
+            crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?
+        } else {
+            recipients.remove(slot);
+            if slot == source.slot() {
+                continue;
+            }
+            slot
+        };
         let numbers = numbers_to::<L>(left)?;
         let most = u8::try_from(left).unwrap_or(u8::MAX);
         let question = Decision::options(
