@@ -7,7 +7,7 @@ use vellum_card::{
     Effect, FaceIx, Filter, Governed, LayerSpec, Modification, Node, Objects, Players, Replaced,
     Stat, StatValue, Subject, Subtype, Supertypes, TriggerEvent, TurnStep, Types, Zone,
 };
-use vellum_scenario::{Action, GameFormat, P0, P1, P2, Permanent, Scenario};
+use vellum_scenario::{Action, Assertion, GameFormat, P0, P1, P2, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM};
 
 use super::opening::{Opening, matches, source_name};
@@ -422,6 +422,32 @@ pub(in crate::derive) fn named_copies(def: &'static CardDef) -> Vec<Opening> {
     if !counted.contains(&true) {
         return Vec::new();
     }
+    if cast_forbids_own_name(def) {
+        return [
+            (P0, "blocked by a copy you control"),
+            (P1, "blocked by a copy an opponent controls"),
+        ]
+        .into_iter()
+        .filter(|(seat, _)| counted[seat.index()])
+        .map(|(seat, label)| {
+            let mut opening = Opening::new(def, Place::Hand, label);
+            let player = &mut opening.start.setup.players[seat.index()];
+            let mut board = player.permanents.to_vec();
+            board.push(Permanent::new(def.name).tapped());
+            player.permanents = Vec::leak(board);
+            opening.stimuli.extend([
+                Stimulus::Act(Action::assert(Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: def.name,
+                    available: false,
+                })),
+                Stimulus::Keep,
+            ]);
+            opening
+        })
+        .collect();
+    }
     if def.front().supertypes.contains(Supertypes::LEGENDARY) {
         let mut openings = Vec::new();
         if counted[P0.index()] {
@@ -434,6 +460,27 @@ pub(in crate::derive) fn named_copies(def: &'static CardDef) -> Vec<Opening> {
     } else {
         vec![beside("beside two copies of itself", [2, 1])]
     }
+}
+
+/// Whether `def`'s front face may be cast only while no permanent with its own name is on the
+/// battlefield, such as "Cast this spell only if no permanents named <name> are on the
+/// battlefield."
+fn cast_forbids_own_name(def: &CardDef) -> bool {
+    let named = Filter::Named(def.name);
+    let matches_own = |filter: Filter| {
+        filter == named || matches!(filter, Filter::All(parts) if parts.contains(&named))
+    };
+    matches!(
+        def.front().cast_condition,
+        Some(Condition::Not(Condition::Compare(
+            Amount::Count(Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            }),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        ))) if matches_own(*filter)
+    )
 }
 
 /// The ability's condition. A static ability with layer effects keeps it with those effects.

@@ -352,7 +352,7 @@ fn printed_battlefield_filters_have_a_partner_in_the_pool() {
             // Skip filters that `matches` with `printed` can never evaluate to `Some(true)`
             // on a starting board permanent (for example combat states, designations,
             // modifications, or values chosen as a permanent enters).
-            if !printed_outcomes(filter).0 || forbids_own_name(def, filter) {
+            if !printed_outcomes(filter).0 {
                 return;
             }
             for seat in sides(filter) {
@@ -430,24 +430,6 @@ fn printed_possible_on(filter: Filter, seat: Seat) -> bool {
         }
         other => printed_outcomes(other).0,
     }
-}
-
-/// A card that can only be cast while no permanent of its own name is on the battlefield
-/// (such as Tidal Influence) cannot have a starting permanent that meets that filter.
-fn forbids_own_name(def: &CardDef, filter: Filter) -> bool {
-    use vellum_card::{Amount, Comparison, Condition, Objects};
-    matches!(filter, Filter::Named(name) if name == def.name)
-        && matches!(
-            def.front().cast_condition,
-            Some(Condition::Not(Condition::Compare(
-                Amount::Count(Objects::All {
-                    zone: Zone::Battlefield,
-                    filter: Filter::Named(name),
-                }),
-                Comparison::AtLeast,
-                Amount::Fixed(1),
-            ))) if *name == def.name
-        )
 }
 
 /// A name that no card has, such as a token's or one that an effect gives ("becomes a
