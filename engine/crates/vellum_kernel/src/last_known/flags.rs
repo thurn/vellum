@@ -26,6 +26,9 @@ impl KnownFlags {
     /// clause rechecks using last known information after the source has left (see CR 603.4,
     /// see CR 608.2h).
     pub const MONSTROUS: KnownFlags = KnownFlags(1 << 10);
+    /// It was renowned (see CR 702.112b), which an intervening "if it's renowned" clause asks of
+    /// a source that has left the battlefield (see CR 608.2h). Above [`KnownFlags::CAST_BY_ANOTHER`].
+    pub const RENOWNED: KnownFlags = KnownFlags(1 << 10);
 
     /// The low byte and the high byte.
     #[inline]

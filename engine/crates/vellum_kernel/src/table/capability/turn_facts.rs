@@ -342,3 +342,21 @@ pub(in crate::table) fn counted_casts(defs: &[&CardDef]) -> Result<Vec<Filter>, 
     }
     Ok(filters)
 }
+
+/// Renown's own "if it isn't renowned" does nothing once its source has left either way, so a
+/// game whose only question is that one keeps no row for it.
+pub(super) fn reads_renowned(ability: &Ability) -> Capabilities {
+    let mut found = Capabilities::NONE;
+    let renown = matches!(
+        ability.condition(),
+        Some(Condition::Not(Condition::Renowned(Objects::This)))
+    );
+    if !renown {
+        ability.walk(&mut |node| {
+            if matches!(node, Node::Condition(Condition::Renowned(_))) {
+                found = Capability::ReadsRenowned.bit();
+            }
+        });
+    }
+    found
+}

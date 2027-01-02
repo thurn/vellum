@@ -29187,5 +29187,123 @@
       "library, that library is shuffled even if there are no objects in that ",
       "set.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Consul's Lieutenant",
+    "scenario": [
+      "A renowned Consul's Lieutenant killed under its trigger still pumps"
+    ],
+    "reason": [
+      "XMage checks game.getPermanent for RenownedSourceCondition instead of ",
+      "last known information, so killing a renowned Consul's Lieutenant ",
+      "under its attack trigger makes the intervening-if fail and other ",
+      "attackers stay 2/2."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/condition/common/",
+      "RenownedSourceCondition.java#apply"
+    ],
+    "cr": [
+      "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If ",
+      "an effect requires information from the game (such as the number of ",
+      "creatures on the battlefield), the answer is determined only once, ",
+      "when the effect is applied. If the effect requires information from a ",
+      "specific object, including the source of the ability itself, the ",
+      "effect uses the current information of that object if it's in the ",
+      "public zone it was expected to be in; if it's no longer in that zone, ",
+      "or if the effect has moved it from a public zone to a hidden zone, the ",
+      "effect uses the object's last known information. See rule 113.7a. If ",
+      "an ability states that an object does something, it's the object as it ",
+      "exists--or as it most recently existed--that does it, not the ",
+      "ability.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Consul's Lieutenant",
+    "scenario": [
+      "A renowned Consul's Lieutenant killed under its trigger still pumps"
+    ],
+    "reason": [
+      "Forge checks IsPresent$ Card.Self+IsRenowned on the battlefield ",
+      "instead of last known information, so killing a renowned Consul's ",
+      "Lieutenant under its attack trigger makes the intervening-if fail and ",
+      "other attackers stay 2/2."
+    ],
+    "code": "forge-gui/res/cardsfolder/c/consuls_lieutenant.txt#T",
+    "cr": [
+      "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If ",
+      "an effect requires information from the game (such as the number of ",
+      "creatures on the battlefield), the answer is determined only once, ",
+      "when the effect is applied. If the effect requires information from a ",
+      "specific object, including the source of the ability itself, the ",
+      "effect uses the current information of that object if it's in the ",
+      "public zone it was expected to be in; if it's no longer in that zone, ",
+      "or if the effect has moved it from a public zone to a hidden zone, the ",
+      "effect uses the object's last known information. See rule 113.7a. If ",
+      "an ability states that an object does something, it's the object as it ",
+      "exists--or as it most recently existed--that does it, not the ",
+      "ability.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Scab-Clan Berserker",
+    "scenario": [
+      "A renowned Scab-Clan Berserker killed under its trigger still deals 2"
+    ],
+    "reason": [
+      "XMage checks game.getPermanent for RenownedSourceCondition instead of ",
+      "last known information, so killing a renowned Scab-Clan Berserker ",
+      "under its first trigger makes that intervening-if fail and deal no ",
+      "damage."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/condition/common/",
+      "RenownedSourceCondition.java#apply"
+    ],
+    "cr": [
+      "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If ",
+      "an effect requires information from the game (such as the number of ",
+      "creatures on the battlefield), the answer is determined only once, ",
+      "when the effect is applied. If the effect requires information from a ",
+      "specific object, including the source of the ability itself, the ",
+      "effect uses the current information of that object if it's in the ",
+      "public zone it was expected to be in; if it's no longer in that zone, ",
+      "or if the effect has moved it from a public zone to a hidden zone, the ",
+      "effect uses the object's last known information. See rule 113.7a. If ",
+      "an ability states that an object does something, it's the object as it ",
+      "exists--or as it most recently existed--that does it, not the ",
+      "ability.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Scab-Clan Berserker",
+    "scenario": [
+      "A renowned Scab-Clan Berserker killed under its trigger still deals 2"
+    ],
+    "reason": [
+      "Forge checks IsPresent$ Card.Self+IsRenowned on the battlefield ",
+      "instead of last known information, so killing a renowned Scab-Clan ",
+      "Berserker under its first trigger makes that intervening-if fail and ",
+      "deal no damage."
+    ],
+    "code": "forge-gui/res/cardsfolder/s/scab_clan_berserker.txt#T",
+    "cr": [
+      "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If ",
+      "an effect requires information from the game (such as the number of ",
+      "creatures on the battlefield), the answer is determined only once, ",
+      "when the effect is applied. If the effect requires information from a ",
+      "specific object, including the source of the ability itself, the ",
+      "effect uses the current information of that object if it's in the ",
+      "public zone it was expected to be in; if it's no longer in that zone, ",
+      "or if the effect has moved it from a public zone to a hidden zone, the ",
+      "effect uses the object's last known information. See rule 113.7a. If ",
+      "an ability states that an object does something, it's the object as it ",
+      "exists--or as it most recently existed--that does it, not the ",
+      "ability.\""
+    ]
   }
 ]

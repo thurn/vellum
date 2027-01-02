@@ -341,6 +341,12 @@ impl<L: Layout> LastKnown<L> {
         self.flags.contains(KnownFlags::MONSTROUS)
     }
 
+    /// Whether it was renowned as it left (see CR 702.112b).
+    #[inline]
+    pub fn was_renowned(&self) -> bool {
+        self.flags.contains(KnownFlags::RENOWNED)
+    }
+
     /// Whether it had entered the battlefield in the turn it left.
     #[inline]
     pub fn entered_this_turn(&self) -> bool {
@@ -566,13 +572,14 @@ impl<L: Layout> State<L> {
     /// ([`State::marks`]), and so is the last for each player.
     #[inline]
     fn known_marks(&self, slot: L::Slot) -> KnownFlags {
-        let saddled = self
-            .marks(slot)
-            .contains(crate::memos::ObjectMarks::SADDLED);
+        let marks = self.marks(slot);
+        let saddled = marks.contains(crate::memos::ObjectMarks::SADDLED);
+        let renowned = marks.contains(crate::memos::ObjectMarks::RENOWNED);
         let entered = self.tracked(Tracker::EnteredThisTurn, slot);
         let came = self.came_under_control_this_turn(slot);
         let monstrous = self.is_monstrous(slot);
         let known = KnownFlags::when(saddled, KnownFlags::SADDLED)
+            .union(KnownFlags::when(renowned, KnownFlags::RENOWNED))
             .union(KnownFlags::when(entered, KnownFlags::ENTERED_THIS_TURN))
             .union(KnownFlags::when(
                 came,

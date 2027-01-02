@@ -340,7 +340,12 @@ impl<L: Layout> Scene<'_, L> {
             }
             Condition::ReceivedExcessThisTurn(names) => (self.objects(names))
                 .any(|slot| self.s.has_met_for_all(self.t, slot, Met::ReceivedExcess)),
-            // A permanent stays renowned until it leaves the battlefield (see CR 702.112b).
+            // A permanent stays renowned until it leaves the battlefield (see CR 702.112b). A
+            // source that has left is asked of its last known information (see CR 608.2h).
+            Condition::Renowned(Objects::This) if self.source().is_none() => {
+                let row = (self.subject.of.source).and_then(|source| self.s.last_known(source));
+                row.is_some_and(vellum_kernel::state::LastKnown::was_renowned)
+            }
             Condition::Renowned(names) => {
                 let objects = self.objects(names);
                 !objects.is_empty()

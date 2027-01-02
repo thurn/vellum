@@ -72,5 +72,35 @@ pub mod scenarios {
                 stack(0),
                 ME.pt(BEAR, 2, 2),
             ]),
+        // By CR 603.4 and CR 608.2h, the intervening-if recheck uses last known information when
+        // the renowned Lieutenant leaves the battlefield before its attack trigger resolves.
+        Scenario::new("A renowned Consul's Lieutenant killed under its trigger still pumps")
+            .interaction(&[Card::LightningBolt])
+            .battlefield(P0, &[LIEUTENANT, BEAR])
+            .battlefield(P1, &[Card::Mountain])
+            .hand(P1, &[Card::LightningBolt])
+            .library(P0, &[Card::Island, Card::Island, Card::Island])
+            .library(P1, &[Card::Island, Card::Island, Card::Island])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                THEM.passes(),
+                ME.attacks_with(LIEUTENANT),
+                ME.done_attacking(),
+                advance_to(1, TurnStep::EndOfCombat),
+                THEM.life(18),
+                ME.pt(LIEUTENANT, 3, 2),
+                advance_to(3, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                THEM.passes(),
+                ME.attacks_with(LIEUTENANT),
+                ME.attacks_with(BEAR),
+                stack(1),
+                THEM.casts(Card::LightningBolt),
+                THEM.targets(LIEUTENANT),
+                Resolve,
+                ME.has(Zone::Graveyard, LIEUTENANT, 1),
+                ME.pt(BEAR, 3, 3),
+            ]),
     ];
 }

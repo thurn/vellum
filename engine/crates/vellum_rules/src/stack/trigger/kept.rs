@@ -24,6 +24,7 @@ use vellum_card::{Amount, Condition, Effect, Filter, Node, Objects, Players, Spe
 pub(super) const MARKED_SOURCES: Capabilities = Capabilities::any_of([
     Capability::ReadsSaddled,
     Capability::ReadsSuspected,
+    Capability::ReadsRenowned,
     Capability::RemembersCast,
     Capability::RemembersCastZone,
     Capability::ReadsCrewedBy,
@@ -726,6 +727,7 @@ fn keep_marked_sources<L: Layout>(
             && !s.marks(slot).intersects(
                 vellum_kernel::memos::ObjectMarks::SADDLED
                     .union(vellum_kernel::memos::ObjectMarks::SUSPECTED)
+                    .union(vellum_kernel::memos::ObjectMarks::RENOWNED)
                     .union(vellum_kernel::memos::ObjectMarks::ATTACKED_THIS_COMBAT),
             )
         {

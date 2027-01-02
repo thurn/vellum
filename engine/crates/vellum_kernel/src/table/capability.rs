@@ -667,4 +667,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Condition::Monstrous`]), so a monstrous source that leaves while its
     /// ability waits or is on the stack keeps its row (see CR 603.4, see CR 608.2h).
     ReadsMonstrous = 416,
+    /// An ability asks whether a permanent is renowned ([`vellum_card::Condition::Renowned`]),
+    /// other than renown's own "if it isn't renowned", so a renowned permanent keeps that as it
+    /// leaves (see CR 608.2h).
+    ReadsRenowned = 413,
 }

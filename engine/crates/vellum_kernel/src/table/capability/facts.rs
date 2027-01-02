@@ -27,7 +27,7 @@ use x::x_facts;
 
 use super::keywords::counter_capabilities;
 use super::rule_facts::facts_read_by_rule;
-use super::turn_facts::{facts_of_the_turn, object_history, tally_capabilities};
+use super::turn_facts::{facts_of_the_turn, object_history, reads_renowned, tally_capabilities};
 use super::{Capabilities, Capability};
 use crate::mana_memory::marks::spends_snow_as_any_color;
 use crate::trackers::TurnFlag;
@@ -141,7 +141,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
         ability.names_the_entrants_controller(),
         Capability::NamesEntrantsController,
     );
-    found |= of_damage(ability) | super::targets::excess(ability);
+    found |= of_damage(ability) | super::targets::excess(ability) | reads_renowned(ability);
     if let Some(trigger) = ability.trigger() {
         if trigger.delayed
             && trigger.event == vellum_card::TriggerEvent::PlayerLoses

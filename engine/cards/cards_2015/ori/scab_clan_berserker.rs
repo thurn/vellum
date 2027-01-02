@@ -66,5 +66,32 @@ pub mod scenarios {
                 ME.life(17),
                 THEM.life(20),
             ]),
+        // By CR 603.4 and CR 608.2h, the first trigger still deals 2 damage after the second
+        // Bolt kills the renowned Berserker before that trigger resolves.
+        Scenario::new("A renowned Scab-Clan Berserker killed under its trigger still deals 2")
+            .interaction(&[BOLT])
+            .battlefield(P0, &[BERSERKER])
+            .hand(P1, &[BOLT, BOLT])
+            .battlefield(P1, &[Card::Mountain, Card::Mountain])
+            .library(P0, &[Card::Island, Card::Island])
+            .library(P1, &[Card::Island, Card::Island])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                THEM.passes(),
+                ME.attacks_with(BERSERKER),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(18),
+                ME.passes(),
+                THEM.casts(BOLT),
+                THEM.targets_player(ME),
+                stack(2),
+                THEM.casts(BOLT),
+                THEM.targets(BERSERKER),
+                advance_to(1, TurnStep::End),
+                ME.has(Zone::Graveyard, BERSERKER, 1),
+                ME.life(17),
+                THEM.life(14),
+            ]),
     ];
 }
