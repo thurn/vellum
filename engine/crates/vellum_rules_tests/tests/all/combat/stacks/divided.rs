@@ -54,16 +54,25 @@ static WOLF: CardDef = vellum_card::card(
         .abilities(&[Ability::bands_with_other(&Filter::Types(Types::CREATURE))])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &FORMATION, &TOLL, &BRUTE, &owing::PROWLER]);
+static CARDS: CardTable =
+    CardTable::new(&[&LAND, &FORMATION, &TOLL, &BRUTE, &VIPER, &owing::PROWLER]);
 static BRUTE: CardDef = vellum_card::card(
     "Test Brute",
     &[Face::EMPTY.types(Types::CREATURE).power_toughness(4, 4)],
+);
+static VIPER: CardDef = vellum_card::card(
+    "Test Viper",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .power_toughness(4, 4)
+        .keywords(Keywords::TRAMPLE.union(Keywords::DEATHTOUCH))],
 );
 const CARDS_HELD: &Decklist = &[
     (40, "Plains"),
     (4, "Test Formation"),
     (4, "Test Toll"),
     (4, "Test Brute"),
+    (4, "Test Viper"),
     (4, "Prowler"),
 ];
 
@@ -168,5 +177,70 @@ fn a_cost_to_block_is_paid_for_each_token_of_a_stack() {
             apply(&mut g.s, &g.t, &mut g.x, &mut Replay, Choice(0));
         }
         assert_eq!(offered, blocks, "with {lands} lands");
+    }
+}
+
+/// A 4/4 with trample and deathtouch blocked by a stack of two 2/2 tokens and another creature
+/// must assign 2 damage to the stack (one per token) and 1 to the other blocker before trampling
+/// the remaining 1 to the defending player: assigning only 1 to the stack allows no trample.
+#[test]
+fn trample_with_deathtouch_requires_one_point_per_token_of_a_stack() {
+    for (to_stack, expected_second, expected_life) in [(1, vec![], 20), (2, vec![1, 2], 19)] {
+        let mut g = LargeGame::with(&CARDS, CARDS_HELD, 3);
+        let (a, defender) = (g.attacker, g.defender());
+        let viper = g.put_card(a, VIPER.name);
+        let decoy = g.put_card(a, BRUTE.name);
+        let stack = g.put_token_stack(defender, &KNIGHT_TOKEN, 2);
+        let brute = g.put_card(defender, BRUTE.name);
+        // Two banding blockers on another attacker put combat into exact damage division while
+        // keeping Viper's own controller as its assigner, so Viper's stacked blocker stays intact.
+        let wolves = g.put_token_stack(defender, &WOLF, 2);
+        g.pass_to_attackers();
+        g.pick(DecisionKind::Attacker, Opt::attack(viper));
+        g.pick(DecisionKind::Attacker, Opt::attack(decoy));
+        g.finish_attackers();
+        while let Step::Decide(d) = g.step()
+            && d.kind != DecisionKind::Blocker
+        {
+            apply(&mut g.s, &g.t, &mut g.x, &mut Replay, Choice(0));
+        }
+        let viper_ref = g.s.permanent_at(viper).unwrap();
+        let decoy_ref = g.s.permanent_at(decoy).unwrap();
+        for (slot, target) in [(stack, viper_ref), (brute, viper_ref), (wolves, decoy_ref)] {
+            let blocker = g.s.permanent_at(slot).unwrap();
+            g.s.declare_blocker(blocker);
+            g.s.block(blocker, target).unwrap();
+        }
+        let mut second_offered = Vec::new();
+        while let Step::Decide(d) = g.step()
+            && g.s.turn().step() < TurnStep::PostcombatMain
+        {
+            let choice = if d.kind == DecisionKind::DamageDivision && d.about.contains(stack) {
+                let opts = LargeGame::options(&d);
+                let pos = opts
+                    .iter()
+                    .position(|opt| matches!(opt, Opt::Number(n) if n.to_i64() == to_stack))
+                    .expect("stack share offered");
+                Choice::at(pos)
+            } else if d.kind == DecisionKind::DamageDivision && d.about.contains(brute) {
+                second_offered = LargeGame::options(&d)
+                    .into_iter()
+                    .filter_map(|opt| match opt {
+                        Opt::Number(n) => Some(n.to_i64()),
+                        _ => None,
+                    })
+                    .collect();
+                Choice(0)
+            } else {
+                Choice(0)
+            };
+            apply(&mut g.s, &g.t, &mut g.x, &mut Replay, choice);
+        }
+        assert_eq!(second_offered, expected_second, "with {to_stack} to stack");
+        assert_eq!(
+            g.s.player(defender).life().to_i64(),
+            expected_life,
+            "with {to_stack} to stack"
+        );
     }
 }

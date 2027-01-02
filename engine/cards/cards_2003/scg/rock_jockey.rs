@@ -54,5 +54,58 @@ pub mod scenarios {
                 ME.controls(Card::Mountain, 4),
                 ME.deciding(DecisionKind::Priority, 2),
             ]),
+        // A Rock Jockey spell taken from an opponent was still cast this turn, so its new
+        // controller can't play a land until a later turn.
+        Scenario::new("Rock Jockey taken as a spell still stops land plays that turn")
+            .interaction(&[Card::Aethersnatch, Card::VedalkenOrrery])
+            .battlefield(P0, &[Card::Island; 6])
+            .battlefield(
+                P1,
+                &[
+                    Card::VedalkenOrrery,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
+            .hand(P0, &[Card::Aethersnatch, Card::Mountain])
+            .hand(P1, &[JOCKEY])
+            .library(P0, &[Card::Forest, Card::Forest])
+            .library(P1, &[Card::Forest, Card::Forest])
+            .actions(&[
+                ME.passes(),
+                THEM.casts(JOCKEY),
+                ME.casts(Card::Aethersnatch),
+                Resolve,
+                Resolve,
+                ME.controls(JOCKEY, 1),
+                ME.deciding(DecisionKind::Priority, 1),
+                advance_to(3, TurnStep::PrecombatMain),
+                ME.plays(Card::Mountain),
+                ME.controls(Card::Mountain, 1),
+            ]),
+        // An opponent's Rock Jockey cast on P0's turn does not stop P0 from playing a land.
+        Scenario::new("An opponent's Rock Jockey does not stop P0 from playing a land")
+            .interaction(&[Card::VedalkenOrrery])
+            .battlefield(
+                P1,
+                &[
+                    Card::VedalkenOrrery,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
+            .hand(P0, &[Card::Mountain])
+            .hand(P1, &[JOCKEY])
+            .library(P0, &[Card::Forest, Card::Forest])
+            .library(P1, &[Card::Forest, Card::Forest])
+            .actions(&[
+                ME.passes(),
+                THEM.casts(JOCKEY),
+                THEM.controls(JOCKEY, 1),
+                ME.plays(Card::Mountain),
+                ME.controls(Card::Mountain, 1),
+            ]),
     ];
 }

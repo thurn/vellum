@@ -59,34 +59,15 @@ pub(super) fn allows<L: Layout>(
     }
     let deathtouch_possible = t.can(Capability::Deathtouch);
     let has_deathtouch = |source| has(s, source, Keywords::DEATHTOUCH);
-    let needs = s.battlefield().iter().copied().filter_map(|slot| {
-        if !required.contains(slot) {
-            return None;
-        }
-        let shares = division
-            .shares
-            .iter()
-            .filter(|share| share.target == Some(slot));
-        let written = if slot == recipient {
-            amount.to_i64()
-        } else {
-            0
-        };
-        if deathtouch_possible
-            && ((written > 0 && has_deathtouch(division.source))
-                || shares.clone().any(|share| has_deathtouch(share.source)))
-        {
-            return None;
-        }
-        let assigned: i64 = shares.map(|share| share.amount.to_i64()).sum();
-        let each = rule_change::lethal_total(s, t, slot, s.derived(slot).toughness)
-            - vellum_kernel::Number::to_i64(s.object(slot).damage());
-        // Each token of a stack takes its own.
-        let tokens = i64::try_from(s.multiplicity(slot)).unwrap_or(i64::MAX);
-        let missing = each.max(0).saturating_mul(tokens) - assigned - written;
-        (missing > 0).then_some((slot, missing))
-    });
-    let mut needs: Vec<_> = needs.collect();
+    let mut needs = blocker_needs(
+        s,
+        t,
+        division,
+        recipient,
+        amount,
+        required,
+        deathtouch_possible,
+    );
     if needs.is_empty() {
         return true;
     }
@@ -119,13 +100,72 @@ pub(super) fn allows<L: Layout>(
         }
     }
     if deathtouch.is_empty() {
-        return can_assign(&needs, &ordinary);
+        let plain: Vec<_> = needs
+            .iter()
+            .map(|&(slot, missing, _)| (slot, missing))
+            .collect();
+        return can_assign(&plain, &ordinary);
     }
-    let unit_needs: Vec<_> = needs.iter().map(|&(slot, _)| (slot, 1)).collect();
+    let unit_needs: Vec<_> = needs
+        .iter()
+        .map(|&(slot, missing, each)| (slot, missing / each + i64::from(missing % each != 0)))
+        .collect();
     if can_assign(&unit_needs, &deathtouch) {
         return true;
     }
     !ordinary.is_empty() && assign_deathtouch(&mut needs, &ordinary, &mut deathtouch, 0)
+}
+
+/// Remaining damage each blocker in `required` still needs for lethal, together with the lethal
+/// damage one token of its stack requires. Each point of deathtouch damage covers one token of a
+/// stack (see CR 702.2c).
+fn blocker_needs<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    division: &DamageDivision<L>,
+    recipient: L::Slot,
+    amount: L::Count,
+    required: Bitboard<L::Slot>,
+    deathtouch_possible: bool,
+) -> Vec<(L::Slot, i64, i64)> {
+    let has_deathtouch = |source| has(s, source, Keywords::DEATHTOUCH);
+    s.battlefield()
+        .iter()
+        .copied()
+        .filter_map(|slot| {
+            if !required.contains(slot) {
+                return None;
+            }
+            let each = (rule_change::lethal_total(s, t, slot, s.derived(slot).toughness)
+                - vellum_kernel::Number::to_i64(s.object(slot).damage()))
+            .max(0);
+            let tokens = i64::try_from(s.multiplicity(slot)).unwrap_or(i64::MAX);
+            let (mut dt_assigned, mut ord_assigned) = (0_i64, 0_i64);
+            if slot == recipient {
+                let written = amount.to_i64();
+                if deathtouch_possible && has_deathtouch(division.source) {
+                    dt_assigned = dt_assigned.saturating_add(written);
+                } else {
+                    ord_assigned = ord_assigned.saturating_add(written);
+                }
+            }
+            for share in division
+                .shares
+                .iter()
+                .filter(|share| share.target == Some(slot))
+            {
+                let n = share.amount.to_i64();
+                if deathtouch_possible && has_deathtouch(share.source) {
+                    dt_assigned = dt_assigned.saturating_add(n);
+                } else {
+                    ord_assigned = ord_assigned.saturating_add(n);
+                }
+            }
+            let tokens_left = tokens.saturating_sub(dt_assigned);
+            let missing = each.saturating_mul(tokens_left) - ord_assigned;
+            (missing > 0).then_some((slot, missing, each))
+        })
+        .collect()
 }
 
 /// Whether damage of `source` past its blockers has somewhere to go: it has trample, what it attacks
@@ -138,28 +178,45 @@ fn may_spill<L: Layout>(s: &State<L>, t: &GameTable, source: L::Slot) -> bool {
             || over_planeswalkers::past_blockers(s, t, source).is_some())
 }
 
-/// Tries the blockers that can take a deathtouch point. Each point eliminates one
-/// blocker's remaining need, but it can only do so once. For each such assignment,
-/// check whether ordinary damage can supply the remaining needs.
+/// Tries the blockers that can take a deathtouch point. Each point covers one token of a
+/// blocker's stack (reducing its remaining need by one token's lethal damage), and can only do so
+/// once. For each such assignment, check whether ordinary damage can supply the remaining needs.
 fn assign_deathtouch<S: crate::ids::SlotId>(
-    needs: &mut [(S, i64)],
+    needs: &mut [(S, i64, i64)],
     ordinary: &[(i64, Bitboard<S>)],
     deathtouch: &mut [(i64, Bitboard<S>)],
     first: usize,
 ) -> bool {
-    if can_assign(needs, ordinary) {
+    if let [(blocker, missing, each)] = needs {
+        let dt: i64 = deathtouch
+            .iter()
+            .filter(|(_, targets)| targets.contains(*blocker))
+            .map(|(amount, _)| *amount)
+            .sum();
+        let left = (*missing - dt.saturating_mul(*each)).max(0);
+        return left == 0 || can_assign(&[(*blocker, left)], ordinary);
+    }
+    let plain: Vec<_> = needs
+        .iter()
+        .map(|&(slot, missing, _)| (slot, missing))
+        .collect();
+    if can_assign(&plain, ordinary) {
         return true;
     }
     for i in first..needs.len() {
-        let (blocker, missing) = needs[i];
+        let (blocker, missing, each) = needs[i];
+        if missing == 0 {
+            continue;
+        }
         for j in 0..deathtouch.len() {
             let (power, targets) = deathtouch[j];
             if power == 0 || !targets.contains(blocker) {
                 continue;
             }
-            needs[i].1 = 0;
+            needs[i].1 = (missing - each).max(0);
             deathtouch[j].0 -= 1;
-            if assign_deathtouch(needs, ordinary, deathtouch, i + 1) {
+            let next = if needs[i].1 > 0 { i } else { i + 1 };
+            if assign_deathtouch(needs, ordinary, deathtouch, next) {
                 return true;
             }
             deathtouch[j].0 = power;
@@ -255,7 +312,7 @@ mod tests {
         let first = Slot::from_index(0);
         let second = Slot::from_index(1);
         let both = Bitboard::single(first) | Bitboard::single(second);
-        let needs = [(first, 2), (second, 5)];
+        let needs = [(first, 2, 2), (second, 5, 5)];
         assert!(assign_deathtouch(
             &mut { needs },
             &[(2, both)],
@@ -266,6 +323,26 @@ mod tests {
             &mut { needs },
             &[(1, both)],
             &mut [(1, both)],
+            0
+        ));
+    }
+
+    #[test]
+    fn one_deathtouch_point_covers_only_one_token_of_a_stack() {
+        let stack = Slot::from_index(0);
+        let only = Bitboard::single(stack);
+        // Three 2/2 tokens need 6 ordinary damage; 1 deathtouch point covers one token, leaving 4.
+        let needs = [(stack, 6, 2)];
+        assert!(assign_deathtouch(
+            &mut { needs },
+            &[(4, only)],
+            &mut [(1, only)],
+            0
+        ));
+        assert!(!assign_deathtouch(
+            &mut { needs },
+            &[(3, only)],
+            &mut [(1, only)],
             0
         ));
     }

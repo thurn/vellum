@@ -17713,3 +17713,14 @@ was not found and fixed in the same session. Newest first.
   `start_copy` starts each effect on the permanent in order. Guard: the
   Clone-copying-Vesuvan-Shapeshifter scenario in
   `engine/cards/cards_2006/tsp/vesuvan_shapeshifter.rs`.
+- **Trample with deathtouch treated one point of damage as lethal to an entire
+  token stack** (CR 702.2c, CR 702.19b). `allows` in
+  `engine/crates/vellum_rules/src/combat/assignment/exact_damage/trample.rs`
+  dropped a stacked blocker from `needs` as soon as any deathtouch damage was
+  assigned to it, and counted one future deathtouch point as covering the whole
+  stack in `unit_needs` and `assign_deathtouch`. `blocker_needs`, `unit_needs`,
+  and `assign_deathtouch` now count one point of deathtouch damage per token of
+  the stack. Guard: `one_deathtouch_point_covers_only_one_token_of_a_stack` in
+  `trample.rs` and
+  `trample_with_deathtouch_requires_one_point_per_token_of_a_stack` in
+  `engine/crates/vellum_rules_tests/tests/all/combat/stacks/divided.rs`.
