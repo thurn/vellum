@@ -17625,16 +17625,16 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_card_text/src/render/references/players.rs` was removed.
   Guard: the control-exchange scenario in
   `engine/cards/cards_2020_h2/cmr/nightshade_harvester.rs`.
-- **Total-power tap costs stopped offering creatures once the required power
-  was met even when a card triggered on a permanent becoming tapped** (CR
-  702.122a). In `engine/crates/vellum_rules/src/casting/parts/crew.rs`,
-  `may_tap_more` returned true for non-crew abilities only when a card read
-  what crewed or saddled a permanent (`ReadsCrewedBy`, `ReadsCrewerKinds`,
-  `ReadsMountedBy`, `CountsCrewPayment`), so tapping a creature that paid the
-  whole cost ended payment without letting the player tap another creature for
-  a "becomes tapped" trigger. `may_tap_more` now also returns true when
-  `t.listens_anywhere()` intersects `EventKind::Tapped` or
-  `EventKind::TappedTogether`; games without such a listener still ask nothing
-  more. Guard: `a_tap_trigger_offers_more_creatures_past_the_total` and
+- **Total-power tap costs stopped offering creatures once the required power was
+  met even when a card triggered on a permanent becoming tapped** (CR 702.122a).
+  In `engine/crates/vellum_rules/src/casting/parts/crew.rs`, `may_tap_more`
+  returned true for non-crew abilities only when a card read what crewed or
+  saddled a permanent (`ReadsCrewedBy`, `ReadsCrewerKinds`, `ReadsMountedBy`,
+  `CountsCrewPayment`), so tapping a creature that paid the whole cost ended
+  payment without letting the player tap another creature for a "becomes tapped"
+  trigger. `may_tap_more` now also returns true when `t.listens_anywhere()`
+  intersects `EventKind::Tapped` or `EventKind::TappedTogether`; games without
+  such a listener still ask nothing more. Guard:
+  `a_tap_trigger_offers_more_creatures_past_the_total` and
   `without_a_tap_trigger_no_more_creatures_are_offered_past_the_total` in
   `engine/crates/vellum_rules_tests/tests/all/crew_ban.rs`.
