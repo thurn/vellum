@@ -147,7 +147,10 @@ pub(super) fn fit(
             let card_h = camera.data.card.height
                 * nominal
                 * camera.points_per_millimetre(pile.base.extend(0.0));
-            if at.x - card_w / 2.0 < 62.0 && at.y - card_h / 2.0 < 62.0 {
+            let log_edge = kit_base::tokens::size::ICON_BUTTON
+                + kit_base::tokens::space::L
+                + kit_base::tokens::space::S;
+            if at.x - card_w / 2.0 < log_edge && at.y - card_h / 2.0 < log_edge {
                 pile.base.x = camera.on_table(layout.region(side).piles[2]).x;
             }
         }

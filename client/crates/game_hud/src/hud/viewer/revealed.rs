@@ -95,7 +95,7 @@ pub fn pill_corner(profile: Profile, tuning: Revealed, monitor: Option<Rect>) ->
     // the top-left corner where the pill appears.
     let steps_bottom =
         crate::hud::steps::bounds(vellum_protocol::protocol::Side::OPPONENT, profile)
-            .filter(|stops| corner.x < stops.right() && stops.x < corner.x + 240.0)
+            .filter(|stops| corner.x < stops.right() && stops.x < corner.x + size::BUTTON_WIDTH)
             .map_or(0.0, |stops| stops.bottom() + space::S);
     Vec2::new(
         corner.x,
