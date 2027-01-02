@@ -173,7 +173,12 @@ fn reached<'a, L: Layout>(
     slot: L::Slot,
     face: &Face,
 ) -> Option<Spelled<'a>> {
-    let so_far = s.spell_characteristics(t, slot, face_ix(s, t, slot, face)?);
+    let ix = face_ix(s, t, slot, face)?;
+    let so_far = if face.types.intersects(vellum_card::Types::LAND) {
+        s.face_characteristics(t, slot, ix)
+    } else {
+        s.spell_characteristics(t, slot, ix)
+    };
     Some(Spelled {
         t,
         types: so_far.types,

@@ -16,7 +16,7 @@
 use vellum_card::{Amount, Comparison, Condition, Governed, Objects, Players};
 use vellum_kernel::query::Copiable;
 
-use crate::card::{Face, Types, Words};
+use crate::card::{Face, Words};
 use crate::combat::attackable;
 use crate::continuous::layers;
 use crate::filter::{Evaluate, Filter};
@@ -512,12 +512,14 @@ pub(crate) fn accepts_spelled(
     accepts_through(filter, face, spelled, x, &Words::NONE)
 }
 
-/// [`accepts`] of the spell that `player` would cast as `face` of the card in `slot`, for a
-/// permission or offer that asks what kind of spell that is: "those alternative characteristics
-/// replace the object’s characteristics prior to determining whether the player may begin to cast
-/// it" (see [CR 601.3e](https://yawgatog.com/resources/magic-rules/#R6013e)). So it also has what an
-/// effect that reaches outside the battlefield gives it, as "all spells are the chosen color in
-/// addition to their other colors" does. A land is played, not cast, and reads as its face.
+/// [`accepts`] of the spell that `player` would cast, or the land face they would play, as `face`
+/// of the card in `slot`, for a permission or offer that asks what kind of spell or land that is:
+/// "those alternative characteristics replace the object’s characteristics prior to determining
+/// whether the player may begin to cast it" (see [CR 601.3e](https://yawgatog.com/resources/magic-rules/#R6013e)).
+/// So it also has what an effect that reaches outside the battlefield gives it, as "all spells
+/// are the chosen color in addition to their other colors" or "land cards you own that aren't on
+/// the battlefield are Deserts in addition to their other types" does (see
+/// [CR 712.9](https://yawgatog.com/resources/magic-rules/#R7129) for choosing a modal land's face).
 #[inline]
 pub(crate) fn accepts_cast<L: Layout>(
     s: &State<L>,
@@ -528,9 +530,7 @@ pub(crate) fn accepts_cast<L: Layout>(
     face: &Face,
     x: u64,
 ) -> bool {
-    let spelled = (!face.types.intersects(Types::LAND))
-        .then(|| Spelled::proposed(s, t, player, slot, face))
-        .flatten();
+    let spelled = Spelled::proposed(s, t, player, slot, face);
     accepts_through(filter, face, spelled.as_ref(), x, &Words::NONE)
 }
 

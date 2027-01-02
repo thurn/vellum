@@ -29452,5 +29452,30 @@
       "mana payment, even if it's in the middle of casting or resolving a ",
       "spell or activating or resolving an ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dune Chanter",
+    "scenario": [
+      "a modal land's back face in the graveyard is a Desert that Hazezon ",
+      "lets you play"
+    ],
+    "reason": [
+      "DuneChanterContinuousEffect.apply only adds the Desert subtype to the ",
+      "graveyard card's main face, not the back face of a modal double-faced ",
+      "land, so Hazezon's PlayFromGraveyardControllerEffect does not offer ",
+      "Boulderloft Pathway."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/d/DuneChanter.java#DuneChanterContinuousEffect",
+      ".apply"
+    ],
+    "cr": [
+      "CR 712.9 (https://yawgatog.com/resources/magic-rules/#R7129): \"A ",
+      "player playing a modal double-faced card or a copy of a modal ",
+      "double-faced card as a land chooses one of its faces that's a land ",
+      "before putting it onto the battlefield. It enters the battlefield with ",
+      "that face up. See rule 305, 'Lands.'\""
+    ]
   }
 ]

@@ -163,10 +163,14 @@ fn may_play<L: Layout>(
 }
 
 /// Whether a permission to play the lands that `lands` accepts covers the card in `slot` played
-/// with its face `face`: the card's own characteristics where it is, or, of the back face of a
-/// modal double-faced card, that face's (see [CR 712.9]).
+/// with its face `face`: the card's own characteristics where it is (see [CR 712.8a]), or, of the
+/// back face of a modal double-faced card, that face's together with continuous effects that reach
+/// the card's zone (see [CR 712.9], by analogy with [CR 601.3e] for spells: "Continuous effects
+/// that would apply to that object once it has those characteristics are also considered.").
 ///
+/// [CR 712.8a]: https://yawgatog.com/resources/magic-rules/#R7128a
 /// [CR 712.9]: https://yawgatog.com/resources/magic-rules/#R7129
+/// [CR 601.3e]: https://yawgatog.com/resources/magic-rules/#R6013e
 #[allow(
     clippy::disallowed_methods,
     reason = "reads the face the land is played with"

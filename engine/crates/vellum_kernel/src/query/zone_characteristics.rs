@@ -205,6 +205,25 @@ impl<L: Layout> State<L> {
         )
     }
 
+    /// The characteristics `face` of the card in `slot` has in its current zone after effects
+    /// that reach outside the battlefield (see CR 613.1), used when checking whether a land face
+    /// of a modal double-faced card fits a permission to play lands (by analogy with [CR 601.3e]
+    /// for spells, see [CR 712.9]).
+    ///
+    /// [CR 601.3e]: https://yawgatog.com/resources/magic-rules/#R6013e
+    /// [CR 712.9]: https://yawgatog.com/resources/magic-rules/#R7129
+    #[cold]
+    #[inline(never)]
+    pub fn face_characteristics(&self, t: &GameTable, slot: L::Slot, face: FaceIx) -> SoFar {
+        self.layer_elsewhere(
+            t,
+            (slot, self.object(slot).zone()),
+            self.copiable(slot).turned(t, face),
+            Words::NONE,
+            |_, _, _| {},
+        )
+    }
+
     fn layer_elsewhere(
         &self,
         t: &GameTable,

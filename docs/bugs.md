@@ -17918,3 +17918,22 @@ was not found and fixed in the same session. Newest first.
   `static_card_grants`, and the rules callers that read a reaching ability.
   Guard: `MUTATED_REACHING` in
   `engine/crates/vellum_cards/src/library/mutations_and_cycles.rs`.
+- **A modal double-faced land's back face was not offered when a continuous
+  effect gave it the subtype a graveyard permission asked for** (CR 712.8a,
+  CR 712.9, and CR 601.3e by analogy). With Hazezon, Shaper of Sand ("You may
+  play Desert lands from your graveyard.") and Dune Chanter ("Land cards you own
+  that aren't on the battlefield are Deserts in addition to their other types.")
+  on the battlefield and Branchloft Pathway in the graveyard, only the front
+  face was offered as a land play. `accepts` in
+  `engine/crates/vellum_rules/src/casting/land/face.rs` checked the front face
+  with `Filter::matches` (which reads continuous effects) but checked the back
+  face through `card_stats::accepts` and `rule_change::accepts_cast`, which
+  skipped `Spelled::proposed` for land faces and therefore read only printed
+  types. Added `State::face_characteristics` in
+  `engine/crates/vellum_kernel/src/query/zone_characteristics.rs` to apply
+  effects that reach the card's current zone to a chosen face, used it in
+  `reached` in `engine/crates/vellum_rules/src/continuous/rule_change/spelled.rs`
+  for land faces, and removed the land-face skip from `accepts_cast` in
+  `engine/crates/vellum_rules/src/continuous/rule_change.rs`. Guard: scenarios
+  in `engine/crates/vellum_cards/src/library/nonbasic_types_elsewhere.rs` (with
+  and without Dune Chanter).

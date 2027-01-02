@@ -18,6 +18,8 @@ const NEXUS: &str = names::PLANAR_NEXUS;
 const GATE: &str = names::SIMIC_GUILDGATE;
 const WASTELAND: &str = names::WASTELAND;
 const DESERT: &str = names::RAMUNAP_RUINS;
+const PATHWAY: &str = names::BRANCHLOFT_PATHWAY;
+const PATHWAY_BACK: &str = "Boulderloft Pathway";
 const CYCLER: &str = names::DESERT_OF_THE_MINDFUL;
 const COPY_LAND: &str = names::COPY_LAND;
 const CAVE: &str = names::URZAS_CAVE;
@@ -196,6 +198,27 @@ const LANDS_ARE_DESERTS: &[Scenario] = &[
             ME.controls(FOREST, 1),
             Resolve,
             ME.controls(SAND_WARRIOR, 2),
+        ]),
+    Scenario::new("a modal land's back face in the graveyard is a Desert that Hazezon lets you play")
+        .interaction(&[HAZEZON, PATHWAY])
+        .battlefield(P0, &[CHANTER, HAZEZON])
+        .graveyard(P0, &[PATHWAY])
+        .actions(&[
+            // To play the front face, to play the back face, to activate Dune Chanter, or to pass.
+            ME.deciding(DecisionKind::Priority, 4),
+            ME.plays(PATHWAY_BACK),
+            ME.has(Zone::Graveyard, PATHWAY, 0),
+            Resolve,
+            ME.controls(SAND_WARRIOR, 2),
+        ]),
+    Scenario::new("a modal land in the graveyard without Dune Chanter offers neither face")
+        .interaction(&[HAZEZON, PATHWAY, BOLT])
+        .battlefield(P0, &[HAZEZON, MOUNTAIN])
+        .hand(P0, &[BOLT])
+        .graveyard(P0, &[PATHWAY])
+        .actions(&[
+            // To cast Lightning Bolt, or to pass.
+            ME.deciding(DecisionKind::Priority, 2),
         ]),
     Scenario::new("an opponent's lands are Deserts to desertwalk")
         .interaction(&[HAZEZON])
