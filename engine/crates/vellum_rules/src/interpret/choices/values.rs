@@ -4,7 +4,7 @@
 //! Implements: none. Part of `super` (see CR 608.2d).
 
 use vellum_card::{ChosenKind, CounterKind};
-use vellum_kernel::chosen::{ChosenValue, ANOTHER};
+use vellum_kernel::chosen::{ANOTHER, ChosenValue};
 
 use super::{option, option_list};
 use crate::bitboard::Bitboard;
@@ -244,7 +244,7 @@ fn catalog_among_dyn<L: Layout>(
     about: Bitboard<L::Slot>,
     keep: &dyn Fn(u16) -> bool,
 ) -> Result<ChosenValue<L>, Stop> {
-    use crate::interpret::catalog::{page, value, PAGE};
+    use crate::interpret::catalog::{PAGE, page, value};
     debug_assert!(prompt.shape() == Shape::Catalog, "{prompt:?} is no catalog");
     let mut start = 0;
     loop {

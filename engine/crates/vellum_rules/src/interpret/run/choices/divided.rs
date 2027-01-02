@@ -7,7 +7,7 @@ use vellum_card::{Amount, Objects, Players, Prompt, Purpose};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::card::Stop;
-use crate::interpret::{choices, fight, Outcome, Run};
+use crate::interpret::{Outcome, Run, choices, fight};
 use crate::layout::{Layout, Queue};
 use crate::zones::tokens::stack::apart;
 
