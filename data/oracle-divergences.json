@@ -29305,5 +29305,31 @@
       "exists--or as it most recently existed--that does it, not the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ral Zarek",
+    "scenario": [
+      "Ral Zarek's -7 flips coins for heads without triggering Chance ",
+      "Encounter"
+    ],
+    "reason": [
+      "RalZarekExtraTurnsEffect.apply calls player.flipCoins(source, game, 5, ",
+      "true) with winnable=true, so XMage treats the five heads-or-tails ",
+      "flips as won/lost flips and triggers Chance Encounter."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/r/RalZarek.java#RalZarekExtraTurnsEffect.apply"
+    ],
+    "cr": [
+      "CR 705.2 (https://yawgatog.com/resources/magic-rules/#R7052): \"Some ",
+      "effects that instruct a player to flip a coin care only about whether ",
+      "the coin comes up heads or tails. No player wins or loses a coin flip ",
+      "for this kind of effect. For all other effects that instruct a player ",
+      "to flip a coin, the player that flips the coin calls 'heads' or ",
+      "'tails.' If the call matches the result, the player wins the flip. ",
+      "Otherwise, the player loses the flip. Only the player who flips the ",
+      "coin wins or loses the flip; no other players are involved.\""
+    ]
   }
 ]
