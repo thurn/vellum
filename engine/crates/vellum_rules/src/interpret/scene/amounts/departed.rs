@@ -159,7 +159,9 @@ impl<L: Layout> Scene<'_, L> {
         {
             self.s.each_other_token(slots, source.slot).count().to_i64()
         } else {
-            self.s.each_token(slots).count().to_i64()
+            let present = self.s.each_token(slots).count();
+            let departed = self.departed_stack_tokens(slots);
+            i64::try_from(present.saturating_add(departed)).unwrap_or(i64::MAX)
         };
         let current = current.saturating_add(self.rest_of_triggering_stack(objects));
         if self.t.can(Capability::CarriesEntrants)

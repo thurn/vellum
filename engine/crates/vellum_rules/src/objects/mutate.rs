@@ -44,6 +44,7 @@ pub(crate) fn instruction<L: Layout>(
     let over = Prompt::new(Purpose::Mutate).places(prompt::Place::Battlefield, prompt::Place::None);
     let about = Bitboard::single(spell.slot) | Bitboard::single(onto.slot());
     let top = choices::yes_no(game, resolution, controller, over, about)?;
+    let onto = crate::zones::tokens::stack::split_permanent(game.state, game.sink, onto)?;
     let spell = game
         .state
         .spell(spell)

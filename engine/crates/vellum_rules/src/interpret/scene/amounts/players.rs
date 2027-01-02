@@ -4,6 +4,7 @@
 //! Implements: none. The parent evaluates the amounts.
 
 use vellum_card::{Amount, Objects, Players};
+use vellum_kernel::stacks::TokenMultiplicity as _;
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -46,6 +47,18 @@ impl<L: Layout> Scene<'_, L> {
         })
     }
 
+    /// How many tokens in `slots` have left the battlefield since an instruction of this
+    /// resolution set out to move them, and are no longer counted in their slot's multiplicity.
+    pub(in crate::interpret) fn departed_stack_tokens(&self, slots: Bitboard<L::Slot>) -> u64 {
+        if !L::Multiplicity::SUPPORTED || self.registers.stacks_left.is_empty() {
+            return 0;
+        }
+        (self.registers.stacks_left.iter())
+            .filter(|&&(slot, _)| slots.contains(slot))
+            .map(|&(slot, tokens)| tokens.saturating_sub(self.s.multiplicity(slot)))
+            .sum()
+    }
+
     /// Count of objects from `Those` controlled by `players` as the instruction set out (CR 608.2h).
     pub(super) fn those_of(&self, players: Players) -> i64 {
         let theirs = |player| self.those_under(player);
@@ -53,11 +66,7 @@ impl<L: Layout> Scene<'_, L> {
             .in_seat_order()
             .fold(0i64, |acc, player| {
                 let theirs = theirs(player);
-                // The tokens of a stack that has left the battlefield since it was counted.
-                let departed: u64 = (self.registers.stacks_left.iter())
-                    .filter(|&&(slot, _)| theirs.contains(slot))
-                    .map(|&(slot, tokens)| tokens.saturating_sub(self.s.multiplicity(slot)))
-                    .sum();
+                let departed = self.departed_stack_tokens(theirs);
                 let present = self.s.each_token(theirs).count();
                 let count = i64::try_from(present.saturating_add(departed)).unwrap_or(i64::MAX);
                 acc.saturating_add(count)

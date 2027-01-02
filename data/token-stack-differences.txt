@@ -38,17 +38,9 @@ cards_2025_h2/eoe/gene_pollinator
 cards_2026_q1/tmt/weather_maker
 
 # Tokens that die or leave together as one stack are counted differently by what reads how many did.
-cards_1994/leg/hellfire
-cards_1996/mir/reign_of_terror
-cards_1996/mir/seeds_of_innocence
-cards_1997/wth/pendrell_mists
-cards_1998/sth/mogg_infestation
-cards_2000/inv/vile_consumption
 cards_2001/ody/impulsive_maneuvers
 cards_2006/tsp/lim_dul_the_necromancer
 cards_2016/kld/fumigate
-cards_2021_h2/vow/toxrill_the_corrosive
-cards_2026_q4/trc/join_the_collective
 
 # A triggered or activated ability of stacked tokens happens a different number of times at a step or on an event.
 cards_1997/tmp/spirit_mirror

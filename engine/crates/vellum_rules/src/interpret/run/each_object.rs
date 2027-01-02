@@ -9,6 +9,7 @@ use vellum_card::{
 
 use vellum_kernel::Number as _;
 use vellum_kernel::event::Event;
+use vellum_kernel::stacks::TokenMultiplicity as _;
 
 use super::Run;
 use crate::actions::{destroy, sacrifice};
@@ -185,15 +186,28 @@ impl<L: Layout> Run<'_, '_, L> {
             {
                 ordered = rest;
             }
-            self.registers.each = Some(each);
-            self.registers.outcome = before;
-            self.carry_out(effect)?;
-            together = together.with(self.registers.outcome)?;
-            if keeps_found {
-                before = before.with(self.registers.outcome)?;
+            // A token stack that already left the battlefield has multiplicity 1 in its new zone,
+            // so repeat once for each token that was in the stack when the move began.
+            let repeats = if each == object
+                && !one_per_target
+                && L::Multiplicity::SUPPORTED
+                && !self.registers.stacks_left.is_empty()
+            {
+                1u64.saturating_add(self.scene().departed_stack_tokens(Bitboard::single(each)))
+            } else {
+                1
+            };
+            for _ in 0..repeats {
+                self.registers.each = Some(each);
+                self.registers.outcome = before;
+                self.carry_out(effect)?;
+                together = together.with(self.registers.outcome)?;
+                if keeps_found {
+                    before = before.with(self.registers.outcome)?;
+                }
+                let its = &self.registers.controlled;
+                controlled = Table::from_fn(|player| controlled[player] | its[player]);
             }
-            let its = &self.registers.controlled;
-            controlled = Table::from_fn(|player| controlled[player] | its[player]);
         }
         self.registers.each = outer;
         self.registers.outcome = together;

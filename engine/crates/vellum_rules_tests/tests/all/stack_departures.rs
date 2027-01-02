@@ -2,11 +2,11 @@
 
 use vellum_card::definition::Shape;
 use vellum_card::effect::build::{
-    create_tokens_arriving, destroy, each_player, exile, exile_linked, permanents, return_to_hand,
-    sacrifice, sequence, that_player,
+    create_tokens_arriving, destroy, each_player, exile, exile_linked, for_each_object, matching,
+    permanents, return_to_hand, sacrifice, sequence, that_player, those,
 };
 use vellum_card::prelude::creature_you_control;
-use vellum_card::{Ability, Amount, Arrival, CardDef, Effect, Face, Players, Types};
+use vellum_card::{Ability, Amount, Arrival, CardDef, Effect, Face, Filter, Players, Types, Zone};
 
 use crate::facade::{CardTable, Decklist};
 
@@ -110,6 +110,47 @@ static TOKEN: CardDef = CardDef {
     tokens: &[],
 };
 
+/// "Destroy each creature you control. You gain 1 life for each of those in a graveyard."
+static COUNT_GRAVEYARD: CardDef = CardDef {
+    name: "Test Count Destroyed Graveyard",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::INSTANT,
+        has_mana_cost: true,
+        abilities: &[Ability::spell().effect(&sequence(&[
+            destroy(permanents(creature_you_control())),
+            Effect::GainLife {
+                player: Players::You,
+                amount: Amount::Count(&matching(&those(), Filter::InZone(Zone::Graveyard))),
+            },
+        ]))],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// "Destroy each creature you control. For each of those, its controller gains 1 life."
+static EACH_DESTROYED: CardDef = CardDef {
+    name: "Test For Each Destroyed",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::INSTANT,
+        has_mana_cost: true,
+        abilities: &[Ability::spell().effect(&sequence(&[
+            destroy(permanents(creature_you_control())),
+            for_each_object(
+                those(),
+                &Effect::GainLife {
+                    player: Players::ControllerOf(vellum_card::Objects::Each),
+                    amount: Amount::Fixed(1),
+                },
+            ),
+        ]))],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &TOKEN,
@@ -119,12 +160,16 @@ static CARDS: CardTable = CardTable::new(&[
     &SACRIFICE,
     &BOUNCE,
     &REPLACE,
+    &COUNT_GRAVEYARD,
+    &EACH_DESTROYED,
     &SPIRIT,
 ]);
 
 const DECK: &Decklist = &[
-    (32, "Test Land"),
+    (24, "Test Land"),
     (4, "Test Replacing Destroy"),
+    (4, "Test Count Destroyed Graveyard"),
+    (4, "Test For Each Destroyed"),
     (4, "Test Departing Token"),
     (4, "Test Exile"),
     (4, "Test Linked Exile"),
@@ -162,4 +207,26 @@ fn its_controller_counts_each_token_of_a_destroyed_stack() {
         .map(|&slot| s.multiplicity(slot))
         .sum();
     assert_eq!(tokens, 7);
+}
+
+#[test]
+fn count_of_those_in_graveyard_counts_each_token_of_a_destroyed_stack() {
+    let (t, mut s) = large_game_of(&CARDS, DECK);
+    let caster = refresh_and_decide(&t, &mut s).player;
+    let stack = put_token_stack_on_battlefield(&t, &mut s, caster, &TOKEN, 7);
+    let life = vellum_kernel::Number::to_i64(s.player(caster).life());
+    cast_the_spell(&t, &mut s, "Test Count Destroyed Graveyard", stack);
+    let gained = vellum_kernel::Number::to_i64(s.player(caster).life()) - life;
+    assert_eq!(gained, 7);
+}
+
+#[test]
+fn for_each_object_repeats_for_each_token_of_a_destroyed_stack() {
+    let (t, mut s) = large_game_of(&CARDS, DECK);
+    let caster = refresh_and_decide(&t, &mut s).player;
+    let stack = put_token_stack_on_battlefield(&t, &mut s, caster, &TOKEN, 7);
+    let life = vellum_kernel::Number::to_i64(s.player(caster).life());
+    cast_the_spell(&t, &mut s, "Test For Each Destroyed", stack);
+    let gained = vellum_kernel::Number::to_i64(s.player(caster).life()) - life;
+    assert_eq!(gained, 7);
 }
