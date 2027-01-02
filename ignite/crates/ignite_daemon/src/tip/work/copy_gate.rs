@@ -74,12 +74,21 @@ impl CheckTipWork {
         let mut options = options(false, true);
         options.stage = RunStage::Gate;
         let carried = earlier.carried(ctx, commit, changed)?;
+        // Prefer a tree that already holds the products this repair's gate will build. Passing no
+        // products left a retry round picking a closer tree whose profiles had been cleaned,
+        // throwing away the warm builds from the previous round.
+        let products = match &carried {
+            Some(carried) => {
+                self.products_for(|name| carried.families.iter().any(|family| family == name))
+            }
+            None => self.checks.gate_products_for_paths(ctx, changed),
+        };
         // Landings wait for this gate, so it may take the last free tree at once.
         let tree = self.wait_for_lease_after(
             ctx,
             &earlier.holder,
             commit,
-            &[],
+            &products,
             LastTree::Waited(RESERVE_WAIT_S),
         )?;
         if let Some(kept) = earlier.tree.take() {
@@ -157,5 +166,59 @@ inputs = ["src"]
         let freed = trees.freed.lock().unwrap();
         assert_eq!(freed.len(), 1);
         assert_eq!(freed[0].1, Some(third));
+    }
+
+    #[test]
+    fn a_copys_first_gate_prefers_trees_holding_its_changed_families_products() {
+        let manifest = r#"
+[product.client-bin]
+build = "make client-bin"
+inputs = ["client"]
+outputs = ["out-client"]
+
+[product.engine-bin]
+build = "make engine-bin"
+inputs = ["engine"]
+outputs = ["out-engine"]
+
+[family.client-unit]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+always = true
+needs = ["client-bin"]
+list = "lister"
+run = "runner {checks}"
+inputs = ["client"]
+
+[family.engine-unit]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+always = true
+needs = ["engine-bin"]
+list = "lister"
+run = "runner {checks}"
+inputs = ["engine"]
+"#;
+        let changed = ["client/src/lib.rs".to_owned()];
+        let listing = "{\"check\": \"client-unit:a\"}\n";
+        let (ctx, checks, git, ..) = tip_test_world(manifest, &["client/src/lib.rs"], listing);
+        let base = Commit::new("0000000").unwrap();
+        let commit = Commit::new("a1b2c3d").unwrap();
+        git.set_tip("staging", base.clone());
+        git.set_changed(&base, &commit, &["client/src/lib.rs"]);
+        git.set_object(
+            "client/src/lib.rs",
+            ignite_core::ids::Oid::new("a".repeat(40)).unwrap(),
+        );
+        let (_, work, trees, _) = round_work();
+        let work = CheckTipWork { checks, ..work };
+        let mut gates = CopyGates::new(&commit);
+
+        let _ = work.copy_gate(&ctx, &commit, &changed, &mut gates).unwrap();
+
+        let requested = trees.products.lock().unwrap().clone();
+        assert_eq!(requested, vec![vec!["client-bin".to_owned()]]);
     }
 }

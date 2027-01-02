@@ -565,6 +565,107 @@ impl Checks {
             .filter_map(|group| group_file(ctx, group))
             .collect()
     }
+
+    /// Build products of regression families that a landing gate for `changed` may run, judged
+    /// from the manifests alone so a caller can choose a warm tree before leasing one.
+    pub(crate) fn gate_products_for_paths(
+        &self,
+        ctx: &Context,
+        changed: &[String],
+    ) -> Vec<String> {
+        if changed.is_empty() {
+            return Vec::new();
+        }
+        let manifest = &self.settings.manifest;
+        let mut products = BTreeSet::new();
+        for (name, family) in self.families() {
+            if family.kind != ignite_core::manifest::Kind::Regression
+                || family.scheduled(&ctx.config)
+                || !family.gate_admits(changed)
+            {
+                continue;
+            }
+            if !self.family_may_touch_paths(ctx, name, family, changed) {
+                continue;
+            }
+            products.extend(
+                family
+                    .needs
+                    .iter()
+                    .chain(family.list_needs.iter().flatten())
+                    .filter(|product| manifest.products.contains_key(*product))
+                    .cloned(),
+            );
+        }
+        products.into_iter().collect()
+    }
+
+    fn family_may_touch_paths(
+        &self,
+        ctx: &Context,
+        name: &str,
+        family: &Family,
+        changed: &[String],
+    ) -> bool {
+        let manifest = &self.settings.manifest;
+        let any_matches = |glob: &str| changed.iter().any(|path| inputs::path_matches(glob, path));
+        if self.manifest_file(ctx, name).is_some_and(|f| any_matches(&f)) {
+            return true;
+        }
+        if family
+            .always_when
+            .iter()
+            .chain(&family.check_inputs)
+            .chain(&family.gate_list_paths)
+            .chain(family.gate_inputs.values().flatten())
+            .any(|glob| any_matches(glob))
+        {
+            return true;
+        }
+        let mut crate_pattern = false;
+        let product_inputs = family
+            .needs
+            .iter()
+            .chain(family.list_needs.iter().flatten())
+            .filter_map(|product| manifest.products.get(product))
+            .flat_map(|product| product.inputs.iter());
+        for pattern in family
+            .inputs
+            .iter()
+            .chain(&family.digest_inputs)
+            .chain(product_inputs)
+        {
+            match pattern {
+                InputPattern::Path(glob) if any_matches(glob) => return true,
+                InputPattern::Path(_) => {}
+                InputPattern::Crate(_)
+                | InputPattern::CrateLib(_)
+                | InputPattern::CrateBuild(_)
+                | InputPattern::CrateClosure => crate_pattern = true,
+            }
+        }
+        if !crate_pattern {
+            return false;
+        }
+        let mut has_dir = false;
+        for product in family
+            .needs
+            .iter()
+            .chain(family.list_needs.iter().flatten())
+            .filter_map(|product| manifest.products.get(product))
+        {
+            match &product.dir {
+                Some(dir) if !dir.is_empty() => {
+                    has_dir = true;
+                    if any_matches(dir) {
+                        return true;
+                    }
+                }
+                _ => return true,
+            }
+        }
+        !has_dir
+    }
 }
 
 fn group_file(ctx: &Context, group: &str) -> Option<String> {
