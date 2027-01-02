@@ -11,7 +11,7 @@ use crate::effect::{
     PutTo,
 };
 use crate::filter::Filter;
-use crate::{Duration, Modification, PtSigns, Subject};
+use crate::{Duration, Modification, PtSigns, Subject, TargetKind};
 use vellum_card::CounterEffect;
 
 impl Ctx {
@@ -170,6 +170,9 @@ impl Ctx {
         &mut self,
         effects: &[Effect],
     ) -> Option<Vec<String>> {
+        if let Some(clauses) = self.revealed_until_then_hand_and_bottomed(effects) {
+            return Some(clauses);
+        }
         let [
             reveal @ Effect::RevealUntil {
                 player: Players::You,
@@ -210,6 +213,65 @@ impl Ctx {
             "put the revealed cards on the bottom of your library in a random order"
         };
         clauses.push(put.to_owned());
+        Some(clauses)
+    }
+
+    /// "Choose any target. Reveal cards from the top of your library until you reveal a nonland
+    /// card. [This] deals damage equal to that card's mana value to that permanent or player. Put
+    /// the nonland card into your hand and the rest on the bottom of your library in any order."
+    fn revealed_until_then_hand_and_bottomed(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            reveal @ Effect::RevealUntil {
+                player: Players::You,
+                filter,
+                then: None,
+            },
+            about,
+            Effect::ReturnToHand(Objects::Matching(Objects::RevealedBy(Players::You), kept)),
+            Effect::PutIntoLibrary {
+                objects: Objects::RevealedBy(Players::You),
+                position:
+                    position @ (LibraryPosition::BottomRandom | LibraryPosition::BottomAnyOrder),
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        if kept != filter {
+            return None;
+        }
+        let mut clauses = Vec::new();
+        let any_target = if let &Effect::DealDamage {
+            to: Recipients::Both(Players::Target(n), Objects::Target(m)),
+            ..
+        } = about
+            && n == m
+            && (self.targets.get(n.index()))
+                .is_some_and(|spec| spec.kind == TargetKind::PermanentOrPlayer)
+            && let Some(target) = self.target(n)
+        {
+            clauses.push(format!("choose {target}"));
+            true
+        } else {
+            false
+        };
+        clauses.extend(self.effect(reveal));
+        for mut clause in self.effect(about) {
+            if any_target {
+                clause = clause.replacen(" to it", " to that permanent or player", 1);
+            }
+            clauses.push(clause);
+        }
+        let kind = Kind::Card(None);
+        let card = self.noun(*kept, kind).singular(kind);
+        let order = if *position == LibraryPosition::BottomAnyOrder {
+            "in any order"
+        } else {
+            "in a random order"
+        };
+        clauses.push(format!(
+            "put the {card} into your hand and the rest on the bottom of your library {order}"
+        ));
         Some(clauses)
     }
 

@@ -3,19 +3,23 @@
 
 use vellum_card::effect::build::reveal_until_then;
 use vellum_card::effect::build::{
-    exile, gain_life, last_of_those, put_into_graveyard, reveal_until, sequence, target_player,
-    those, you,
+    exile, gain_life, last_of_those, matching, nonland, put_into_graveyard, put_into_library,
+    return_to_hand, reveal_until, sequence, target_player, those, you,
 };
-use vellum_card::{LibraryOrder, LibraryRest, PutTo, Revealed};
+use vellum_card::{
+    Amount, Comparison, Condition, DamageMatch, Effect, LibraryOrder, LibraryPosition, LibraryRest,
+    ManaCost, Objects, Players, PutTo, Recipients, Replaced, Replacement, Revealed, Rewrite,
+    SpecIx,
+};
 
 use super::cast::{Game, cast};
 use super::{LAND, SPELL_A};
 use crate::facade::card::{Ability, CardDef, Face, TargetSpec, Types};
 use crate::facade::ids::Slot;
 use crate::facade::replacement::event::Sink;
-use crate::facade::state::Zone;
+use crate::facade::state::{Zone, ZoneKey};
 use crate::facade::zone::Place;
-use crate::facade::{CardTable, Choice, Decklist, Profile};
+use crate::facade::{CardTable, Choice, Decklist, Opt, Profile};
 use vellum_card::Filter;
 
 /// Balustrade Spy's shape: "target player reveals cards from the top of their library until
@@ -66,13 +70,91 @@ static ORDERER: CardDef = vellum_card::definition::card(
         ))])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &SPELL_A, &SPY, &DRUID, &ORDERER]);
+/// Explosive Revelation's shape: deals damage equal to the nonland card's mana value before
+/// putting it into hand and ordering the rest on the bottom of the library.
+const REVEALED: Objects = Objects::RevealedBy(&Players::You);
+static REVELATION: CardDef = vellum_card::definition::card(
+    "Test Reveal Revelation",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::SORCERY)
+        .abilities(&[Ability::spell()
+            .target(&TargetSpec::any_target())
+            .effect(&sequence(&[
+                reveal_until(you(), nonland()),
+                Effect::DealDamage {
+                    to: Recipients::target(SpecIx::new(0)),
+                    amount: Amount::ManaValue(Objects::LastOfThose),
+                },
+                return_to_hand(matching(&REVEALED, nonland())),
+                put_into_library(REVEALED, LibraryPosition::BottomAnyOrder),
+            ]))])],
+);
+
+/// Second land name so two revealed lands are distinct and their owner is asked to order them.
+static LAND_B: CardDef =
+    vellum_card::definition::card("Test Reveal Land B", &[Face::EMPTY.types(Types::LAND)]);
+
+/// Three-mana nonland card for [`REVELATION`] to reveal.
+static THREE_DROP: CardDef = vellum_card::definition::card(
+    "Test Reveal Three Drop",
+    &[Face::EMPTY.cost(ManaCost::generic(3)).types(Types::SORCERY)],
+);
+
+/// Prevents all damage while its controller has no cards in hand: tells whether damage was
+/// dealt before the revealed nonland card moved into hand.
+static EMPTY_HAND_SHIELD: CardDef = vellum_card::definition::card(
+    "Test Reveal Empty Hand Shield",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::replacing(&Replacement {
+            replaces: Replaced::Damage(&DamageMatch {
+                source: Filter::Any,
+                to: None,
+                combat: None,
+            }),
+            rewrite: Rewrite::PreventAll,
+        })
+        .only_if(&Condition::Compare(
+            Amount::Count(&Objects::InZoneOf {
+                zone: vellum_card::Zone::Hand,
+                players: &Players::You,
+                filter: Filter::Any,
+            }),
+            Comparison::AtMost,
+            Amount::Fixed(0),
+        ))])],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &LAND_B,
+    &SPELL_A,
+    &THREE_DROP,
+    &SPY,
+    &DRUID,
+    &ORDERER,
+    &REVELATION,
+    &EMPTY_HAND_SHIELD,
+]);
 
 const DECK: &Decklist = &[
     (20, LAND.name),
     (20, SPELL_A.name),
     (1, SPY.name),
     (1, DRUID.name),
+];
+
+/// Deck for [`REVELATION`] tests: two distinct lands, a three-mana spell, the spell itself,
+/// and the empty-hand prevention shield.
+const REVELATION_DECK: &Decklist = &[
+    (10, LAND.name),
+    (10, LAND_B.name),
+    (10, SPELL_A.name),
+    (4, THREE_DROP.name),
+    (2, REVELATION.name),
+    (2, EMPTY_HAND_SHIELD.name),
 ];
 
 /// Few enough cards to order in [`crate::facade::Small`], of two names, since cards alike are
@@ -207,4 +289,93 @@ fn the_rest_is_put_on_the_bottom_in_an_order_its_player_chooses() {
 
     assert_eq!(g.s.library(me).len(), cards);
     assert_eq!(g.s.object(spell).zone(), Zone::Graveyard);
+}
+
+#[test]
+fn damage_is_dealt_before_ordering_the_rest_on_the_bottom() {
+    let mut g = Game::with(&CARDS, REVELATION_DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let spell = g.give(me, REVELATION.name, Zone::Hand);
+    let under = g.on_top(me, SPELL_A.name);
+    let found = g.on_top(me, THREE_DROP.name);
+    let second = g.on_top(me, LAND_B.name);
+    let first = g.on_top(me, LAND.name);
+
+    g.pick(cast(spell));
+    g.pick(Opt::Player(them));
+    g.pass_both();
+
+    assert!(g.is_paused());
+    while g.is_paused() {
+        g.choose(Choice(0));
+    }
+
+    assert_eq!(g.s.player(them).life(), 17);
+    assert_eq!(g.s.object(found).zone(), Zone::Hand);
+    let library: Vec<_> = g.s.library_cards_from_top(me).collect();
+    assert_eq!(library.first(), Some(&under));
+    let bottom = &library[library.len() - 2..];
+    assert!(bottom.contains(&first) && bottom.contains(&second));
+    assert_eq!(g.s.object(spell).zone(), Zone::Graveyard);
+}
+
+#[test]
+fn damage_prevention_reads_hand_before_revealed_card_moves() {
+    let mut g = Game::with(&CARDS, REVELATION_DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    g.give(me, EMPTY_HAND_SHIELD.name, Zone::Battlefield);
+    let in_hand: Vec<_> = crate::fixture_slots(g.s.zone(ZoneKey::Of(me, Zone::Hand))).collect();
+    for card in in_hand {
+        g.s.move_object(&mut Sink::off(), card, Zone::Exile, Place::Top)
+            .unwrap();
+    }
+    let spell = g.give(me, REVELATION.name, Zone::Hand);
+    let found = g.on_top(me, THREE_DROP.name);
+    let second = g.on_top(me, LAND_B.name);
+    let first = g.on_top(me, LAND.name);
+
+    g.pick(cast(spell));
+    g.pick(Opt::Player(them));
+    g.pass_both();
+    while g.is_paused() {
+        g.choose(Choice(0));
+    }
+
+    // The shield saw an empty hand during damage, then the nonland card moved to hand.
+    assert_eq!(g.s.player(them).life(), 20);
+    assert_eq!(g.s.object(found).zone(), Zone::Hand);
+    let library: Vec<_> = g.s.library_cards_from_top(me).collect();
+    let bottom = &library[library.len() - 2..];
+    assert!(bottom.contains(&first) && bottom.contains(&second));
+}
+
+#[test]
+fn no_nonland_deals_zero_damage_and_orders_all_revealed_cards() {
+    let mut g = Game::with(&CARDS, REVELATION_DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let spell = g.give(me, REVELATION.name, Zone::Hand);
+    let second = g.on_top(me, LAND_B.name);
+    let first = g.on_top(me, LAND.name);
+    for card in g.s.library_cards_from_top(me).collect::<Vec<_>>() {
+        if card != first && card != second {
+            g.s.move_object(&mut Sink::off(), card, Zone::Exile, Place::Top)
+                .unwrap();
+        }
+    }
+    let hand_before = g.s.hand_size(me) - 1;
+
+    g.pick(cast(spell));
+    g.pick(Opt::Player(them));
+    g.pass_both();
+
+    assert!(g.is_paused());
+    assert_eq!(g.s.player(them).life(), 20);
+    while g.is_paused() {
+        g.choose(Choice(0));
+    }
+
+    assert_eq!(g.s.hand_size(me), hand_before);
+    let library: Vec<_> = g.s.library_cards_from_top(me).collect();
+    assert_eq!(library.len(), 2);
+    assert!(library.contains(&first) && library.contains(&second));
 }

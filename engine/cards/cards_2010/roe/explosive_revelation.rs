@@ -10,23 +10,19 @@
 
 use crate::prelude::*;
 
+const REVEALED: Objects = Objects::RevealedBy(&Players::You);
+
 pub static CARD: CardDef = Printed::ExplosiveRevelation
     .abilities(&[Ability::spell()
         .target(&TargetSpec::any_target())
         .effect(&sequence(&[
-            reveal_until_then(
-                you(),
-                nonland(),
-                &Revealed {
-                    found: PutTo::Hand { reveal: false },
-                    rest: LibraryRest::Bottom(LibraryOrder::Any),
-                    matches: 1,
-                },
-            ),
+            reveal_until(you(), nonland()),
             Effect::DealDamage {
                 to: Recipients::target(vellum_card::SpecIx::new(0)),
-                // With no nonland card the last one revealed is a land, whose mana value is 0.
+                // With no nonland card the last one revealed is empty, whose mana value is 0.
                 amount: Amount::ManaValue(Objects::LastOfThose),
             },
+            return_to_hand(matching(&REVEALED, nonland())),
+            put_into_library(REVEALED, LibraryPosition::BottomAnyOrder),
         ]))])
     .card();
