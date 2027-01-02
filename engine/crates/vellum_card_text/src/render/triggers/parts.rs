@@ -285,10 +285,11 @@ impl Ctx {
         } else {
             spell
         };
-        if trigger.this_turn {
-            let cast = cast.replacen(" cast", " next cast", 1);
-            return format!("when {cast} {spell} this turn");
-        }
+        let (when, cast, suffix) = if trigger.this_turn {
+            ("when", cast.replacen(" cast", " next cast", 1), " this turn")
+        } else {
+            ("whenever", cast.to_owned(), "")
+        };
         if let Some(zone) = from {
             let name = zone_name(zone);
             // "From your graveyard" for your own spells, but "from exile".
@@ -309,14 +310,14 @@ impl Ctx {
                 } else {
                     "their"
                 };
-                format!("whenever {cast} {spell} from {whose} {name}")
+                format!("{when} {cast} {spell} from {whose} {name}{suffix}")
             } else if zone == Zone::Graveyard {
-                format!("whenever {cast} {spell} from a {name}")
+                format!("{when} {cast} {spell} from a {name}{suffix}")
             } else {
-                format!("whenever {cast} {spell} from {name}")
+                format!("{when} {cast} {spell} from {name}{suffix}")
             }
         } else {
-            format!("whenever {cast} {spell}")
+            format!("{when} {cast} {spell}{suffix}")
         }
     }
 

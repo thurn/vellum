@@ -9522,15 +9522,6 @@
       "own"
     ]
   },
-  "Narset Transcendent": {
-    "reason": "wording",
-    "note": "The renderer leaves out \"from your hand\" after \"when you next cast\"; the delayed trigger is cast-from-hand, which a scenario shows with a spell cast from exile.",
-    "missing": [
-      "hand",
-      "your"
-    ],
-    "extra": []
-  },
   "Deathpact Angel": {
     "reason": "wording",
     "note": "The renderer says the card is chosen as the ability resolves and then returned under its owner's control. The ability does not target, and the card comes from your own graveyard, so it is the same card returned under your control.",

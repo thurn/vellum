@@ -61,6 +61,29 @@ fn your_own_cast_from_a_graveyard_is_from_your_graveyard() {
 }
 
 #[test]
+fn next_cast_this_turn_names_its_zone() {
+    static FROM_HAND: Trigger =
+        Trigger::casts_from(Players::You, Filter::Any, Zone::Hand).next_this_turn();
+    static FROM_EXILE: Trigger =
+        Trigger::casts_from(Players::You, Filter::Any, Zone::Exile).next_this_turn();
+    static FROM_GRAVEYARD: Trigger =
+        Trigger::casts_from(Players::You, Filter::Any, Zone::Graveyard).next_this_turn();
+    static WIN: Effect = win_game(you());
+    assert_eq!(
+        render_ability(&Ability::triggered(&FROM_HAND).effect(&WIN)),
+        "When you next cast a spell from your hand this turn, you win the game."
+    );
+    assert_eq!(
+        render_ability(&Ability::triggered(&FROM_EXILE).effect(&WIN)),
+        "When you next cast a spell from exile this turn, you win the game."
+    );
+    assert_eq!(
+        render_ability(&Ability::triggered(&FROM_GRAVEYARD).effect(&WIN)),
+        "When you next cast a spell from a graveyard this turn, you win the game."
+    );
+}
+
+#[test]
 fn a_count_of_your_library_says_your() {
     static WIN: Effect = win_game(you());
     static UPKEEP: Trigger = Trigger::step(TurnStep::Upkeep, Players::You);
