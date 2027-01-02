@@ -476,8 +476,8 @@ fn a_stale_target_does_not_name_a_stack_made_in_its_slot() {
     let stack = make_battlefield_stack(&t, &mut s, Seat::P0, 2, Copiable::of_card(card));
     assert_eq!(stack, token, "the new stack reuses the freed pool slot");
     assert!(
-        s.named().contains(stack),
-        "candidate grouping still sees the slot"
+        !s.named().contains(stack),
+        "a stale target no longer names the reused slot"
     );
     s.check_invariants(&t).unwrap();
 }

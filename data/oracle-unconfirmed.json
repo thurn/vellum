@@ -5262,5 +5262,23 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Bloodghast",
+    "scenario": "Bloodghast stays in exile when its graveyard trigger resolves",
+    "kind": "harmless",
+    "reason": [
+      "Once Bloodghast has left the graveyard, its landfall trigger can do ",
+      "nothing. Forge keeps the trigger on the stack until both players pass, ",
+      "and Vellum's stack is already empty when the scenario looks. The game ",
+      "ends the same, and XMage passes."
+    ],
+    "cr": [
+      "CR 117.4 (https://yawgatog.com/resources/magic-rules/#R1174): \"If all ",
+      "players pass in succession (that is, if all players pass without ",
+      "taking any actions in between passing), the spell or ability on top of ",
+      "the stack resolves or, if the stack is empty, the phase or step ends.\""
+    ]
   }
 ]

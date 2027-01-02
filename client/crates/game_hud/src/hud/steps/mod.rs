@@ -38,7 +38,11 @@ pub fn bounds(side: Side, profile: game_table::profiles::Profile) -> Option<Rect
         .then(|| {
             let centre = super::players::stops_centre(side, profile);
             let width = size::STEPS_WIDTH;
-            let height = 2.0 * size::STEP + size::STEP_ROW_GAP;
+            let height = if profile.stops_raise(side) > 0.0 {
+                size::STEP
+            } else {
+                2.0 * size::STEP + size::STEP_ROW_GAP
+            };
             Rect {
                 x: centre.x - width / 2.0,
                 y: centre.y - height / 2.0,
@@ -123,6 +127,7 @@ impl Feature for StepRow {
 #[derive(Clone)]
 pub struct Inputs {
     centres: [Vec2; 2],
+    above: [bool; 2],
     /// Where the open stops' panel hangs from, its top right corner, on a profile that keeps the
     /// stops off its table and shows them under its phase button instead (`phase::corner`).
     panel: Option<Vec2>,
@@ -161,8 +166,14 @@ impl Inputs {
         } else {
             [Vec2::ZERO; 2]
         };
+        let above = if enabled && panel.is_none() {
+            [Side::YOU, Side::OPPONENT].map(|side| input.profile.stops_raise(side) > 0.0)
+        } else {
+            [false; 2]
+        };
         Self {
             centres,
+            above,
             panel,
             tuning: input.data.hud.steps,
             tooltip: input.data.flat.tooltip,

@@ -1890,6 +1890,17 @@ public final class VellumForgeHarness {
                 // until it resolves.
                 return null;
             }
+            if (head != null && Set.of("cast", "activate", "play_land").contains(op(head))
+                    && beforeScriptedPhase(head, phases)) {
+                // The next action is taken in a later step. Every priority that Vellum gave before
+                // it is a pass in the script, so a choice that only Forge sees here, such as an
+                // equip ability in the upkeep, is no reason to stop.
+                if (stopped) {
+                    checkAsserts();
+                    stopped = false;
+                }
+                return null;
+            }
             // Vellum asked this player here, perhaps for a choice that `hasChoice` misses:
             // Forge's `ComputerUtilCost.canPayCost` counts no mana from a filter land.
             boolean asked = head != null && head.has("decider") && head.get("decider").getAsInt() == seat(player);
@@ -6269,6 +6280,10 @@ public final class VellumForgeHarness {
                 if (direction == null && player.getGame().getPlayers().size() == 2) {
                     return true;
                 }
+                if (direction == null && run.peekPastAsserts() == null) {
+                    // The script ends at this question, so the answer decides nothing it checks.
+                    return super.chooseBinary(sa, question, kind, defaultVal);
+                }
                 if (direction == null) {
                     throw new StepFailed("p" + run.seat(player) + " chooses left or right where Vellum did not");
                 }
@@ -7854,7 +7869,8 @@ public final class VellumForgeHarness {
                     && run.isAnswerFor(run.peekPastAsserts(), player, "repeat")) {
                 return run.repetitions(player);
             }
-            if (sa != null && sa.getApi() == ApiType.ChooseNumber && discardsChosenNumber(sa)) {
+            if (sa != null && sa.getApi() == ApiType.ChooseNumber && discardsChosenNumber(sa)
+                    && !run.isAnswerFor(run.peekPastAsserts(), player, "choose-number")) {
                 // "May discard up to three cards": Forge asks how many and then which, and
                 // Vellum asks only which.
                 return run.discardPicks(player, max, player.getCardsIn(ZoneType.Hand).size());
@@ -8007,6 +8023,13 @@ public final class VellumForgeHarness {
             JsonObject pick = run.takeFollowingFor(player, "vote");
             if (pick == null) {
                 return super.vote(sa, prompt, options, votes, forPlayer, optional);
+            }
+            if (!pick.has("n")) {
+                // The voter declines an additional vote.
+                if (!optional) {
+                    throw new StepFailed("no vote where Forge needs one among " + options);
+                }
+                return null;
             }
             int place = pick.get("n").getAsInt();
             if (place >= options.size()) {

@@ -42,6 +42,24 @@ pub(in crate::casting) const fn restricts(spec: &TargetSpec) -> bool {
         || spec.follows().is_some()
 }
 
+/// `spec`, the spec at `ix` of `entry`, with the earlier specs it names counted among all the
+/// targets of `entry`, as [`Target::spec`] is. In a modal spell a card's "their graveyard" means
+/// the player that the same mode targets, whatever the modes before it target: "the controller
+/// of that spell or ability will need to choose those targets only if they chose that mode" (see
+/// CR 700.2c).
+#[cold]
+#[inline(never)]
+pub(super) fn among_all<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    spec: &TargetSpec,
+    ix: SpecIx,
+) -> TargetSpec {
+    let start = crate::casting::modal::specs_before_mode(s, t, entry, ix);
+    spec.counted_from(u8::try_from(start).unwrap_or(u8::MAX))
+}
+
 /// Whether one of `specs` must be chosen and follows another ([`TargetSpec::follows`]), so that
 /// the earlier one is offered only what leaves it a choice ([`pairable`], [`narrow_shared`]).
 /// The two need not be "another target": Searing Blaze's creature may be the planeswalker.
@@ -327,6 +345,7 @@ pub(super) fn narrow<L: Layout>(
     left: u8,
     set: &mut TargetSet<L>,
 ) {
+    let spec = &among_all(s, t, entry, spec, ix);
     let others = || {
         placed(entry.targets.as_slice())
             .filter(|&(place, target)| Some(place) != except && target.spec() == ix)
@@ -510,6 +529,7 @@ fn related<L: Layout>(
     if spec.no_shared_type {
         return super::unshared::may_keep(s, t, entry, at);
     }
+    let spec = &among_all(s, t, entry, spec, kept.spec());
     // A card stays only while its owner is still the target player.
     if let Some(player) = spec.owned_by_target.or(spec.owned_by_controller_of_target) {
         return kept

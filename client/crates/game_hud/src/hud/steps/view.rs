@@ -139,15 +139,20 @@ fn steps(input: &Inputs, tips: &StopTips) -> Option<Element> {
     Some(
         holder().name("steps").children(
             [
-                (Side::YOU, input.stops.yours, input.centres[0]),
-                (Side::OPPONENT, input.stops.theirs, input.centres[1]),
+                (Side::YOU, input.stops.yours, input.centres[0], input.above[0]),
+                (
+                    Side::OPPONENT,
+                    input.stops.theirs,
+                    input.centres[1],
+                    input.above[1],
+                ),
             ]
-            .map(|(side, set, centre)| {
+            .map(|(side, set, centre, above)| {
                 rows(
                     side,
                     set,
                     (active, step, number),
-                    centre,
+                    (centre, above),
                     input.tuning,
                     (
                         (!input.opening).then_some(input.tooltip),
@@ -239,7 +244,7 @@ fn rows(
     side: Side,
     set: StepSet,
     (active, step, number): (Side, Step, u16),
-    centre: Vec2,
+    (centre, above): (Vec2, bool),
     tuning: StepTrack,
     (tooltip, words, tips): (Option<Tooltip>, &Words, &StopTips),
 ) -> Element {
@@ -248,15 +253,26 @@ fn rows(
         _ => "Opponent's steps",
     };
     let active = active == side;
-    let column = Track::Points(size::STEP + 2.0 * MARGIN);
-    let orb = Track::Points(ORB_COLUMN);
     let row = Track::Points(size::STEP);
-    let mut element = Element::new(Role::Region)
-        .name(name)
-        .display(Display::Grid)
-        .gap(size::STEP_ROW_GAP)
-        .grid_template_columns(vec![column, column, column, orb, column, column, column])
-        .grid_template_rows(vec![row, row]);
+    let mut element = if above {
+        // Above a narrow region's orb there is no orb between the stops, so lay all twelve
+        // icons in a single row to fit between the creatures and lands rows.
+        Element::new(Role::Region)
+            .name(name)
+            .display(Display::Grid)
+            .gap(size::STEP_ROW_GAP / 2.0)
+            .grid_template_columns(vec![Track::Points(size::STEP); STEP_STOPS.len()])
+            .grid_template_rows(vec![row])
+    } else {
+        let column = Track::Points(size::STEP + 2.0 * MARGIN);
+        let orb = Track::Points(ORB_COLUMN);
+        Element::new(Role::Region)
+            .name(name)
+            .display(Display::Grid)
+            .gap(size::STEP_ROW_GAP)
+            .grid_template_columns(vec![column, column, column, orb, column, column, column])
+            .grid_template_rows(vec![row, row])
+    };
     element.anchor = Some(Anchor::Point(centre, Vec2::new(0.5, 0.5)));
     element.children(STEP_STOPS.iter().enumerate().flat_map(|(at, stop)| {
         let here = active && (stop.steps.contains(&step) || NEVER.contains(&(at, step)));
@@ -282,10 +298,14 @@ fn rows(
                 },
             )
         });
-        let icon = icon
-            .grid_column(column_of(at))
-            .grid_row(row_of(at))
-            .margin([0.0, MARGIN, 0.0, MARGIN]);
+        let icon = if above {
+            let col = i16::try_from(at + 1).expect("twelve stops");
+            icon.grid_column((col, col + 1)).grid_row((1, 2))
+        } else {
+            icon.grid_column(column_of(at))
+                .grid_row(row_of(at))
+                .margin([0.0, MARGIN, 0.0, MARGIN])
+        };
         [Some(icon), tip].into_iter().flatten()
     }))
 }

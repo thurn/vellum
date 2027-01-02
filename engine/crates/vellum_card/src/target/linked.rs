@@ -291,6 +291,29 @@ impl TargetSpec {
         }
     }
 
+    /// This spec with each earlier spec it names counted `start` later. A mode's specs name each
+    /// other by their place in the mode, and the targets of a modal spell are one list in the
+    /// order of the chosen modes, so `start` is the number of specs before the mode's own.
+    #[must_use]
+    pub const fn counted_from(mut self, start: u8) -> TargetSpec {
+        const fn later(earlier: &mut Option<u8>, start: u8) {
+            if let Some(spec) = earlier {
+                *spec += start;
+            }
+        }
+        later(&mut self.owned_by_target, start);
+        later(&mut self.owned_by_controller_of_target, start);
+        later(&mut self.attached_to_target, start);
+        later(&mut self.controlled_by_target, start);
+        later(&mut self.controlled_by_opponent_of_target, start);
+        later(&mut self.shares_card_type_with, start);
+        later(&mut self.blocked_this_turn_by_target, start);
+        if let Some((_, spec)) = &mut self.at_most_target {
+            *spec += start;
+        }
+        self
+    }
+
     /// The earlier spec whose target says which permanents this one may choose, by who controls
     /// them ([`TargetSpec::controlled_by_target`]), by their card types
     /// ([`TargetSpec::sharing_card_type_with`]), by their mana value
