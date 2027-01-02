@@ -37,9 +37,9 @@ was not found and fixed in the same session. Newest first.
   replays for seeds `113735595` and `1890976047`.
 
 - **Splitting a token stack did not share triggers referencing that stack as
-  `info.object`** (CR 603.2c). `State::share_triggers` in `vellum_kernel`
-  shared waiting and stacked triggered abilities only when `of.source` matched
-  the split stack and `per_member` was true. When another permanent (such as
+  `info.object`** (CR 603.2c). `State::share_triggers` in `vellum_kernel` shared
+  waiting and stacked triggered abilities only when `of.source` matched the
+  split stack and `per_member` was true. When another permanent (such as
   `Geralf, the Fleshwright`) triggered once for each token of a stack and one
   token split off before resolution, every copy stayed bound to the remaining
   slot, putting two counters on one token and zero on the other.
