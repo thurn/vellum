@@ -18724,5 +18724,41 @@
     "card": "Elixir of Immortality",
     "scenario": "a stolen Elixir with an empty graveyard shuffles both players' libraries",
     "gap": "Forge advances to turn 3 MAIN1 where the Elixir is no longer in P1's library (0) and P0's Cosi's Trickster has 2 counters instead of 1. data/oracle-divergences.json can't record it, since it needs the other oracle to pass and both fail here."
+  },
+  {
+    "oracle": "forge",
+    "card": "See the Truth",
+    "scenario": "cast from another player's hand with Sen Triplets, puts all three cards into your hand",
+    "gap": "Forge lets the player play this card from the opponent's hand, which the harness does not search when it looks for a card to play, so it finds none (\"p0 has no See the Truth\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "See the Truth",
+    "scenario": "cast from another player's hand with Sen Triplets, puts all three cards into your hand",
+    "gap": "XMage asks a choice while See the Truth resolves (\"Missing CHOICE def for turn 2, step PRECOMBAT_MAIN, PlayerB\"), because it checks the zone as Zone.HAND without checking whether it was the caster's own hand; Vellum puts all three cards into hand with no choice. data/oracle-divergences.json can't record it, since Forge also fails."
+  },
+  {
+    "oracle": "forge",
+    "card": "Otterball Antics",
+    "scenario": "cast from another player's hand with Sen Triplets, puts a +1/+1 counter on the Otter",
+    "gap": "Forge lets the player play this card from the opponent's hand, which the harness does not search when it looks for a card to play, so it finds none (\"p0 has no Otterball Antics\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Otterball Antics",
+    "scenario": "cast from another player's hand with Sen Triplets, puts a +1/+1 counter on the Otter",
+    "gap": "XMage leaves the Otter token with 0 +1/+1 counters instead of 1 when Otterball Antics is cast from another player's hand with Sen Triplets, because it treats any hand as the caster's hand. data/oracle-divergences.json can't record it, since Forge also fails."
+  },
+  {
+    "oracle": "forge",
+    "card": "Alex Wilder, Runaway",
+    "scenario": "a creature cast from another player's hand with Sen Triplets gets +2/+0 and haste",
+    "gap": "Forge lets the player play this card from the opponent's hand, which the harness does not search when it looks for a card to play, so it finds none (\"p0 has no Wetland Sambar\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Alex Wilder, Runaway",
+    "scenario": "a creature cast from another player's hand with Sen Triplets gets +2/+0 and haste",
+    "gap": "XMage reports \"Missing ATTACKER def for turn 2, step DECLARE_ATTACKERS, PlayerB\" when attacking with Wetland Sambar cast from another player's hand with Sen Triplets. data/oracle-divergences.json can't record it, since Forge also fails."
   }
 ]
