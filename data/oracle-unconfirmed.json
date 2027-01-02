@@ -2688,12 +2688,12 @@
     ],
     "kind": "unproven",
     "reason": [
-      "Forge makes whoever controls the land as the ability resolves lose ",
-      "the life, so after an exchange of control it charges Nightshade ",
+      "Forge makes whoever controls the land as the ability resolves lose the ",
+      "life, so after an exchange of control it charges Nightshade ",
       "Harvester's own controller. Its text says \"that player\", the ",
-      "opponent who controlled the land as it entered, and XMage charges ",
-      "that player. No rule quoted here says in so many words when the ",
-      "player is settled."
+      "opponent who controlled the land as it entered, and XMage charges that ",
+      "player. No rule quoted here says in so many words when the player is ",
+      "settled."
     ],
     "cr": [
       "CR 608.2k (https://yawgatog.com/resources/magic-rules/#R6082k): \"If ",

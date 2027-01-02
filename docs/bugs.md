@@ -17611,6 +17611,6 @@ was not found and fixed in the same session. Newest first.
   it entered. Each trigger now moves the controller filter to
   `.whose(Players::EachOpponent)` and refers to `that_player()` (matching
   `Invader Parasite`), and the unused `opponents_permanent_enters` helper in
-  `engine/crates/vellum_card_text/src/render/references/players.rs` was
-  removed. Guard: the control-exchange scenario in
+  `engine/crates/vellum_card_text/src/render/references/players.rs` was removed.
+  Guard: the control-exchange scenario in
   `engine/cards/cards_2020_h2/cmr/nightshade_harvester.rs`.

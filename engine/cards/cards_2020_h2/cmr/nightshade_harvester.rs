@@ -30,39 +30,40 @@ pub mod scenarios {
     const ORRERY: &str = Card::VedalkenOrrery;
     const PLOTTER: &str = Card::VedalkenPlotter;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "the player who controlled the land as it entered loses the life",
-    )
-    .interaction(&[ORRERY, PLOTTER])
-    .battlefield(
-        P0,
+    pub const SCENARIOS: &[Scenario] =
         &[
-            ORRERY,
-            Card::Swamp,
-            Card::Island,
-            Card::Island,
-            Card::Island,
-            Card::Island,
-            Card::Island,
-            Card::Island,
-        ],
-    )
-    .hand(P0, &[HARVESTER, PLOTTER])
-    .hand(P1, &[Card::Forest])
-    .actions(&[
-        ME.casts(HARVESTER),
-        Resolve,
-        advance_to(2, TurnStep::PrecombatMain),
-        THEM.plays(Card::Forest),
-        ME.casts(PLOTTER),
-        Resolve,
-        ME.targets(Card::Island),
-        Resolve,
-        ME.controls(Card::Forest, 1),
-        stack(1),
-        Resolve,
-        THEM.life(19),
-        ME.life(20),
-        ME.counters(HARVESTER, CounterKind::PlusOne, 1),
-    ])];
+            Scenario::new("the player who controlled the land as it entered loses the life")
+                .interaction(&[ORRERY, PLOTTER])
+                .battlefield(
+                    P0,
+                    &[
+                        ORRERY,
+                        Card::Swamp,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .hand(P0, &[HARVESTER, PLOTTER])
+                .hand(P1, &[Card::Forest])
+                .actions(&[
+                    ME.casts(HARVESTER),
+                    Resolve,
+                    advance_to(2, TurnStep::PrecombatMain),
+                    THEM.plays(Card::Forest),
+                    ME.casts(PLOTTER),
+                    Resolve,
+                    ME.targets(Card::Island),
+                    Resolve,
+                    ME.controls(Card::Forest, 1),
+                    stack(1),
+                    Resolve,
+                    THEM.life(19),
+                    ME.life(20),
+                    ME.counters(HARVESTER, CounterKind::PlusOne, 1),
+                ]),
+        ];
 }
