@@ -20,6 +20,7 @@
 mod look;
 
 use look::{damages, differ, options, sight, undamaged};
+use std::fmt::Write as _;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use vellum_engine::card::{AbilityKind, CostPart, FaceIx, Supertypes, Types};

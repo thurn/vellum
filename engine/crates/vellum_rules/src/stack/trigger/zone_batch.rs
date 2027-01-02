@@ -255,6 +255,10 @@ pub(crate) fn names_the_batch(ability: &Ability) -> bool {
 /// Whether any permanent listens for "one or more permanents enter", or has a targeted enters
 /// trigger that may resolve between copies (so creating tokens in one batch would let players
 /// target before earlier triggers tap or remove permanents).
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the printed ability referenced by the trigger"
+)]
 pub(crate) fn hears_entries_together<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
