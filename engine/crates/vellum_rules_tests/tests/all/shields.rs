@@ -10,8 +10,8 @@ mod damage_limits;
 use vellum_card::effect::build::permanents;
 use vellum_card::effect::build::{
     damage_from, deal_damage_to_any_target, deals_prevented_damage, destroy, exchange_control,
-    exile, prevent_from_to, prevent_next_amount_then, return_to_battlefield, sequence, target,
-    this,
+    exile, prevent_from_to, prevent_next_amount_then, return_to_battlefield, return_to_hand,
+    sequence, target, this,
 };
 use vellum_card::prelude::card;
 use vellum_card::{
@@ -554,6 +554,18 @@ static JOLT: CardDef = card(
         .target(&TargetSpec::any_target())
         .effect(&deal_damage_to_any_target(2))])],
 );
+static PING: CardDef = card(
+    "Test Ping",
+    &[FREE.types(Types::INSTANT).abilities(&[Ability::spell()
+        .target(&TargetSpec::any_target())
+        .effect(&deal_damage_to_any_target(1))])],
+);
+static BOUNCE: CardDef = card(
+    "Test Bounce",
+    &[FREE.types(Types::INSTANT).abilities(&[Ability::spell()
+        .target(&TargetSpec::creature())
+        .effect(&return_to_hand(target()))])],
+);
 static SEAR: CardDef = card(
     "Test Sear",
     &[FREE.types(Types::INSTANT).abilities(&[Ability::spell()
@@ -573,11 +585,15 @@ static EMISSARY: CardDef = card(
         ..FREE
     }],
 );
-static AVENGERS: CardTable = CardTable::new(&[&LAND, &AVENGER, &JOLT, &SEAR, &EMISSARY, &REMOVAL]);
+static AVENGERS: CardTable = CardTable::new(&[
+    &LAND, &AVENGER, &JOLT, &PING, &BOUNCE, &SEAR, &EMISSARY, &REMOVAL,
+]);
 const AVENGER_DECK: &Decklist = &[
-    (30, LAND.name),
+    (27, LAND.name),
     (1, AVENGER.name),
     (6, JOLT.name),
+    (2, PING.name),
+    (1, BOUNCE.name),
     (1, SEAR.name),
     (1, EMISSARY.name),
     (1, REMOVAL.name),
@@ -705,6 +721,56 @@ fn two_shields_deal_to_their_own_targets() {
     settle(&mut g);
     // Each prevented 1: one dealt to them, and one back to me.
     assert_eq!(lives(&mut g), (19, 19));
+}
+
+#[test]
+fn two_shields_from_one_source_ask_which_applies_first() {
+    for (bounce, pick_opponent) in [(false, true), (false, false), (true, true)] {
+        let (mut g, avenger) = avenger();
+        let (me, them) = (Opt::Player(g.me), Opt::Player(g.them));
+        avenge(&mut g, avenger, 1, me);
+        g.pass_both();
+        avenge(&mut g, avenger, 2, them);
+        g.pass_both();
+        if bounce {
+            let bounce_spell = g.give(g.me, BOUNCE.name, Zone::Hand);
+            g.pick(cast(bounce_spell));
+            g.pass_both();
+            settle(&mut g);
+            assert_eq!(g.s.object(avenger).zone(), Zone::Hand);
+        }
+        let ping = g.give(g.me, PING.name, Zone::Hand);
+        g.pick(cast(ping));
+        g.pick(me);
+        g.pass_both();
+        let d = g.decide();
+        assert_eq!(
+            (d.prompt.purpose, d.player, d.len()),
+            (Purpose::Replace, g.me, 2)
+        );
+        g.pick(if pick_opponent { them } else { me });
+        settle(&mut g);
+        assert_eq!(lives(&mut g), (20, 19));
+        // Picking the opponent's shield leaves the self-targeted shield intact for the next
+        // damage; picking the self-targeted shield spends it and its reflected damage uses 1 of
+        // the opponent's shield, leaving only one shield.
+        let ping2 = g.give(g.me, PING.name, Zone::Hand);
+        g.pick(cast(ping2));
+        g.pick(me);
+        g.pass_both();
+        if pick_opponent {
+            let d = g.decide();
+            assert_eq!(
+                (d.prompt.purpose, d.player, d.len()),
+                (Purpose::Replace, g.me, 2)
+            );
+            g.pick(them);
+            settle(&mut g);
+        } else {
+            assert_ne!(g.decide().prompt.purpose, Purpose::Replace);
+        }
+        assert_eq!(lives(&mut g), (20, 18));
+    }
 }
 
 #[test]

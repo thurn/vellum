@@ -90,17 +90,21 @@ pub(super) fn ask<L: Layout>(
 }
 
 /// What a player choosing among `kinds` is shown for `c`: its object, or the player whom it has
-/// damage dealt to where that object also stands for an effect that doesn't. A copy of a spell has
-/// no card of its own, so its effect would be shown by the card of the original, whose effect may
-/// have its damage dealt to someone else.
+/// damage dealt to where that object is no longer in a public zone or also stands for an effect
+/// that doesn't deal to that player. A copy of a spell or a second activation of a permanent has
+/// no second card of its own, so its effect would share the original's card (or have none once
+/// that card moves to a hidden zone) while dealing its prevented damage to someone else.
 fn shown_as<L: Layout>(
     s: &State<L>,
     p: &Damage<L>,
     kinds: &[Option<Candidate<L::Slot>>],
     c: &Candidate<L::Slot>,
 ) -> Option<Opt<L>> {
-    let slot = c.shown?;
-    let player = player_dealt_to(s, p, c).filter(|&player| {
+    let player = player_dealt_to(s, p, c);
+    let Some(slot) = c.shown else {
+        return player.map(Opt::Player);
+    };
+    let player = player.filter(|&player| {
         (kinds.iter().flatten())
             .any(|other| other.shown == Some(slot) && player_dealt_to(s, p, other) != Some(player))
     });
