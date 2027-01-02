@@ -26,21 +26,33 @@ use super::{
     pays_from_state_with,
 };
 
+fn remembered_by_kind<L: Layout>(s: &State<L>, player: Seat) -> [u64; KINDS] {
+    let mut held = [0u64; KINDS];
+    for entry in s.player(player).remembered_mana() {
+        held[entry.color.index()] += 1;
+    }
+    held
+}
+
 /// Offers priced and multi-term mana abilities whose price is payable from the pool and, if
 /// `filtered`, that leave `remaining` payable afterwards.
 #[cold]
 #[inline(never)]
+#[allow(clippy::too_many_arguments)]
 pub(in crate::mana) fn manual_extra_options<
     L: Layout,
     N: vellum_kernel::UnsignedNumber,
     S: SymbolCount,
 >(
+    s: &State<L>,
+    player: Seat,
     remaining: ManaCost<N, S>,
     pool: [L::Mana; KINDS],
     sources: &Sources<L>,
     filtered: bool,
     out: &mut L::Queue<ManualOption<L>, OPTIONS>,
 ) -> Result<(), Full> {
+    let restricted_pool = remembered_by_kind(s, player);
     for (ei, extra) in sources.extras.iter().enumerate() {
         // Mana that already pays the rest is only exchanged for other mana to no end.
         if filtered
@@ -74,6 +86,7 @@ pub(in crate::mana) fn manual_extra_options<
                     return Ok(false);
                 }
                 act.each_made_split(&mut |made, restricted_made| {
+                    let made = act.doubled_made(pool_after_price, restricted_pool, made)?;
                     let mut after = pool_after_price;
                     for (a, &m) in after.iter_mut().zip(&made) {
                         *a = a.checked_add(m).ok_or(Full::here())?;
@@ -267,7 +280,7 @@ pub(in crate::mana) fn manual_pay_extra<
         if paying.asks_source(&remaining) {
             return payment_by_source((s, t, player, slot), act, pool, remaining, exclude, paying);
         }
-        payment_after_activation(act, pool, &sources, &extra_used, remaining)
+        payment_after_activation(s, player, act, pool, &sources, &extra_used, remaining)
     };
     // The player picks the cards an activation reveals, or says how many counters it removes, at
     // least as many as leave the rest payable.
@@ -469,13 +482,17 @@ fn one_of<L: Layout>(extra: usize) -> Taps<L> {
 type ActivationPayment<M> = ([u32; KINDS], [M; KINDS], [M; KINDS]);
 
 /// Finds a pool payment and production that leave the rest of the cost payable.
+#[allow(clippy::too_many_arguments)]
 fn payment_after_activation<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
+    s: &State<L>,
+    player: Seat,
     act: &super::RichActivation<L::Mana>,
     pool: [L::Mana; KINDS],
     sources: &Sources<L>,
     extra_used: &Taps<L>,
     remaining: ManaCost<N, S>,
 ) -> Result<(bool, ActivationPayment<L::Mana>), Full> {
+    let restricted_pool = remembered_by_kind(s, player);
     let after = sources.after(act.takes(), act.exhaust, act.first);
     let sources = after.as_ref().unwrap_or(sources);
     let mut chosen = None;
@@ -485,6 +502,7 @@ fn payment_after_activation<L: Layout, N: vellum_kernel::UnsignedNumber, S: Symb
     let mut first = None;
     each_pool_payment(pool, act.price, &mut |price_spend, pool_after_price| {
         act.each_made_split(&mut |made, restricted_made| {
+            let made = act.doubled_made(pool_after_price, restricted_pool, made)?;
             first.get_or_insert((price_spend, made, restricted_made));
             let mut after = pool_after_price;
             for (a, &m) in after.iter_mut().zip(&made) {
@@ -516,10 +534,12 @@ fn payment_by_source<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount
     paying: Paying<L>,
 ) -> Result<(bool, ActivationPayment<L::Mana>), Full> {
     let act = &super::RichActivation { number: 0, ..*act };
+    let restricted_pool = remembered_by_kind(s, player);
     let mut chosen = None;
     let mut first = None;
-    each_pool_payment(pool, act.price, &mut |price_spend, _| {
+    each_pool_payment(pool, act.price, &mut |price_spend, pool_after_price| {
         act.each_made_split(&mut |made, restricted_made| {
+            let made = act.doubled_made(pool_after_price, restricted_pool, made)?;
             let way = (price_spend, made, restricted_made);
             first.get_or_insert(way);
             let pays = crate::coverage::without_recording(|| {

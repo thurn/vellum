@@ -500,7 +500,7 @@ pub(in crate::reference) fn activation_on<L: Layout>(
     let devotion = (a.product().iter()).any(|term| term.kinds == vellum_card::Kinds::DevotionColor);
     let colors: &[u8] = if devotion { &[1, 2, 4, 8, 16] } else { &[0] };
     for (removed, &color) in (least..=most).flat_map(|r| colors.iter().map(move |c| (r, c))) {
-        let terms = product_terms(
+        let (terms, doubles_unspent) = product_terms(
             s,
             t,
             slot,
@@ -509,7 +509,23 @@ pub(in crate::reference) fn activation_on<L: Layout>(
             (counted_removal(a).map(|_| removed), x),
             color,
         )?;
-        let made = changed_activation(price, &terms, a.spend().is_some(), changes)?;
+        let mut doubles_multiplier = 1u8;
+        if doubles_unspent != 0 {
+            for replacement in &changes.replacements {
+                match *replacement {
+                    ReferenceReplacement::Multiply(n) => {
+                        doubles_multiplier = doubles_multiplier.checked_mul(n)?;
+                    }
+                    ReferenceReplacement::Replace(..)
+                    | ReferenceReplacement::Type(_)
+                    | ReferenceReplacement::Color(_)
+                    | ReferenceReplacement::Fade(_) => return None,
+                }
+            }
+        }
+        let mut made = changed_activation(price, &terms, a.spend().is_some(), changes)?;
+        made.doubles_unspent = doubles_unspent;
+        made.doubles_multiplier = doubles_multiplier;
         if let Some(all) = &mut result {
             for way in made.makes {
                 if !all.makes.contains(&way) {
@@ -523,9 +539,11 @@ pub(in crate::reference) fn activation_on<L: Layout>(
     result
 }
 
+type ProductTerms = (Vec<(u8, u8, bool)>, u8);
+
 /// What the mana ability `a` makes before any change, each term its kinds, how many units it
 /// makes and whether they are all one kind, with the number of counters its cost removes, if
-/// it says any number, and the X announced.
+/// it says any number, and the X announced, plus any mask of kinds doubled from unspent mana.
 fn product_terms<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -534,8 +552,9 @@ fn product_terms<L: Layout>(
     words: &Words,
     (removed, x): (Option<u8>, u8),
     color: u8,
-) -> Option<Vec<(u8, u8, bool)>> {
+) -> Option<ProductTerms> {
     let mut terms = Vec::new();
+    let mut doubles_unspent = 0u8;
     for term in a.product() {
         // The color of a devotion is chosen, so no text change reads it otherwise.
         let (amount, words) = if term.kinds == vellum_card::Kinds::DevotionColor {
@@ -557,9 +576,14 @@ fn product_terms<L: Layout>(
             removed
         } else if let Amount::X = amount {
             x
-        } else if let Amount::UnspentManaOf(..) = amount {
-            // As the solver, which never activates such an ability (see CR 605.3a).
+        } else if let Amount::UnspentManaOf(vellum_card::Players::You, color) = amount {
+            if term.kinds == vellum_card::Kinds::Fixed(1 << color.index()) {
+                doubles_unspent |= 1 << color.index();
+                continue;
+            }
             0
+        } else if let Amount::UnspentManaOf(..) = amount {
+            crate::interpret::amount_through(s, t, slot, amount, Some(*words)).ok()?
         } else {
             crate::interpret::amount_through(s, t, slot, amount, Some(*words)).ok()?
         };
@@ -609,7 +633,7 @@ fn product_terms<L: Layout>(
             terms.push((kinds, n, term.uniform));
         }
     }
-    Some(terms)
+    Some((terms, doubles_unspent))
 }
 
 /// The types of mana that a tap making `amount` mana makes in place of its own through the live

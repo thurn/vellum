@@ -76,10 +76,13 @@ pub(super) fn offers_nothing<L: Layout>(
     }
     let priced = (0..sources.extras.len()).all(|ei| {
         !is_free(sources, ei)
-            && sources.extras[ei]
-                .activations
-                .iter()
-                .all(|act| !act.restricted && !act.consumed && !act.rider && act.total_mana() <= 1)
+            && sources.extras[ei].activations.iter().all(|act| {
+                !act.restricted
+                    && !act.consumed
+                    && !act.rider
+                    && !act.doubles_unspent()
+                    && act.total_mana() <= 1
+            })
     });
     priced
         || (plan.sequence.is_none()
@@ -98,6 +101,7 @@ pub(super) fn offers_nothing<L: Layout>(
                         && !act.conditional
                         && !act.counted
                         && !act.counts_others
+                        && !act.doubles_unspent()
                         && act.puts.is_none()
                         && act.damage == 0
                         && act.toll.is_none()
@@ -195,6 +199,7 @@ pub(super) fn only_wasteful<L: Layout>(
     let spare_kinds = spare.recolored.is_some_and(|all| kinds & !all == 0)
         || spare.needed.is_some_and(|needed| kinds & needed == 0);
     spare_kinds
+        && option.doubles_unspent == 0
         && !sources.remembers()
         && generic_only(price)
         && price.generic > 0

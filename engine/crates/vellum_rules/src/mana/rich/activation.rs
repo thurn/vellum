@@ -74,6 +74,12 @@ pub(in crate::mana) struct RichActivation<M> {
     /// Whether what is added to its mana counts permanents ([`MatchingChanges::counts_others`]).
     /// Those may sacrifice themselves for mana too, so the order matters even with no price to pay.
     pub(super) counts_others: bool,
+    /// Which mana kinds this activation adds again from the player's unspent mana pool after
+    /// paying its price (bit `k` = `ManaColor::ALL[k]`, as `Amount::UnspentManaOf(You, color)`).
+    pub(super) doubles_unspent: u8,
+    /// Multiplier applied to [`Self::doubles_unspent`] from mana-multiplying replacement effects
+    /// (1 when none).
+    pub(super) doubles_multiplier: u64,
     /// How many cards of its controller's hand its cost reveals ([`super::super::reveal`]), or
     /// how many counters it removes from its source, where its controller says how many
     /// ([`super::super::counted`]).
@@ -101,7 +107,42 @@ impl<M: UnsignedNumber> RichActivation<M> {
 
     /// Whether it makes mana that can't pay generic mana, and costs no mana, life or energy.
     pub(in crate::mana) fn is_free_colored(&self) -> bool {
-        self.colored && !self.fewer && self.price.is_zero() && self.takes().is_none()
+        self.colored
+            && !self.fewer
+            && self.price.is_zero()
+            && self.takes().is_none()
+            && self.doubles_unspent == 0
+    }
+
+    /// Whether any term of this activation doubles unspent mana in its controller's mana pool.
+    pub(in crate::mana) fn doubles_unspent(&self) -> bool {
+        self.doubles_unspent != 0
+    }
+
+    /// Adds to `made` the mana produced by [`Self::doubles_unspent`] from the unrestricted
+    /// `pool_after_price` and `restricted_pool` unspent mana left after paying this activation's
+    /// price.
+    pub(super) fn doubled_made(
+        &self,
+        pool_after_price: [M; KINDS],
+        restricted_pool: [u64; KINDS],
+        mut made: [M; KINDS],
+    ) -> Result<[M; KINDS], Full> {
+        if self.doubles_unspent != 0 {
+            for (k, slot) in made.iter_mut().enumerate() {
+                if self.doubles_unspent & (1 << k) != 0 {
+                    let unspent = pool_after_price[k]
+                        .to_u64()
+                        .saturating_add(restricted_pool[k]);
+                    let added = unspent
+                        .checked_mul(self.doubles_multiplier)
+                        .ok_or(Full::here())?;
+                    let added = M::try_from_u64(added).ok_or(Full::here())?;
+                    *slot = slot.checked_add(added).ok_or(Full::here())?;
+                }
+            }
+        }
+        Ok(made)
     }
 
     pub(super) fn own_terms(&self) -> &[EvaluatedTerm<M>] {

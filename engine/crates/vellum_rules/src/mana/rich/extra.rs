@@ -80,7 +80,12 @@ impl<L: Layout> Extra<L> {
     /// keep an exhaust ability from being activated again, nor change what the ability of an
     /// artifact costs.
     pub(in crate::mana) fn is_free(&self) -> bool {
-        !self.bound && !self.ordered && self.activations.iter().all(|a| a.price.is_zero())
+        !self.bound
+            && !self.ordered
+            && self
+                .activations
+                .iter()
+                .all(|a| a.price.is_zero() && a.doubles_unspent == 0)
     }
 
     /// The most life one of its activations takes ([`RichActivation::takes`]), and the most energy.
@@ -147,6 +152,10 @@ pub(super) struct Priced<M> {
     pub(super) exerts_to_ride: bool,
     pub(super) made: [M; KINDS],
     pub(super) restricted_made: [M; KINDS],
+    /// Which mana kinds this activation doubles from unspent mana after paying its price.
+    pub(super) doubles_unspent: u8,
+    /// Multiplier applied to [`Self::doubles_unspent`] (1 when none).
+    pub(super) doubles_multiplier: u64,
 }
 
 impl<M: vellum_kernel::UnsignedNumber> Priced<M> {

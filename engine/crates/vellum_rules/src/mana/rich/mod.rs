@@ -673,6 +673,14 @@ fn beyond_reach<L: Layout>(
     for (extra, &used) in extras.iter().zip(extra_used.as_slice()) {
         // Unused activations of this extra; saturating at 0 means none left.
         let left = extra.count.saturating_sub(used);
+        if left > 0
+            && extra
+                .activations
+                .iter()
+                .any(RichActivation::doubles_unspent)
+        {
+            return false;
+        }
         let kinds = extra.activations.iter().fold(0u8, |kinds, act| {
             let reserved = (0..KINDS).filter(|&k| act.reserved[k] > 0);
             let kinds = reserved.fold(kinds, |kinds, k| kinds | 1 << k);

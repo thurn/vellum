@@ -200,6 +200,8 @@ fn collect_usable<L: Layout>(
                 puts: None,
                 counted: false,
                 counts_others: false,
+                doubles_unspent: 0,
+                doubles_multiplier: 1,
                 number: 0,
                 spare: 0,
                 fewer: false,
@@ -455,6 +457,91 @@ struct Numbers {
     x: u8,
 }
 
+fn doubles_kind(term: &vellum_card::Term) -> Option<u8> {
+    let Amount::UnspentManaOf(vellum_card::Players::You, color) = term.amount else {
+        return None;
+    };
+    Some(
+        if term.kinds == vellum_card::Kinds::Fixed(1 << color.index()) {
+            1 << color.index()
+        } else {
+            0
+        },
+    )
+}
+
+fn is_counted_product(a: &Ability) -> bool {
+    a.product().iter().any(|term| {
+        !matches!(
+            term.amount,
+            Amount::Fixed(_) | Amount::X | Amount::UnspentManaOf(vellum_card::Players::You, _)
+        )
+    })
+}
+
+fn eval_term_kinds<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    kinds: vellum_card::Kinds,
+    words: &dyn Fn() -> crate::card::Words,
+) -> u8 {
+    match kinds {
+        vellum_card::Kinds::CouldProduce(filter) => {
+            changes::could_produce(s, t, s.controller(slot), filter, &words())
+        }
+        vellum_card::Kinds::ColorsCouldProduce(filter) => {
+            changes::colors_could_produce(s, t, s.controller(slot), filter, &words())
+        }
+        kinds @ (vellum_card::Kinds::Fixed(_)
+        | vellum_card::Kinds::ColorsOfExiledWithThis
+        | vellum_card::Kinds::ColorsOfThis
+        | vellum_card::Kinds::DeckColors
+        | vellum_card::Kinds::PaidCouldProduce
+        | vellum_card::Kinds::IfExiledWithThis(_)
+        | vellum_card::Kinds::IfControlsColor(_)
+        | vellum_card::Kinds::CommanderIdentity
+        | vellum_card::Kinds::ColorsNotedInDraft(_)
+        | vellum_card::Kinds::Chosen
+        | vellum_card::Kinds::LastNoted
+        | vellum_card::Kinds::LastNotedOf(_)
+        | vellum_card::Kinds::Optional(_)
+        | vellum_card::Kinds::ColorsOfMatchingInGraveyard(_)
+        | vellum_card::Kinds::ColorsAmong(_)) => changes::own_kinds(s, t, slot, kinds, words),
+        vellum_card::Kinds::DevotionColor | vellum_card::Kinds::DifferentColors => {
+            unreachable!("read above")
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn eval_term_amount<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    a: &Ability,
+    term: &vellum_card::Term,
+    has_removal: bool,
+    Numbers { number, x }: Numbers,
+    words: &dyn Fn() -> crate::card::Words,
+) -> Result<u64, Full> {
+    if let vellum_card::Kinds::LastNotedOf(color) = term.kinds {
+        Ok(s.noted_mana_of(slot, color))
+    } else if let Amount::Fixed(n) = term.amount {
+        Ok(u64::from(n))
+    } else if has_removal {
+        Ok(counted_term(term.amount, number.into()))
+    } else if let Amount::X = term.amount {
+        Ok(u64::from(x))
+    } else if number > 0
+        && let Some(per_card) = reveal_mana(a)
+    {
+        Ok(u64::from(per_card.each) * u64::from(number))
+    } else {
+        Ok(crate::interpret::counted_amount_through(s, t, slot, term.amount, words())?.to_u64())
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn eval_activation<L: Layout>(
     s: &State<L>,
@@ -476,34 +563,28 @@ fn eval_activation<L: Layout>(
     let mut terms = [(0, 0, false); 8];
     let mut count = 0;
     let words = || s.ability_words(t, slot, obj_ability);
-    // The one color of a devotion term is a way of activating apart, each with its amount.
     let mut devotion = Vec::new();
-    // So is each set of colors of a term of different colors, a mana of each.
     let mut different = Vec::new();
+    let mut doubles_unspent = 0u8;
     for term in a.product() {
         if term.kinds == vellum_card::Kinds::DevotionColor {
             devotion = super::super::devotion::alternatives(s, t, slot)?;
             continue;
         }
-        let amount = if let vellum_card::Kinds::LastNotedOf(color) = term.kinds {
-            s.noted_mana_of(slot, color)
-        } else if let Amount::Fixed(n) = term.amount {
-            u64::from(n)
-        } else if removal.is_some() {
-            counted_term(term.amount, number.into())
-        } else if let Amount::X = term.amount {
-            u64::from(x)
-        } else if let Amount::UnspentManaOf(..) = term.amount {
-            // The plan would count the pool before this ability's price leaves it, so the
-            // solver never activates it: its controller does, at priority (see CR 605.3a).
-            0
-        } else if number > 0
-            && let Some(per_card) = reveal_mana(a)
-        {
-            u64::from(per_card.each) * u64::from(number)
-        } else {
-            crate::interpret::counted_amount_through(s, t, slot, term.amount, words())?.to_u64()
-        };
+        if let Some(kind) = doubles_kind(term) {
+            doubles_unspent |= kind;
+            continue;
+        }
+        let amount = eval_term_amount(
+            s,
+            t,
+            slot,
+            a,
+            term,
+            removal.is_some(),
+            Numbers { number, x },
+            &words,
+        )?;
         if amount == 0 {
             continue;
         }
@@ -511,39 +592,14 @@ fn eval_activation<L: Layout>(
             different = sets_of_colors(amount);
             continue;
         }
-        let kinds = match term.kinds {
-            vellum_card::Kinds::CouldProduce(filter) => {
-                changes::could_produce(s, t, s.controller(slot), filter, &words())
-            }
-            vellum_card::Kinds::ColorsCouldProduce(filter) => {
-                changes::colors_could_produce(s, t, s.controller(slot), filter, &words())
-            }
-            kinds @ (vellum_card::Kinds::Fixed(_)
-            | vellum_card::Kinds::ColorsOfExiledWithThis
-            | vellum_card::Kinds::ColorsOfThis
-            | vellum_card::Kinds::DeckColors
-            | vellum_card::Kinds::PaidCouldProduce
-            | vellum_card::Kinds::IfExiledWithThis(_)
-            | vellum_card::Kinds::IfControlsColor(_)
-            | vellum_card::Kinds::CommanderIdentity
-            | vellum_card::Kinds::ColorsNotedInDraft(_)
-            | vellum_card::Kinds::Chosen
-            | vellum_card::Kinds::LastNoted
-            | vellum_card::Kinds::LastNotedOf(_)
-            | vellum_card::Kinds::Optional(_)
-            | vellum_card::Kinds::ColorsOfMatchingInGraveyard(_)
-            | vellum_card::Kinds::ColorsAmong(_)) => changes::own_kinds(s, t, slot, kinds, &words),
-            vellum_card::Kinds::DevotionColor | vellum_card::Kinds::DifferentColors => {
-                unreachable!("read above")
-            }
-        };
+        let kinds = eval_term_kinds(s, t, slot, term.kinds, &words);
         if kinds != 0 {
             *terms.get_mut(count).ok_or(Full::here())? = (kinds, amount, term.uniform);
             count += 1;
         }
     }
     // An activation that makes no mana contributes no triggered additions (see CR 106.12a).
-    if count == 0 && devotion.is_empty() && different.is_empty() {
+    if count == 0 && devotion.is_empty() && different.is_empty() && doubles_unspent == 0 {
         return Ok(());
     }
     let player = s.controller(slot);
@@ -589,12 +645,9 @@ fn eval_activation<L: Layout>(
         fewer,
         x,
         counts_others: false,
-        // The cards it reveals, or the counters it removes, are found as the payment is planned,
-        // which chooses X too.
-        counted: number == 0
-            && removal.is_none()
-            && (a.product().iter())
-                .any(|term| !matches!(term.amount, Amount::Fixed(_) | Amount::X)),
+        doubles_unspent,
+        doubles_multiplier: 1,
+        counted: number == 0 && removal.is_none() && is_counted_product(a),
         toll: Toll::of(s, t, slot, a),
         damage: 0,
     };
@@ -603,7 +656,7 @@ fn eval_activation<L: Layout>(
         changes
     } else {
         untapped = if s.has_mana_changes() {
-            changes::of_cost(s, t, (s.controller(slot), slot), false)?
+            changes::of_cost(s, t, (player, slot), false)?
         } else {
             MatchingChanges::default()
         };
@@ -731,6 +784,9 @@ fn record_activation<M: UnsignedNumber, S>(
         }
     }
     act.own_term_count = u8::try_from(count).expect("fits u8");
+    if act.doubles_unspent != 0 {
+        act.doubles_multiplier = multiplier;
+    }
     act.damage = changes.damage;
     act.type_produced = M::try_from_u64(changes.type_produced).ok_or(Full::here())?;
     act.counts_others = changes.counts_others;

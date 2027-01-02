@@ -28,7 +28,7 @@ pub(in crate::mana) fn exchanges<L: Layout>(extra: &Extra<L>) -> bool {
         && extra
             .activations
             .iter()
-            .all(|a| a.total_mana() <= a.price.total(0))
+            .all(|a| a.doubles_unspent == 0 && a.total_mana() <= a.price.total(0))
 }
 
 /// How many symbols of `cost` ask for a kind of mana, rather than for any.
@@ -202,6 +202,7 @@ pub(super) fn order_matters<M: UnsignedNumber>(options: &[Priced<M>], chosen: &[
     chosen.iter().any(|&i| {
         let price = options[i].price;
         !options[i].exchanges
+            || options[i].doubles_unspent != 0
             || options[i].first != FirstUse::None
             || (symbol_kinds(price) | price.hybrid.colors()) & makes != 0
     })

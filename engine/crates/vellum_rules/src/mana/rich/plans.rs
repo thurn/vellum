@@ -286,6 +286,8 @@ fn run_search<L: Layout>(
                     exerts_to_ride: act.exerts && act.rider,
                     made,
                     restricted_made,
+                    doubles_unspent: act.doubles_unspent,
+                    doubles_multiplier: act.doubles_multiplier,
                 });
                 Ok(true)
             })?;
@@ -548,7 +550,16 @@ impl<L: Layout> PlanSearch<'_, L> {
         for &i in chosen {
             let option = self.options[i];
             let made = (option.makes().iter()).fold(0u64, |sum, &m| sum.saturating_add(m));
-            walk_cost.add_price(option.price, made);
+            if option.doubles_unspent != 0 {
+                walk_cost.add_doubler(
+                    option.price,
+                    made,
+                    option.doubles_unspent,
+                    option.doubles_multiplier,
+                );
+            } else {
+                walk_cost.add_price(option.price, made);
+            }
             spends += i128::from(option.price.total(0));
             spends -= option
                 .made
@@ -675,9 +686,30 @@ impl<L: Layout> PlanSearch<'_, L> {
             return;
         }
         let option = self.options[first];
+        let act = &self.sources.extras[usize::from(option.extra)].activations[option.activation];
+        let restricted_pool = if option.doubles_unspent != 0 {
+            let (s, _, player) = self.board;
+            let mut held = [0u64; KINDS];
+            for entry in s.player(player).remembered_mana() {
+                held[entry.color.index()] += 1;
+            }
+            for &(ci, color) in &ch.plain {
+                let c = &self.sources.classes()[usize::from(ci)];
+                if c.is_restricted() {
+                    held[usize::from(color)] += u64::from(c.amount);
+                }
+            }
+            for (k, &n) in extra_restricted.iter().enumerate() {
+                held[k] += u64::from(n);
+            }
+            held
+        } else {
+            [0u64; KINDS]
+        };
         let payments = each_pool_payment(pool, option.price, &mut |price_spend, left| {
+            let made = act.doubled_made(left, restricted_pool, option.made)?;
             let mut after = left;
-            for (p, &m) in after.iter_mut().zip(&option.made) {
+            for (p, &m) in after.iter_mut().zip(&made) {
                 *p = p.checked_add(m).ok_or(Full::here())?;
             }
             let mut next_res = extra_restricted;
@@ -688,7 +720,7 @@ impl<L: Layout> PlanSearch<'_, L> {
                 extra: option.extra,
                 activation: option.activation,
                 price_spend,
-                made: option.made,
+                made,
                 restricted_made: option.restricted_made,
             });
             self.pay_prices(ch, rest, after, next_res, steps, paid, seen);

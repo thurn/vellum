@@ -268,7 +268,7 @@ impl<L: Layout> Lookahead<'_, L> {
             let Some(u) = self.without(&units, i) else {
                 continue;
             };
-            if next.total(0) > u.total() + self.extra_max {
+            if next.total(0) > u.total().saturating_add(self.extra_max) {
                 continue;
             }
             if *checks == 0 {
@@ -313,25 +313,27 @@ pub(super) fn outlook<L: Layout>(
     } else {
         plan_extra_used::<L>(plan.sequence)
     };
-    let extra_max: u64 = sources
-        .extras
-        .iter()
-        .enumerate()
-        .map(|(i, e)| {
-            let avail = u64::from(e.count.saturating_sub(extra_used[i]));
-            let per = e
-                .activations
+    let extra_max: u64 = sources.extras.iter().enumerate().fold(0u64, |acc, (i, e)| {
+        let avail = u64::from(e.count.saturating_sub(extra_used[i]));
+        if avail > 0
+            && e.activations
                 .iter()
-                .map(crate::mana::rich::RichActivation::total_mana)
-                .max()
-                .unwrap_or(0);
-            if crate::mana::rich::exchanges(e) {
-                0
-            } else {
-                avail * per
-            }
-        })
-        .sum();
+                .any(crate::mana::rich::RichActivation::doubles_unspent)
+        {
+            return u64::MAX;
+        }
+        let per = e
+            .activations
+            .iter()
+            .map(crate::mana::rich::RichActivation::total_mana)
+            .max()
+            .unwrap_or(0);
+        if crate::mana::rich::exchanges(e) {
+            acc
+        } else {
+            acc.saturating_add(avail.saturating_mul(per))
+        }
+    });
     let mut look = Lookahead {
         sources,
         plan: plan.plan,

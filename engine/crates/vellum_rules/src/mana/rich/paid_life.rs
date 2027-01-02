@@ -86,6 +86,8 @@ pub(in crate::mana) fn collect_paid_life<L: Layout>(
             puts: None,
             counted: false,
             counts_others: false,
+            doubles_unspent: 0,
+            doubles_multiplier: 1,
             number: 0,
             spare: 0,
             fewer: false,

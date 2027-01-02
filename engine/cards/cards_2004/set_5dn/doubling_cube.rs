@@ -45,5 +45,31 @@ pub mod scenarios {
                 ME.mana(ManaColor::Colorless, 0),
                 ME.tapped(Card::DoublingCube, 1),
             ]),
+        // Seven Mountains alone cannot cast an {8} spell, so automatic payment floats their
+        // mana, pays {3} to activate Doubling Cube, and spends the doubled {R}{R}{R}{R}{R}{R}{R}{R}.
+        Scenario::new("Doubling Cube pays for a spell only payable by doubling")
+            .interaction(&[Card::AladdinsRing])
+            .battlefield(
+                P0,
+                &[
+                    Card::DoublingCube,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
+            .hand(P0, &[Card::AladdinsRing])
+            .actions(&[
+                ME.casts(Card::AladdinsRing),
+                Resolve,
+                ME.has(Zone::Battlefield, Card::AladdinsRing, 1),
+                ME.tapped(Card::DoublingCube, 1),
+                ME.tapped(Card::Mountain, 7),
+                ME.mana(ManaColor::Red, 0),
+            ]),
     ];
 }

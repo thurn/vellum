@@ -109,6 +109,12 @@ pub(super) struct WalkCost {
     minimum_symbols: ManaCost<u32, u64>,
     /// What the priced activations make in all, and the least of their prices.
     priced: Option<(u64, u64)>,
+    /// Chosen unspent-mana doubling activations: `(doubles_mask, multiplier, price_total)`.
+    doublers: Vec<(u8, u64, u64)>,
+    /// Cost plus non-doubler prices (before doubling).
+    base_cost: u64,
+    /// Colored and colorless symbols of the spell or ability cost alone.
+    cost_symbols: [u64; KINDS],
 }
 
 impl WalkCost {
@@ -117,6 +123,9 @@ impl WalkCost {
             exact_total: cost.total(0),
             minimum_symbols: cost.map_generic(|_| 0),
             priced: None,
+            doublers: Vec::new(),
+            base_cost: cost.total(0),
+            cost_symbols: cost.symbols,
         }
     }
 
@@ -124,7 +133,17 @@ impl WalkCost {
     pub(super) fn add_price(&mut self, price: ManaCost, made: u64) {
         let total = price.total(0);
         self.exact_total = self.exact_total.saturating_add(total);
+        self.base_cost = self.base_cost.saturating_add(total);
         add_symbols(&mut self.minimum_symbols, price);
+        let (all, least) = self.priced.unwrap_or((0, total));
+        self.priced = Some((all.saturating_add(made), least.min(total)));
+    }
+
+    /// Adds a doubling activation whose mana depends on the unspent pool left after its price.
+    pub(super) fn add_doubler(&mut self, price: ManaCost, made: u64, mask: u8, multiplier: u64) {
+        let total = price.total(0);
+        self.exact_total = self.exact_total.saturating_add(total);
+        self.doublers.push((mask, multiplier, total));
         let (all, least) = self.priced.unwrap_or((0, total));
         self.priced = Some((all.saturating_add(made), least.min(total)));
     }
@@ -135,7 +154,15 @@ impl WalkCost {
     /// combination of colors.", other sources make at least five.
     fn least_made(&self) -> u64 {
         let first = (self.priced).map_or(0, |(made, least)| made.saturating_add(least));
-        self.exact_total.max(first)
+        if self.doublers.is_empty() {
+            return self.exact_total.max(first);
+        }
+        let mut need = self.base_cost;
+        for &(_, mult, price) in self.doublers.iter().rev() {
+            let factor = 1u64.saturating_add(mult).max(1);
+            need = need.div_ceil(factor).saturating_add(price);
+        }
+        need.max(first)
     }
 }
 
@@ -379,6 +406,40 @@ impl<'a, L: Layout> Walk<'a, L> {
     fn paying_pool(&self, ch: &Chosen<L>) -> Option<[L::Mana; KINDS]> {
         let pool = unrestricted(self.pool, self.sources, ch)?;
         let memory = self.sources.has_memory();
+        if !self.cost.doublers.is_empty() {
+            let mut by_kind = pool.map(vellum_kernel::UnsignedNumber::to_u64);
+            if memory {
+                for (kinds, count) in restricted_units(self.sources, ch, &[0; KINDS]).nonempty() {
+                    let count = count.to_i64().unsigned_abs();
+                    for (k, slot) in by_kind.iter_mut().enumerate() {
+                        if kinds & (1 << k) != 0 {
+                            *slot = slot.saturating_add(count);
+                        }
+                    }
+                }
+            }
+            let total: u64 = by_kind.iter().copied().fold(0, u64::saturating_add);
+            if total < self.least_made {
+                return None;
+            }
+            for (k, &need) in self.cost.cost_symbols.iter().enumerate() {
+                if need == 0 {
+                    continue;
+                }
+                let factor = self
+                    .cost
+                    .doublers
+                    .iter()
+                    .filter(|&&(mask, ..)| mask & (1 << k) != 0)
+                    .fold(1u64, |acc, &(_, mult, _)| {
+                        acc.saturating_mul(1u64.saturating_add(mult))
+                    });
+                if by_kind[k].saturating_mul(factor) < need {
+                    return None;
+                }
+            }
+            return Some(pool);
+        }
         if !memory && self.cost.minimum_symbols.hybrid.is_empty() {
             let enough_colors = pool
                 .iter()

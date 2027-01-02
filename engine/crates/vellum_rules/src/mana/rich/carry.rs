@@ -300,7 +300,7 @@ pub(super) fn order<L: Layout>(
         Op::Plain(_) => (FirstUse::None, false, false),
     });
     let rest = (0..seq.steps.len()).filter(|&i| !early(&seq.steps[i]));
-    if !super::recount::applies(sources) {
+    if !super::recount::counts_permanents(sources) {
         order.extend((0..seq.plain.len()).map(Op::Plain));
         order.extend(rest.map(Op::Step));
         return Some(order);
@@ -351,7 +351,21 @@ pub(super) fn order<L: Layout>(
         add(&mut pool, op);
         order.push(op);
     }
-    for at in rest.filter(|&i| seq.steps[i].price_spend != [0; KINDS]) {
+    let priced: Vec<usize> = rest
+        .filter(|&i| seq.steps[i].price_spend != [0; KINDS])
+        .collect();
+    for (idx, &at) in priced.iter().enumerate() {
+        if act(&seq.steps[at]).doubles_unspent != 0
+            && !priced[idx + 1..].iter().any(|&later| {
+                let a = act(&seq.steps[later]);
+                a.counted || a.counts_others
+            })
+        {
+            for op in waiting.drain(..) {
+                add(&mut pool, op);
+                order.push(op);
+            }
+        }
         let price = seq.steps[at].price_spend;
         while let Some(k) = (0..KINDS).find(|&k| pool[k] < u64::from(price[k])) {
             let makes = |&op: &Op| {

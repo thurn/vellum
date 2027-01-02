@@ -28,6 +28,8 @@ use crate::mana::Paying;
 mod changes;
 pub(super) mod graveyard;
 pub(super) mod life;
+mod payments;
+pub(super) use payments::payments;
 mod production;
 pub(super) mod shared;
 
@@ -69,6 +71,10 @@ pub(crate) struct Activation {
     /// For a counted amount: how many fewer units it makes once each of these permanents is
     /// sacrificed.
     less: Vec<(u8, usize)>,
+    /// Which mana kinds this activation adds again from unspent mana after paying its price.
+    pub(crate) doubles_unspent: u8,
+    /// Multiplier applied to [`Self::doubles_unspent`] (1 when none).
+    pub(crate) doubles_multiplier: u8,
 }
 
 impl Activation {
@@ -121,13 +127,15 @@ impl Activation {
             source: 0,
             sacrifices: false,
             less: Vec::new(),
+            doubles_unspent: 0,
+            doubles_multiplier: 1,
         }
     }
 
     /// Whether the search must try it in every order: it takes mana, life or energy that
-    /// another may need.
+    /// another may need, or doubles unspent mana in the pool.
     fn is_priced(&self) -> bool {
-        !self.price.is_zero() || self.life != 0 || self.energy != 0
+        !self.price.is_zero() || self.life != 0 || self.energy != 0 || self.doubles_unspent != 0
     }
 
     /// A non-sacrificing tap can be followed immediately by a free self-sacrifice ability.
@@ -770,83 +778,40 @@ fn search(
                 .unwrap_or(activation.price);
             let open = open && activation.first.is_none();
             for left in payments(&pool, price) {
-                for (made_u, made_r) in &activation.makes {
-                    let mut next = left.clone();
-                    next.extend(&made_u[..made_u.len().saturating_sub(less)]);
-                    let mut next_spare = spare.to_vec();
-                    next_spare.extend(made_r);
-                    let next_used = (used | (1 << i), gone, open);
-                    match search(
-                        next,
-                        next_used,
-                        flexible,
-                        cost,
-                        &next_spare,
-                        (life_left, energy_left),
-                        seen,
-                    ) {
-                        Some(true) => return Some(true),
-                        Some(false) => {}
-                        None => unknown = true,
+                let Some(outcomes) = payments::doubled_outcomes(
+                    left,
+                    spare,
+                    activation.doubles_unspent,
+                    usize::from(activation.doubles_multiplier),
+                ) else {
+                    unknown = true;
+                    continue;
+                };
+                for (base_u, base_r) in outcomes {
+                    for (made_u, made_r) in &activation.makes {
+                        let (mut next, mut next_spare) = (base_u.clone(), base_r.clone());
+                        next.extend(&made_u[..made_u.len().saturating_sub(less)]);
+                        next_spare.extend(made_r);
+                        let next_used = (used | (1 << i), gone, open);
+                        match search(
+                            next,
+                            next_used,
+                            flexible,
+                            cost,
+                            &next_spare,
+                            (life_left, energy_left),
+                            seen,
+                        ) {
+                            Some(true) => return Some(true),
+                            Some(false) => {}
+                            None => unknown = true,
+                        }
                     }
                 }
             }
         }
     }
     (!unknown).then_some(false)
-}
-
-/// What is left of `pool`, a sorted list of units, after each way of paying `price` from it:
-/// every choice of as many units as the price takes that pays it, each choice of how many units
-/// of each set of kinds once.
-pub(super) fn payments(pool: &[u8], price: ManaCost) -> Vec<Vec<u8>> {
-    let total = usize::try_from(price.total(0)).expect("a price fits a usize");
-    if total == 0 {
-        return vec![pool.to_vec()];
-    }
-    let mut kinds: Vec<(u8, usize)> = Vec::new();
-    for &unit in pool {
-        match kinds.last_mut() {
-            Some((last, n)) if *last == unit => *n += 1,
-            _ => kinds.push((unit, 1)),
-        }
-    }
-    let mut out = Vec::new();
-    let mut counts = vec![0; kinds.len()];
-    choose(&kinds, 0, total, &mut counts, &mut |counts| {
-        let spent: Vec<u8> = (kinds.iter().zip(counts))
-            .flat_map(|(&(unit, _), &n)| std::iter::repeat_n(unit, n))
-            .collect();
-        if reference_pays(&spent, price) {
-            let left = (kinds.iter().zip(counts))
-                .flat_map(|(&(unit, have), &n)| std::iter::repeat_n(unit, have - n))
-                .collect();
-            out.push(left);
-        }
-    });
-    out
-}
-
-/// Calls `each` with every way of taking `left` units from the sets of kinds of `kinds` from
-/// the one at `at` on, as a count for each set.
-fn choose(
-    kinds: &[(u8, usize)],
-    at: usize,
-    left: usize,
-    counts: &mut Vec<usize>,
-    each: &mut dyn FnMut(&[usize]),
-) {
-    if at == kinds.len() {
-        if left == 0 {
-            each(counts);
-        }
-        return;
-    }
-    for n in 0..=left.min(kinds[at].1) {
-        counts[at] = n;
-        choose(kinds, at + 1, left - n, counts, each);
-    }
-    counts[at] = 0;
 }
 
 #[cfg(test)]

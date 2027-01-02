@@ -4182,3 +4182,291 @@ fn tap_outlet_asks_permanent_then_color() {
     assert!(!s.object(b).is_tapped());
     assert_eq!(s.player(p).mana().amounts()[ManaColor::Blue.index()], 1);
 }
+
+static TEST_DOUBLING_CUBE: CardDef = CardDef {
+    name: "Test Doubling Cube",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::mana_of(
+            Cost::of(ManaCost::generic(3), &[CostPart::TAP]),
+            &vellum_card::Term::DOUBLE_UNSPENT,
+        )],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+fn check_doubling_plans(
+    s: &crate::facade::State,
+    t: &crate::facade::GameTable,
+    p: crate::facade::Seat,
+    cost: ManaCost,
+    expected: bool,
+    ctx: &str,
+) {
+    let funds = mana::Funds::of(s, t, p).unwrap();
+    assert_eq!(
+        funds.pays_for(s, t, cost, Bitboard::EMPTY, mana::Paying::NOTHING),
+        expected,
+        "Funds::pays_for mismatch: {ctx}"
+    );
+    assert_eq!(
+        mana::payable(s, t, p, cost, Bitboard::EMPTY, mana::Paying::NOTHING).unwrap(),
+        expected,
+        "mana::payable mismatch: {ctx}"
+    );
+    for greedy in [false, true] {
+        let plans = mana::plans(
+            s,
+            t,
+            &mut Sink::off(),
+            p,
+            cost,
+            Bitboard::EMPTY,
+            greedy,
+            mana::Paying::NOTHING,
+        )
+        .unwrap();
+        assert_eq!(
+            !plans.is_empty(),
+            expected,
+            "mana::plans(greedy={greedy}) mismatch: {ctx}"
+        );
+        for plan in plans.iter() {
+            let mut paid_state = *s;
+            mana::pay(
+                &mut paid_state,
+                t,
+                &mut Sink::off(),
+                p,
+                cost,
+                Bitboard::EMPTY,
+                plan,
+                mana::Paying::NOTHING,
+            )
+            .unwrap();
+            assert_eq!(
+                paid_state.player(p).mana().amounts(),
+                plan.left,
+                "plan.left mismatch: {ctx}"
+            );
+        }
+    }
+}
+
+fn check_doubling_manual(
+    s: &crate::facade::State,
+    t: &crate::facade::GameTable,
+    p: crate::facade::Seat,
+    cost: ManaCost,
+    rng: Option<&mut SplitMix64>,
+    require_cube: bool,
+    ctx: &str,
+) {
+    let mut ms = *s;
+    let mut rem = cost;
+    let mut saw_cube = false;
+    let mut guard = 0;
+    let mut rng = rng;
+    while !rem.is_zero() {
+        let opts =
+            mana::manual_options(&ms, t, p, rem, Bitboard::EMPTY, mana::Paying::NOTHING).unwrap();
+        assert!(
+            !opts.is_empty(),
+            "manual_options empty with remaining {rem:?}: {ctx}"
+        );
+        let pick = if let Some(rng) = rng.as_deref_mut() {
+            opts.as_slice()[rng.below(opts.len() as u64) as usize]
+        } else {
+            opts.as_slice()
+                .iter()
+                .copied()
+                .find(|opt| {
+                    opt.slot()
+                        .is_some_and(|sl| ms.definition_name(t, sl) == "Test Doubling Cube")
+                })
+                .unwrap_or(opts.as_slice()[0])
+        };
+        if pick
+            .slot()
+            .is_some_and(|sl| ms.definition_name(t, sl) == "Test Doubling Cube")
+        {
+            saw_cube = true;
+        }
+        rem = mana::manual_pay(
+            &mut ms,
+            t,
+            &mut Sink::off(),
+            p,
+            rem,
+            pick,
+            mana::Paying::NOTHING,
+        )
+        .unwrap()
+        .0;
+        guard += 1;
+        assert!(guard <= 64, "manual payment loop: {ctx}");
+    }
+    if require_cube {
+        assert!(
+            saw_cube,
+            "manual payment should activate Doubling Cube: {ctx}"
+        );
+    }
+}
+
+fn check_doubling_generated_boards(t: &crate::facade::GameTable) {
+    let plain_cards = ["Test Land", "Test Island", "Test Dual", "Test Wastes"];
+    let mut rng = SplitMix64::new(0xD0B1_C0BE);
+    let mut payable_count = 0usize;
+    for board_ix in 0..80 {
+        let mut s = crate::facade::State::new(t, board_ix as u64 + 1, Profile::EXACT).unwrap();
+        super::begin(t, &mut s);
+        let p = s.turn().starting_player();
+        let cube = *s
+            .library(p)
+            .iter()
+            .find(|&&sl| s.definition_name(t, sl) == "Test Doubling Cube")
+            .unwrap();
+        s.board().place(cube, Zone::Battlefield).unwrap();
+        let mut placed = vec!["Test Doubling Cube"];
+        if rng.below(3) == 0
+            && let Some(&slot) = s
+                .library(p)
+                .iter()
+                .find(|&&sl| s.definition_name(t, sl) == "Test Signet")
+        {
+            s.board().place(slot, Zone::Battlefield).unwrap();
+            placed.push("Test Signet");
+        }
+        let n_plain = rng.below(5) as usize + 3;
+        for _ in 0..n_plain {
+            let name = plain_cards[rng.below(plain_cards.len() as u64) as usize];
+            if let Some(&slot) = s
+                .library(p)
+                .iter()
+                .find(|&&sl| s.definition_name(t, sl) == name)
+            {
+                s.board().place(slot, Zone::Battlefield).unwrap();
+                placed.push(name);
+            }
+        }
+        crate::facade::continuous::layers::refresh(&mut s, t, &mut Sink::off()).unwrap();
+        let cost = ManaCost::new(
+            rng.below(5) as u8,
+            [rng.below(4) as u8, rng.below(4) as u8, 0, 0, 0, 0],
+        );
+        let Some(expected) = crate::facade::reference::reference_sequences(&s, t, p, cost) else {
+            continue;
+        };
+        let ctx = format!("board {board_ix}: cost {cost:?}, placed {placed:?}");
+        check_doubling_plans(&s, t, p, cost, expected, &ctx);
+        if expected && !cost.is_zero() {
+            payable_count += 1;
+            for _ in 0..2 {
+                check_doubling_manual(&s, t, p, cost, Some(&mut rng), false, &ctx);
+            }
+        }
+    }
+    assert!(payable_count >= 20, "too few payable boards tested");
+}
+
+fn check_doubling_case(
+    t: &crate::facade::GameTable,
+    board: &[&str],
+    cost: ManaCost,
+    expected: bool,
+    label: &str,
+) {
+    let mut s = crate::facade::State::new(t, 1, Profile::EXACT).unwrap();
+    super::begin(t, &mut s);
+    let p = s.turn().starting_player();
+    for &name in board {
+        let slot = *s
+            .library(p)
+            .iter()
+            .find(|&&sl| s.definition_name(t, sl) == name)
+            .unwrap();
+        s.board().place(slot, Zone::Battlefield).unwrap();
+    }
+    crate::facade::continuous::layers::refresh(&mut s, t, &mut Sink::off()).unwrap();
+    assert_eq!(
+        crate::facade::reference::reference_sequences(&s, t, p, cost),
+        Some(expected),
+        "reference_sequences mismatch: {label}"
+    );
+    check_doubling_plans(&s, t, p, cost, expected, label);
+    if expected {
+        check_doubling_manual(&s, t, p, cost, None, true, label);
+    }
+}
+
+/// Automatic payment, payability, manual payment and `reference_sequences` agree on
+/// `Term::DOUBLE_UNSPENT` (Doubling Cube), including color fixing, dual-land splitting,
+/// and floating mana before activating the Cube.
+#[test]
+fn doubling_cube_solver_plans_manual_and_reference_agree() {
+    static CARDS: CardTable = CardTable::new(&[
+        &LAND,
+        &ISLAND,
+        &super::DUAL,
+        &TEST_WASTES,
+        &TEST_SIGNET,
+        &TEST_DOUBLING_CUBE,
+    ]);
+    let deck: &[(u8, &str)] = &[
+        (16, "Test Land"),
+        (12, "Test Island"),
+        (8, "Test Dual"),
+        (12, "Test Wastes"),
+        (4, "Test Signet"),
+        (8, "Test Doubling Cube"),
+    ];
+    let t = crate::facade::GameTable::new(
+        vellum_kernel::format::Format::CONSTRUCTED,
+        &CARDS,
+        [deck, deck],
+    )
+    .unwrap();
+    let cube = "Test Doubling Cube";
+    let land = "Test Land";
+    let wastes = "Test Wastes";
+    let dual = "Test Dual";
+    check_doubling_case(
+        &t,
+        &[cube, land, land, land, land, land, land, land],
+        vellum_card::mana("{8}"),
+        true,
+        "7 Plains + Cube pays {8}",
+    );
+    check_doubling_case(
+        &t,
+        &[cube, land, land, land, land, land, land],
+        vellum_card::mana("{8}"),
+        false,
+        "6 Plains + Cube cannot pay {8}",
+    );
+    check_doubling_case(
+        &t,
+        &[cube, wastes, wastes, wastes, land, land],
+        vellum_card::mana("{W}{W}{W}{W}"),
+        true,
+        "3 Wastes + 2 Plains + Cube pays {W}{W}{W}{W}",
+    );
+    check_doubling_case(
+        &t,
+        &[cube, wastes, wastes, wastes, dual],
+        vellum_card::mana("{W}{U}"),
+        false,
+        "3 Wastes + 1 Dual + Cube cannot pay {W}{U}",
+    );
+    check_doubling_case(
+        &t,
+        &[cube, wastes, wastes, wastes, dual],
+        vellum_card::mana("{W}{W}"),
+        true,
+        "3 Wastes + 1 Dual + Cube pays {W}{W}",
+    );
+    check_doubling_generated_boards(&t);
+}

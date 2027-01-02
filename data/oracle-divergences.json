@@ -29429,5 +29429,28 @@
       "cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating ",
       "Activated Abilities.'\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Doubling Cube",
+    "scenario": "Doubling Cube pays for a spell only payable by doubling",
+    "reason": [
+      "XMage's ManaOptions.subtractCostAddMana subtracts Doubling Cube's {3} ",
+      "generic price directly from the pool's generic field rather than ",
+      "paying it with colored mana, so possibleMana.isValid() fails on seven ",
+      "Mountains and XMage does not offer casting Aladdin's Ring."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/mana/ManaOptions.java",
+      "#subtractCostAddMana"
+    ],
+    "cr": [
+      "CR 605.3a (https://yawgatog.com/resources/magic-rules/#R6053a): \"A ",
+      "player may activate an activated mana ability whenever they have ",
+      "priority, whenever they are casting a spell or activating an ability ",
+      "that requires a mana payment, or whenever a rule or effect asks for a ",
+      "mana payment, even if it's in the middle of casting or resolving a ",
+      "spell or activating or resolving an ability.\""
+    ]
   }
 ]

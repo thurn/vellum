@@ -30,11 +30,25 @@ use super::{RichActivation, Sequence, Step, each_plan, pays_from_state};
 /// Whether a plan of `sources` may sacrifice a permanent that a priced source counts, between
 /// that price's payment and the mana it makes, or one that is counted by what is added to a
 /// source's mana.
-pub(super) fn applies<L: Layout>(sources: &Sources<L>) -> bool {
+pub(super) fn counts_permanents<L: Layout>(sources: &Sources<L>) -> bool {
     sources.has_consumed
         && (sources.extras.iter())
             .flat_map(|extra| &extra.activations)
             .any(|act| act.counts_others || act.counted && !act.price.is_zero())
+}
+
+/// Whether `sources` has an activation that doubles unspent mana in the pool after its price.
+pub(super) fn has_doubler<L: Layout>(sources: &Sources<L>) -> bool {
+    (sources.extras.iter())
+        .flat_map(|extra| &extra.activations)
+        .any(RichActivation::doubles_unspent)
+}
+
+/// Whether a plan of `sources` must be settled on a copy of the state: either because a
+/// sacrifice can change what a counted source makes, or because an activation doubles unspent
+/// mana in the pool.
+pub(super) fn applies<L: Layout>(sources: &Sources<L>) -> bool {
+    counts_permanents(sources) || has_doubler(sources)
 }
 
 /// [`super::pays`] with `sources` already built.
@@ -124,6 +138,7 @@ pub(super) fn settle<L: Layout>(
         let s = &mut after;
         let sink = &mut Sink::off();
         let mut slots = Slots::of(s, t, sources, plan, seq, player)?;
+        let mut restricted_made = [0u64; KINDS];
         for op in order {
             match op {
                 Op::Plain(at) => {
@@ -137,6 +152,7 @@ pub(super) fn settle<L: Layout>(
                         // Its mana pays no price, and it sacrifices nothing.
                         let permanent = tapped_source(s, slot);
                         event::set_tapped(s, t, sink, permanent, true)?;
+                        restricted_made[color.index()] += u64::from(c.amount);
                     } else {
                         let permanent = tapped_source(s, slot);
                         let ci = usize::from(ci);
@@ -157,8 +173,8 @@ pub(super) fn settle<L: Layout>(
                     {
                         return Ok(false);
                     }
-                    if (act.counted || act.counts_others)
-                        && !recount(board, s, t, slot, sources, step, &mut pool)?
+                    if (act.counted || act.counts_others || act.doubles_unspent != 0)
+                        && !recount(board, s, t, slot, sources, step, &mut pool, restricted_made)?
                     {
                         return Ok(false);
                     }
@@ -200,6 +216,7 @@ pub(super) fn settle<L: Layout>(
 
 /// Writes to `step` what its source, now in `slot`, makes as `s` is, and changes the `pool` by as much.
 /// The payment was planned on `board`. False if the source no longer makes what the plan needs.
+#[allow(clippy::too_many_arguments)]
 fn recount<L: Layout>(
     board: &State<L>,
     s: &State<L>,
@@ -208,9 +225,36 @@ fn recount<L: Layout>(
     sources: &Sources<L>,
     step: &mut Step<L::Mana>,
     pool: &mut [u64; KINDS],
+    restricted_made: [u64; KINDS],
 ) -> Result<bool, Full> {
     let extra = &sources.extras[usize::from(step.extra)];
     let act = &extra.activations[step.activation];
+    if act.doubles_unspent != 0 && !act.counted && !act.counts_others {
+        let player = s.controller(slot);
+        let mut base = [0u64; KINDS];
+        for term in act.terms() {
+            if term.kinds.is_power_of_two() {
+                base[term.kinds.trailing_zeros() as usize] += term.amount.to_u64();
+            }
+        }
+        for (k, made) in step.made.iter_mut().enumerate() {
+            if act.doubles_unspent & (1 << k) == 0 {
+                continue;
+            }
+            let was = made.to_u64();
+            let unspent = u64::try_from(s.player(player).unspent_mana_of(ManaColor::ALL[k]))
+                .unwrap_or(0)
+                .saturating_add(restricted_made[k])
+                .saturating_sub(u64::from(step.price_spend[k]));
+            let is = unspent
+                .checked_mul(act.doubles_multiplier)
+                .and_then(|n| n.checked_add(base[k]))
+                .ok_or(Full::here())?;
+            *made = L::Mana::try_from_u64(is).ok_or(Full::here())?;
+            pool[k] = (pool[k] + is).saturating_sub(was);
+        }
+        return Ok(true);
+    }
     let mut kept = kept(act);
     let mut added = [0; 2];
     if act.counts_others {

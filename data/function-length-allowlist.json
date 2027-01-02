@@ -100,7 +100,6 @@
   "engine/crates/vellum_rules/src/mana/rich/carry.rs::activate_extra_step": 167,
   "engine/crates/vellum_rules/src/mana/rich/manual.rs::manual_pay_extra": 171,
   "engine/crates/vellum_rules/src/mana/rich/terms.rs::collect_usable": 207,
-  "engine/crates/vellum_rules/src/mana/rich/terms.rs::eval_activation": 104,
   "engine/crates/vellum_rules/src/mana/solver.rs::plans_from": 290,
   "engine/crates/vellum_rules/src/mana/solver.rs::walk": 117,
   "engine/crates/vellum_rules/src/mana/sources.rs::Sources::of": 234,

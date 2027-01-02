@@ -86,6 +86,23 @@ was not found and fixed in the same session. Newest first.
   `two_such_abilities_are_about_the_same_token_each_time` in
   `engine/crates/vellum_rules_tests/tests/all/batched_triggers/exact_to_each.rs`.
 
+- **Doubling Cube's mana ability was never used by automatic payment or offered
+  during manual payment** (CR 605.3a). `eval_activation` in
+  `engine/crates/vellum_rules/src/mana/rich/terms.rs` and `product_terms` in
+  `engine/crates/vellum_rules/src/reference/sequences/changes.rs` evaluated
+  `Amount::UnspentManaOf` terms as `0` because reading the pool before the
+  ability's `{3}` price was paid would overcount, dropping Doubling Cube from
+  `Sources::extras`. `RichActivation` and the reference solver's `Activation`
+  now track `doubles_unspent` and `doubles_multiplier` so `pays_dfs`, `Walk`,
+  `PlanSearch::pay_prices`, `recount::settle`, `manual_extra_options`,
+  `payment_after_activation`, and `reference_sequences` float mana from other
+  sources first and double the unspent mana remaining after the price is paid
+  (splitting multi-color units so a single dual land cannot double into two
+  colors). Guard: `doubling_cube_solver_plans_manual_and_reference_agree` in
+  `engine/crates/vellum_rules_tests/tests/all/payment.rs` and "Doubling Cube
+  pays for a spell only payable by doubling" in
+  `engine/cards/cards_2004/set_5dn/doubling_cube.rs`.
+
 - **Conundrum Sphinx in a shared-deck game gave a card named only by the
   opponent to its controller.** Both players reveal the same ownerless top card
   of the shared library, and `put_instruction` in `zones/mod.rs` passed

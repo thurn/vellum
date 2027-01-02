@@ -306,7 +306,9 @@ pub(super) fn list<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
         }
     }
     if rich {
-        super::rich::manual_extra_options(remaining, pool, &sources, filtered, &mut out)?;
+        super::rich::manual_extra_options(
+            s, player, remaining, pool, &sources, filtered, &mut out,
+        )?;
     }
     Ok(out)
 }
