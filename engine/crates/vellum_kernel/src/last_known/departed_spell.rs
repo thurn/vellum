@@ -150,14 +150,14 @@ impl<L: Layout> State<L> {
         let mut moved: L::Queue<usize, DEPARTED_SPELLS> = Default::default();
         let mut shifted = false;
         for (i, row) in self.departed_spells.iter().enumerate() {
-            if row.entry.spell() != Some(spell) {
+            if row.entry.spell() == Some(spell) {
+                moved.push_bounded(usize::MAX);
+            } else {
                 let to = kept.len();
                 shifted |= to != i;
                 moved.push_bounded(to);
                 // A subset of a queue of the same capacity.
                 kept.push_bounded(row.clone());
-            } else {
-                moved.push_bounded(usize::MAX);
             }
         }
         self.departed_spells = kept;
