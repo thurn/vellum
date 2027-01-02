@@ -191,11 +191,9 @@ fn modal_triggered_ability_splits_one_token_per_copy() {
         .battlefield()
         .iter()
         .filter(|&&sl| s.definition_name(&t, sl) == MODAL_TOKEN.name)
-        .flat_map(|&sl| {
-            std::iter::repeat_n(i64::from(s.power(&t, sl)), s.multiplicity(sl) as usize)
-        })
+        .flat_map(|&sl| std::iter::repeat_n(s.power(&t, sl), s.multiplicity(sl) as usize))
         .collect();
-    powers.sort();
+    powers.sort_unstable();
     assert_eq!(powers, vec![1, 1, 2]);
     assert_eq!(s.player(Seat::P0).life(), 22);
 }
