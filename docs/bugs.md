@@ -25,8 +25,8 @@ was not found and fixed in the same session. Newest first.
   Mount was saddled and then became a copy of one of those Vehicles, the
   creature that saddled it wrongly counted as having crewed it. The four card
   definitions now use `Filter::CrewedThisThisTurn`, and `mounted_this` in
-  `engine/crates/vellum_card_text/src/render/filters/mounted.rs` no longer has
-  a Vehicle case and only renders `"that saddled it this turn"`. Guard:
+  `engine/crates/vellum_card_text/src/render/filters/mounted.rs` no longer has a
+  Vehicle case and only renders `"that saddled it this turn"`. Guard:
   `engine/crates/vellum_rules_tests/tests/all/crewed_this.rs` tests that
   saddling does not satisfy `Filter::CrewedThisThisTurn`, and removing the
   Vehicle case from `mounted_this` causes the card-text check to reject any
