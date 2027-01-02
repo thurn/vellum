@@ -106,11 +106,11 @@ mod sticker_kicker;
 pub(in crate::casting) mod unattach_from_source;
 mod unspendable;
 
-pub(in crate::casting) use eligibility::{each_able_token, payable_through};
 pub(super) use eligibility::{announced, power_purpose, x_objects_fit};
 pub(crate) use eligibility::{
     beside_source, candidates, candidates_through, outside_casting, payable,
 };
+pub(in crate::casting) use eligibility::{each_able_token, payable_through};
 pub use materials::choosing_materials;
 pub(in crate::casting) use materials::link_activation;
 pub(crate) use materials::materials_payable;

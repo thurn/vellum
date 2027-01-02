@@ -16987,12 +16987,11 @@ was not found and fixed in the same session. Newest first.
   cost** (CR 702.171a). With three 1/1 Brightfield Glider tokens (Saddle 3) or
   two 2/2 Seraphic Steed tokens (Saddle 4) in one stack, the engine offered to
   activate saddle even though only the other tokens in the stack could tap for
-  it. `candidates_through` kept the stack because its twins are other
-  creatures, and `Measure::TotalPower` in `payable_through` and `enough_crew`
-  called `State::each_token`, which included the activating token itself. Both
-  now call `each_able_token`, which uses `State::each_other_token` when
-  `chosen.other` is set. Guard:
-  `stacked_mounts_do_not_count_themselves_toward_saddle` and
+  it. `candidates_through` kept the stack because its twins are other creatures,
+  and `Measure::TotalPower` in `payable_through` and `enough_crew` called
+  `State::each_token`, which included the activating token itself. Both now call
+  `each_able_token`, which uses `State::each_other_token` when `chosen.other` is
+  set. Guard: `stacked_mounts_do_not_count_themselves_toward_saddle` and
   `stacked_mounts_do_not_count_themselves_toward_saddle_with_crew_rules` in
   `saddle.rs`, paired games (`just card pairs`), and removing both cards from
   `data/token-stack-differences.txt`.
